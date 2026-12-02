@@ -22,6 +22,7 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 - Bold text in a message on the status page and on the incident page took the colour and the small size of the message label, so it looked like a link, red in an incident. It now stays text.
 - "In progress", "Completed" and "Cancelled" for maintenance showed in English on German, Dutch and Spanish pages and in the admin.
 - In the log, an incident or maintenance that ran past midnight shows its times with the date in a column wide enough for them, instead of running into the message beside them.
+- The status page showed a popup such as "Website: Operational" when only an uptime figure moved, for example after one missed check, while nothing had changed. The popup now comes only for a changed status, a new incident update or a maintenance that starts or ends; the rest of the page updates quietly.
 
 ## [1.2.4] — 2026-11-18
 

@@ -1,7 +1,7 @@
 {{-- One component row on the public page. Shared by the rows inside a service
      and the rows for components that belong to no service, so the two cannot
      drift apart. --}}
-<div class="item" data-live-key="component-{{ $component->id }}" data-live-value="{{ $component->status->value }}:{{ $percentages[$component->id] ?? 'unknown' }}" data-live-message="{{ $component->name }}: {{ __($component->status->label() ?? '') }}">
+<div class="item" data-live-key="component-{{ $component->id }}" data-live-value="{{ $component->status->value }}" data-live-message="{{ $component->name }}: {{ __($component->status->label() ?? '') }}">
   <span>
     @if ($component->link)
       <a class="nm" href="{{ $component->link }}" target="_blank" rel="noopener noreferrer">{{ $component->name }}</a>

@@ -84,7 +84,7 @@
 
   <main @if ($chrome) id="pharos-live" @endif>
   @if ($modules['page.show_overall'])
-    <section class="now is-{{ $hero['tone'] }}" data-live-key="overall" data-live-value="{{ $worst->value }}:{{ $overall }}">
+    <section class="now is-{{ $hero['tone'] }}" data-live-key="overall" data-live-value="{{ $worst->value }}">
       <svg class="ring" viewBox="0 0 54 54" role="img" aria-label="{{ __('Refreshes every 30 seconds') }}"><circle class="rail" cx="27" cy="27" r="23"/><circle class="sweep" cx="27" cy="27" r="23"/><circle class="core" cx="27" cy="27" r="7"/></svg>
       <div>
         <h1>{{ $hero['headline'] }}</h1>

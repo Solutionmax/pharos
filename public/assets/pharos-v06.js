@@ -39,11 +39,13 @@
         const open=new Map(Array.from(live.querySelectorAll('details[id]')).map(el=>[el.id,el.open]));
         next.querySelectorAll('details[id]').forEach(el=>{if(open.has(el.id))el.open=open.get(el.id);});
         const previous=new Map(Array.from(live.querySelectorAll('[data-live-key]')).map(el=>[el.dataset.liveKey,el.dataset.liveValue]));
-        let message=t("The latest service status and incident updates are now on this page.");
-        next.querySelectorAll('[data-live-key]').forEach(el=>{if(previous.get(el.dataset.liveKey)!==el.dataset.liveValue){el.classList.add('live-changed');if(el.dataset.liveMessage)message=el.dataset.liveMessage;}});
+        // Only a changed status, a new incident update or a maintenance moving on is news: anything else
+        // (an uptime figure, a bar of today) is brought up to date without a toast.
+        let message=null;
+        next.querySelectorAll('[data-live-key]').forEach(el=>{if(previous.get(el.dataset.liveKey)!==el.dataset.liveValue){el.classList.add('live-changed');message=el.dataset.liveMessage||message||t("The latest service status and incident updates are now on this page.");}});
         live.replaceChildren(...next.childNodes);
         document.querySelector('.daytip')?.classList.remove('on');
-        window.pharosToast(message);
+        if(message)window.pharosToast(message);
       }
       // Parts that only move with the clock ("checked 14:05", "33 min so far", today on a strip) are
       // left out of the comparison above and brought up to date here, without a toast.

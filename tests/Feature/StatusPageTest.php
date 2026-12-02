@@ -51,6 +51,21 @@ class StatusPageTest extends TestCase
     }
 
     /**
+     * The page refreshes itself every 30 seconds and shows a popup when a live value
+     * changes. An uptime figure that moves after one missed check is not news, so it
+     * stays out of the value: only the status is in it.
+     */
+    public function test_the_live_value_carries_the_status_and_not_the_uptime_figure(): void
+    {
+        $component = $this->makeComponent();
+
+        $html = $this->get('/')->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-live-key="component-'.$component->id.'" data-live-value="'.ComponentStatus::Operational->value.'"', $html);
+        $this->assertStringContainsString('data-live-key="overall" data-live-value="'.ComponentStatus::Operational->value.'"', $html);
+    }
+
+    /**
      * "Ungrouped" is the default on the component form, and deleting a service
      * drops its components there. If the page skips them, both of those are a
      * silent way to publish nothing.
