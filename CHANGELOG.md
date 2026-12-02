@@ -6,8 +6,13 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 
 ## [Unreleased]
 
+## [1.3.1] — 2026-12-02
+
 ### Changed
 - The daily heartbeat still sends only the version number. Our server now also counts from which country the signals come: the country Cloudflare names for the connection, kept as a separate count per day per country. No IP address is stored. The line under Settings → General and "What Pharos sends out" in the README say so.
+
+### Security
+- symfony/http-kernel 7.4.25, symfony/mailer 7.4.24 and symfony/routing 7.4.24 close five advisories published on 25 November 2026: CVE-2026-133743 (forwarded headers could change generated addresses), CVE-2026-133751 and CVE-2026-133755 (a mail server connection that requires TLS could be weakened by someone in the middle), CVE-2026-133746 and CVE-2026-133754 (a generated address could point at another host).
 
 ## [1.3.0] — 2026-12-02
 
