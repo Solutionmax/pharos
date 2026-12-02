@@ -398,6 +398,21 @@ Every release (what changed, the signed zip, its SHA-256 and a copy of the web i
 pinned to that version) is listed at **[pharos.solutionmax.net/releases](https://pharos.solutionmax.net/releases/)**.
 The GitHub Releases here carry the same files as a mirror.
 
+### What Pharos sends out
+
+Besides the checks and notifications you set up yourself, Pharos contacts us in two ways:
+
+- **The update check** fetches the signed manifest from `pharos.solutionmax.net`.
+- **A daily heartbeat** (since 1.3) sends one request a day with only the version number, so we
+  know how many installations run which version. No domain, no ID, no e-mail address, and the
+  server keeps no IP address, only a count per day per version. It follows the update check:
+  switch that off under **Settings → General** (or set `PHAROS_UPDATE_CHECK=false`) and both stop.
+  `PHAROS_HEARTBEAT_URL=` (empty) switches off only the heartbeat.
+
+The **Feedback** button in the admin sends nothing until an admin presses Send. It shows what goes
+along (the message, the reply address and, if ticked, version, plan and address of the installation)
+and reaches Pharos support as a ticket. `PHAROS_FEEDBACK_URL=` (empty) removes the button.
+
 ---
 
 ## Not implemented yet

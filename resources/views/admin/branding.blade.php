@@ -314,7 +314,7 @@
             <label class="switchrow" for="credit_hidden">
               <span class="t">
                 <strong>{{ __('Hide "Powered by Pharos"') }}</strong>
-                <span class="s">{{ __('The small credit in the footer of the public page and the sign in screen.') }}</span>
+                <span class="s">{{ __('The small credit in the footer of the public page and the sign in screen.') }} {{ __('Hidden from the moment the Brand pack is active; untick to show it again.') }}</span>
               </span>
               <span class="check"><input type="checkbox" id="credit_hidden" name="credit_hidden" value="1" @checked($brand['credit_hidden'])></span>
             </label>

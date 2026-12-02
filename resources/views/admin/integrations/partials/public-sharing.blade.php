@@ -1,6 +1,6 @@
 @if(app(\App\Services\PageContext::class)->page()->is_published)
 <section class="op-card share-status">
-  <header><h3>{{ __('Share your status') }}</h3><a class="btn ghost op-sm" style="margin-left:auto" href="{{ \App\Services\PageUrls::route('public.feed') }}">{{ __('RSS feed') }}</a></header>
+  <header><h3>{{ __('Share your status') }}</h3>@if (app(\App\Services\Branding::class)->module('page.show_feed'))<a class="btn ghost op-sm" style="margin-left:auto" href="{{ \App\Services\PageUrls::route('public.feed') }}">{{ __('RSS feed') }}</a>@endif</header>
   <div class="bd beta-form">
     <div class="field">
       <label for="status-widget-code">{{ __('Copy this widget into your website') }}</label>

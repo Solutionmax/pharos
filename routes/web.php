@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\AuditController;
 use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\BrandingController;
 use App\Http\Controllers\Admin\ComponentController;
+use App\Http\Controllers\Admin\FeedbackController;
 use App\Http\Controllers\Admin\GroupController;
 use App\Http\Controllers\Admin\IncidentController;
 use App\Http\Controllers\Admin\IncidentTemplateController;
@@ -177,6 +178,8 @@ Route::prefix('admin')->name('admin.')->middleware(NoStore::class)->group(functi
 
         // Everything that changes the installation itself rather than what it reports on.
         Route::middleware(EnsureAdmin::class)->group(function () {
+            // A message to Pharos support; throttled here too, so a stuck key cannot flood it.
+            Route::post('feedback', [FeedbackController::class, 'store'])->middleware('throttle:5,10')->name('feedback');
             Route::get('users', [UserController::class, 'index'])->name('users');
             Route::post('users', [UserController::class, 'store'])->name('users.store');
             Route::get('users/{user}/pages', [UserController::class, 'editPages'])->name('users.pages.edit');

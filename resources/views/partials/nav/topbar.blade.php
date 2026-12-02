@@ -24,6 +24,9 @@
         <span>{{ __('Search') }}</span>
         <kbd data-search-key>{{ __('Ctrl K') }}</kbd>
       </button>
+      @if (auth()->user()->isAdmin() && config('pharos.feedback_url'))
+        <button class="iconbtn" type="button" data-feedback-open aria-haspopup="dialog" aria-controls="feedback-dialog" title="{{ __('Feedback') }}" aria-label="{{ __('Feedback') }}">@include('partials.icon', ['name' => 'feedback', 'size' => 16])</button>
+      @endif
       <a class="avatar" href="{{ route('admin.profile') }}" title="{{ auth()->user()->name }}: {{ __('Your profile') }}"
          @if(request()->routeIs('admin.profile', 'page.admin.profile')) aria-current="page" @endif>{{ mb_substr(auth()->user()->name, 0, 1) }}</a>
       <form method="POST" action="{{ route('admin.logout') }}">@csrf

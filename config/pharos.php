@@ -27,6 +27,9 @@ return [
         'manifest_url' => env('PHAROS_UPDATE_URL', 'https://pharos.solutionmax.net/releases/latest.json'),
         // Settings → General overrides this and the two below once saved (InstallSettings).
         'check_enabled' => env('PHAROS_UPDATE_CHECK', true),
+        // Once a day, only the version number, and only while the update check is on:
+        // how many installs run which version, nothing that tells them apart. Empty switches it off.
+        'heartbeat_url' => env('PHAROS_HEARTBEAT_URL', 'https://pharos.solutionmax.net/webhooks/heartbeat'),
         // Written by the Docker entrypoint to mark external ownership; absent on shared
         // hosting, which is how the app knows which world it is in.
         'status_file' => storage_path('app/ota/update-status.json'),
@@ -69,4 +72,8 @@ return [
     // The commercial licence is quoted individually (see legal.html), not sold at checkout.
     'quote_url' => env('PHAROS_QUOTE_URL', 'mailto:mail@solutionmax.net?subject=Pharos%20commercial%20licence'),
     'docs_url' => env('PHAROS_DOCS_URL', 'https://pharos.solutionmax.net/docs'),
+
+    // The Feedback button in the admin posts here, and Pharos support turns it into a
+    // ticket. Sent only when an admin presses Send. Empty hides the button.
+    'feedback_url' => env('PHAROS_FEEDBACK_URL', 'https://support.solutionmax.net/sm-pharos/feedback'),
 ];

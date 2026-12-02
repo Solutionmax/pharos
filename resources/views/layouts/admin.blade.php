@@ -412,6 +412,9 @@ pre .k{color:var(--brand)}
     <span class="bottom">
       @include('partials.page-selector', ['viewPages' => true])
 
+      @if (auth()->user()->isAdmin() && config('pharos.feedback_url'))
+        <button class="nav" type="button" data-feedback-open aria-haspopup="dialog" aria-controls="feedback-dialog" style="width:100%">@include('partials.icon', ['name' => 'feedback']) {{ __('Feedback') }}</button>
+      @endif
       <a class="whorow" href="{{ route('admin.profile') }}" title="{{ __('Your profile') }}"
          @if(request()->routeIs('admin.profile', 'page.admin.profile')) aria-current="page" @endif>
         <span class="avatar" aria-hidden="true">{{ mb_substr(auth()->user()->name, 0, 1) }}</span>
@@ -435,6 +438,9 @@ pre .k{color:var(--brand)}
   </main>
 </div>
 @include('partials.confirm')
+@if (auth()->user()->isAdmin() && config('pharos.feedback_url'))
+  @include('partials.feedback-dialog')
+@endif
 @include('partials.daytip')
 @include('partials.search-dialog')
 {{-- Where a note's dismiss form actually lives; see components/note.blade.php. --}}

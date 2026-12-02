@@ -6,6 +6,7 @@ use App\Models\ProbeJob;
 use App\Models\ProbeSample;
 use App\Services\Audit;
 use App\Services\FallbackCopy;
+use App\Services\Heartbeat;
 use App\Services\OutgoingWebhook;
 use App\Services\ReportedUptime;
 use Illuminate\Support\Facades\Schedule;
@@ -38,6 +39,8 @@ Schedule::call(function () {
     ProbeJob::where('expires_at', '<', now()->subDay())->delete();
     ProbeSample::where('checked_at', '<', now()->subDays(2))->delete();
 })->daily()->name('prune-probe-results');
+// Version only, once a day; see App\Services\Heartbeat.
+Schedule::call(fn () => app(Heartbeat::class)->send())->hourly()->name('heartbeat');
 Schedule::command('pharos:backup-remote')->dailyAt('02:45')->withoutOverlapping(20);
 
 Schedule::call(fn () => PasskeyChallenge::where('expires_at', '<', now()->subDay())->delete())->daily()->name('prune-passkey-challenges');

@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ComponentGroup;
 use App\Models\Incident;
 use App\Models\Maintenance;
+use App\Services\Branding;
 use App\Services\PageContext;
 use App\Services\PageUrls;
 use App\Services\PublicComponents;
@@ -54,6 +55,8 @@ class PublicationController extends Controller
 
     public function feed()
     {
+        // Switched off, the address closes too, as with the monthly reports.
+        abort_unless(app(Branding::class)->module('page.show_feed'), 404);
         $xml = new \XMLWriter;
         $xml->openMemory();
         $xml->startDocument('1.0', 'UTF-8');

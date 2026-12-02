@@ -26,6 +26,7 @@ class Branding
         'page.show_component_uptime' => ['label' => 'Uptime bar per component', 'help' => 'The small bar next to each component.', 'default' => true],
         'page.show_incidents' => ['label' => 'Incident history', 'help' => 'Incidents grouped per day.', 'default' => true],
         'page.show_empty_days' => ['label' => 'Days without incidents', 'help' => 'Shows "No incidents" rather than skipping the day.', 'default' => true],
+        'page.show_feed' => ['label' => 'RSS feed link', 'help' => 'The feed.xml link in the footer. Off also closes the feed address.', 'default' => true],
         'page.show_api_link' => ['label' => 'API link in the footer', 'help' => 'Points at the public JSON feed.', 'default' => true],
         'page.show_reports' => ['label' => 'Monthly reports', 'help' => 'Uptime per month for visitors, with CSV and PDF downloads. Off also closes the report addresses.', 'default' => true],
         'page.show_subscribe' => ['label' => '"Get notified" button', 'help' => 'Lets visitors subscribe to incident e-mails. Needs mail settings (Settings → Mail) and the switch on the Subscribers screen.', 'default' => true],
@@ -93,7 +94,9 @@ class Branding
 
     public function creditHidden(): bool
     {
-        return $this->licensed() && Setting::get('brand.credit_hidden', '0') === '1';
+        // Hidden unless the owner ticked it back on: a white label page should not
+        // name us without someone asking for it.
+        return $this->licensed() && Setting::get('brand.credit_hidden', '1') === '1';
     }
 
     /** Uploaded logo, or null to fall back to the built-in mark. */

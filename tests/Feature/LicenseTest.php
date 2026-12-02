@@ -583,4 +583,28 @@ class LicenseTest extends TestCase
             ->expectsOutputToContain('expired')
             ->assertFailed();
     }
+
+    public function test_with_a_brand_pack_the_credit_is_hidden_until_someone_unticks_it(): void
+    {
+        $this->actingAs($this->user)->post('/admin/branding/activate', ['key' => $this->validKey()])->assertRedirect();
+
+        $this->get('/')->assertDontSee('This page runs on Pharos.');
+        $this->actingAs($this->user)->get('/admin/branding')->assertOk()->assertSee('id="credit_hidden" name="credit_hidden" value="1" checked', false);
+
+        $this->actingAs($this->user)->put('/admin/branding', ['name' => 'Northwind', 'accent' => '#b8532f'])->assertRedirect();
+        $this->assertSame('0', Setting::get('brand.credit_hidden'));
+        $this->get('/')->assertSee('This page runs on Pharos.');
+    }
+
+    public function test_the_13_migration_drops_a_stored_zero_once_so_the_new_default_applies(): void
+    {
+        $this->actingAs($this->user)->post('/admin/branding/activate', ['key' => $this->validKey()])->assertRedirect();
+        Setting::put('brand.credit_hidden', '0');
+        $this->get('/')->assertSee('This page runs on Pharos.');
+
+        (require database_path('migrations/2026_12_02_120000_hide_footer_credit_for_brand_pack_pages.php'))->up();
+
+        $this->assertNull(Setting::get('brand.credit_hidden'));
+        $this->get('/')->assertDontSee('This page runs on Pharos.');
+    }
 }
