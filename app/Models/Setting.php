@@ -65,10 +65,10 @@ class Setting extends Model
                     ->value('value') ?? self::UNSET,
             );
         } else {
-            $value = Cache::memo()->rememberForever("setting.$key", fn () => self::find($key)?->value ?? self::UNSET);
+            $value = Cache::memo()->rememberForever("setting.$key", fn () => self::find($key)->value ?? self::UNSET);
         }
 
-        return $value === self::UNSET || $value === null ? $default : $value;
+        return $value === self::UNSET ? $default : $value;
     }
 
     public static function put(string $key, mixed $value): void
