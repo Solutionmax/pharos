@@ -58,7 +58,7 @@ git ls-files -z -- . \
   ':(exclude).github' ':(exclude)tests' ':(exclude)phpstan.neon' ':(exclude)phpunit.xml' \
   ':(exclude)storage/app' ':(exclude)storage/logs' ':(exclude)storage/framework/cache' \
   ':(exclude)storage/framework/sessions' ':(exclude)storage/framework/views' \
-  ':(exclude)scripts/build-release.sh' ':(exclude)scripts/release-page.py' \
+  ':(exclude)scripts/build-release.sh' ':(exclude)scripts/release-page.py' ':(exclude)docs/readme' \
   | rsync -a --from0 --files-from=- ./ "$STAGE/"
 # the version travels with the code, never with .env
 sed -i "s/'version' => env('PHAROS_VERSION', '[^']*')/'version' => env('PHAROS_VERSION', '${VERSION}')/" "$STAGE/config/pharos.php"
