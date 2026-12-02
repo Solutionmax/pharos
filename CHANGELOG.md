@@ -6,6 +6,8 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 
 ## [Unreleased]
 
+## [1.3.0] — 2026-12-02
+
 ### Added
 - A Feedback button for administrators, at the bottom of the menu. It opens a short form (what it is about, the message, the reply address) that reaches the Pharos team as a support ticket. Nothing is sent until you press Send; version, plan and address of the installation go along only with the box ticked, and the form shows those values. If support cannot be reached, the text stays in the form. `PHAROS_FEEDBACK_URL=` (empty) removes the button.
 - A daily heartbeat: once a day Pharos sends only its version number, so we can count how many installations run which version. No domain, no ID, no e-mail address; the server keeps a count per day per version and no IP address. It follows the update check: off there (Settings → General, or `PHAROS_UPDATE_CHECK=false`) means off here. `PHAROS_HEARTBEAT_URL=` (empty) switches off only the heartbeat. See "What Pharos sends out" in the README.

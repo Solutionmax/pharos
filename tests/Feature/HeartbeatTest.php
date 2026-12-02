@@ -55,6 +55,19 @@ class HeartbeatTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_a_failed_send_is_tried_again_the_next_hour(): void
+    {
+        $url = 'https://releases.example.test/webhooks/heartbeat-retry'; // the fake from setUp would answer first
+        config(['pharos.update.heartbeat_url' => $url]);
+        Http::fake([$url => Http::sequence()->push('', 503)->push('', 204)]);
+
+        $this->assertFalse(app(Heartbeat::class)->send());
+        $this->assertTrue(app(Heartbeat::class)->send());
+        $this->assertFalse(app(Heartbeat::class)->send());
+
+        Http::assertSentCount(2);
+    }
+
     public function test_an_unreachable_server_is_no_error(): void
     {
         Http::fake([self::URL => fn () => throw new ConnectionException('down')]);

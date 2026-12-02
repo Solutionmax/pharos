@@ -20,14 +20,20 @@ final class Heartbeat
         }
         // The scheduler asks every hour, so an install that was down at midnight still counts;
         // the first ask of the day sends. ponytail: a cleared cache can send a second one that day.
-        if (! Cache::add('heartbeat.sent.'.now()->toDateString(), true, now()->addHours(26))) {
+        $key = 'heartbeat.sent.'.now()->toDateString();
+        if (! Cache::add($key, true, now()->addHours(26))) {
             return false;
         }
 
         try {
-            return Http::timeout(5)->withUserAgent('Pharos')->post($url, ['version' => (string) config('pharos.version')])->successful();
+            $sent = Http::timeout(5)->withUserAgent('Pharos')->post($url, ['version' => (string) config('pharos.version')])->successful();
         } catch (\Throwable) {
-            return false; // a missed day is one count less, nothing more
+            $sent = false;
         }
+        if (! $sent) {
+            Cache::forget($key); // not counted: the next hour tries again
+        }
+
+        return $sent;
     }
 }
