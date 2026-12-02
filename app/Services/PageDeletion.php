@@ -54,7 +54,7 @@ class PageDeletion
         });
 
         foreach ($settingKeys as $key) {
-            Cache::forget("status_page.$id.setting.$key");
+            Cache::memo()->forget("status_page.$id.setting.$key");
         }
         Storage::disk('public')->deleteDirectory('brand/pages/'.$id);
     }

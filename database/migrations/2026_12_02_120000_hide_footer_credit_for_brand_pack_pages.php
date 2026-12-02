@@ -17,7 +17,7 @@ return new class extends Migration
         $pages = DB::table('status_page_settings')->where('key', 'brand.credit_hidden')->where('value', '0')->pluck('status_page_id');
         DB::table('status_page_settings')->where('key', 'brand.credit_hidden')->where('value', '0')->delete();
         foreach ($pages as $pageId) {
-            Cache::forget("status_page.$pageId.setting.brand.credit_hidden");
+            Cache::memo()->forget("status_page.$pageId.setting.brand.credit_hidden");
         }
     }
 

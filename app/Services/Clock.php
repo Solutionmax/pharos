@@ -45,7 +45,11 @@ class Clock
 
     public static function isValid(?string $zone): bool
     {
-        return $zone !== null && in_array($zone, \DateTimeZone::listIdentifiers(), true);
+        // Asked on every read of a moment: the list of ~600 zones once per process, not per read.
+        static $known = null;
+        $known ??= array_flip(\DateTimeZone::listIdentifiers());
+
+        return $zone !== null && isset($known[$zone]);
     }
 
     /**

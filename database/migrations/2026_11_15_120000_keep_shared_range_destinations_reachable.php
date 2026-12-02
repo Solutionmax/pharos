@@ -80,7 +80,7 @@ return new class extends Migration
 
         if ($added) {
             DB::table('settings')->updateOrInsert(['key' => 'sso.internal_hosts'], ['value' => implode(', ', $hosts)]);
-            Cache::forget('setting.sso.internal_hosts');
+            Cache::memo()->forget('setting.sso.internal_hosts');
         }
     }
 

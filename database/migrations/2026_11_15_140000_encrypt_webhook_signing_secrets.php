@@ -44,7 +44,7 @@ return new class extends Migration
                 DB::table('status_page_settings')->where('id', $row->id)->update(['value' => $new]);
             }
             // Setting::get() caches forever; the old value must not outlive this.
-            Cache::forget('status_page.'.$row->status_page_id.'.setting.'.WebhookSecret::KEY);
+            Cache::memo()->forget('status_page.'.$row->status_page_id.'.setting.'.WebhookSecret::KEY);
         }
     }
 };

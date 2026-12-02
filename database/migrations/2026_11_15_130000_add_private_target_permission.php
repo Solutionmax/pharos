@@ -49,13 +49,13 @@ return new class extends Migration
         }
 
         DB::table('settings')->insert(['key' => self::SETTING, 'value' => $this->privateTargetInUse() ? '1' : '0']);
-        Cache::forget('setting.'.self::SETTING);
+        Cache::memo()->forget('setting.'.self::SETTING);
     }
 
     public function down(): void
     {
         DB::table('settings')->where('key', self::SETTING)->delete();
-        Cache::forget('setting.'.self::SETTING);
+        Cache::memo()->forget('setting.'.self::SETTING);
 
         Schema::table('checks', function (Blueprint $t) {
             $t->dropColumn('allow_private');

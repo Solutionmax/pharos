@@ -369,11 +369,16 @@ class StatusTimeline
      */
     public static function dayNotes(array $overall, Collection $incidents, CarbonInterface $now, array $bars = [], array $names = []): array
     {
-        return array_map(function (array $day, int $index) use ($incidents, $now, $bars, $names) {
+        // The moments once per incident, as seconds: 90 days times every incident of the
+        // window is a lot of Carbon work on a busy install, and this is the page everyone opens.
+        $spans = $incidents->map(fn (Incident $i) => [$i, $i->occurred_at->getTimestamp(), ($i->resolved_at ?? $now)->getTimestamp()]);
+
+        return array_map(function (array $day, int $index) use ($spans, $bars, $names, $now) {
             $label = Carbon::parse($day['day'])->translatedFormat('D j M');
             // Every incident that ran on the day, also one that started the day before:
-            // the same test that coloured the day.
-            $hits = $incidents->filter(fn (Incident $i) => self::overlaps($i->occurred_at, $i->resolved_at, $day['day'], $now));
+            // the same test as overlaps(), which coloured the day; a UTC day is 86400 seconds.
+            $start = Carbon::parse($day['day'], 'UTC')->getTimestamp();
+            $hits = $spans->filter(fn (array $s) => $s[1] < $start + 86400 && $s[2] > $start)->map(fn (array $s) => $s[0]);
 
             $text = match (true) {
                 $hits->isNotEmpty() => $hits->map(function (Incident $i) use ($now) {

@@ -115,11 +115,13 @@ class Uptime
             $id = (int) $row->getAttribute('component_id');
             // Only the days between its start and its end, each checked with the
             // same test the day notes use.
-            $day = Carbon::parse($row->occurred_at->utc()->format('Y-m-d'))->max($from);
-            $last = Carbon::parse(($row->resolved_at ?? $now)->utc()->format('Y-m-d'))->min($today->copy()->startOfDay());
+            // Read once: every read of a moment builds a new Carbon in the current zone.
+            [$began, $ended] = [$row->occurred_at, $row->resolved_at];
+            $day = Carbon::parse($began->utc()->format('Y-m-d'))->max($from);
+            $last = Carbon::parse(($ended ?? $now)->utc()->format('Y-m-d'))->min($today->copy()->startOfDay());
             for (; $day->lte($last); $day = $day->copy()->addDay()) {
                 $key = $day->format('Y-m-d');
-                if (StatusTimeline::overlaps($row->occurred_at, $row->resolved_at, $key, $now)) {
+                if (StatusTimeline::overlaps($began, $ended, $key, $now)) {
                     $tones[$id][$key] = StatusTimeline::worse($tones[$id][$key] ?? 'ok', $tone);
                 }
             }

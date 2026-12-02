@@ -26,6 +26,7 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 - In the log, an incident or maintenance that ran past midnight shows its times with the date in a column wide enough for them, instead of running into the message beside them.
 - The status page showed a popup such as "Website: Operational" when only an uptime figure moved, for example after one missed check, while nothing had changed. The popup now comes only for a changed status, a new incident update or a maintenance that starts or ends; the rest of the page updates quietly.
 - A check or mail run that was stopped halfway, for example by a restart, left its lock behind for 24 hours, so checks and subscriber mail stopped for a day. The lock now lasts at most 10 minutes.
+- The status page of an installation with many incidents (about a thousand in 90 days) took minutes to build and ended in an error. A setting that was never set, such as the time zone, was read from the database again for every moment on the page. It now opens in about two seconds on that amount of data.
 
 ## [1.2.4] — 2026-11-18
 

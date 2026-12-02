@@ -42,21 +42,33 @@ class Setting extends Model
         return $changes;
     }
 
+    /**
+     * Stands in the cache for a key that has no row. The cache never keeps a null, so an
+     * unset key (the time zone on most installs) went to the database on every read.
+     */
+    private const UNSET = "\0pharos:unset";
+
+    /**
+     * Cache::memo(): a page reads the same settings thousands of times (every time a
+     * moment on a model is read in the installation's zone), so the cache store is
+     * asked once per request and the rest comes from memory. put() clears both.
+     */
     public static function get(string $key, mixed $default = null): mixed
     {
         if (self::isPageKey($key)) {
             $pageId = app(PageContext::class)->id();
-
-            return Cache::rememberForever(
+            $value = Cache::memo()->rememberForever(
                 "status_page.$pageId.setting.$key",
                 fn () => StatusPageSetting::query()
                     ->where('status_page_id', $pageId)
                     ->where('key', $key)
-                    ->value('value'),
-            ) ?? $default;
+                    ->value('value') ?? self::UNSET,
+            );
+        } else {
+            $value = Cache::memo()->rememberForever("setting.$key", fn () => self::find($key)?->value ?? self::UNSET);
         }
 
-        return Cache::rememberForever("setting.$key", fn () => self::find($key)?->value) ?? $default;
+        return $value === self::UNSET || $value === null ? $default : $value;
     }
 
     public static function put(string $key, mixed $value): void
@@ -67,13 +79,13 @@ class Setting extends Model
                 ['status_page_id' => $pageId, 'key' => $key],
                 ['value' => $value],
             );
-            Cache::forget("status_page.$pageId.setting.$key");
+            Cache::memo()->forget("status_page.$pageId.setting.$key");
 
             return;
         }
 
         self::updateOrCreate(['key' => $key], ['value' => $value]);
-        Cache::forget("setting.$key");
+        Cache::memo()->forget("setting.$key");
     }
 
     public static function isPageKey(string $key): bool
