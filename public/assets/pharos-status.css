@@ -126,9 +126,14 @@ details.grp>summary .nm em{white-space:nowrap}
 .entry .node{position:absolute;left:var(--spine);top:46px;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--bg);border:3px solid var(--state);z-index:1}
 .entry .node::after{content:'';position:absolute;left:100%;top:50%;width:25px;height:2px;margin:-1px 0 0 3px;background:var(--line)}
 .entry.live .node{background:var(--state);animation:pulse 2s ease-out infinite}
+/* over: a green check on the spine, and the word in green after the duration. Red stays for what is still open. */
+.entry.done .node{width:22px;height:22px;margin:-11px 0 0 -11px;border:0;background:var(--green);display:grid;place-items:center;box-shadow:0 0 0 4px var(--bg)}
+.entry.done .node::after{width:21px}
+.entry.done .node svg{width:13px;height:13px;fill:none;stroke:#fff;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
 .card{--panel:var(--card);background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px 28px 28px;
   box-shadow:0 1px 2px #1018280a,0 10px 26px -18px #10182826;transition:box-shadow .3s,border-color .3s}
 .entry:hover .card{border-color:color-mix(in srgb,var(--state) 40%,var(--line));box-shadow:0 1px 2px #1018280a,0 18px 34px -20px #1018283d}
+.entry.done:hover .card{border-color:color-mix(in srgb,var(--green) 40%,var(--line))}
 .entry .date{display:flex;align-items:baseline;gap:10px;align-self:start;padding-top:29px}
 .entry .date b{font-weight:800;font-size:26px;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
 .entry .date .label{line-height:1.5}
@@ -137,6 +142,7 @@ details.grp>summary .nm em{white-space:nowrap}
 .entry h3{font-weight:700;font-size:17px;letter-spacing:-.015em;line-height:1.25;min-width:0;overflow-wrap:anywhere}
 .entry .meta{margin-left:auto;font-size:13px;color:var(--ink-2);white-space:nowrap}
 .entry .meta b{font-weight:600;color:var(--state-ink)}
+.entry .meta b.ok{color:var(--green-ink)}
 .entry .aff{margin-top:4px;font-size:13px;color:var(--ink-3)}
 .entry.quiet .date{padding-top:12px}
 .entry.quiet .node{top:26px;border-color:var(--line)}
@@ -165,10 +171,22 @@ details.grp>summary .nm em{white-space:nowrap}
 .strip .goal{position:absolute;top:50%;left:100%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--panel,var(--bg));border:2.5px solid var(--state)}
 .strip .open{position:absolute;top:50%;left:100%;width:2px;height:14px;margin:-7px 0 0 -1px;border-radius:1px;background:var(--state)}
 .strip.solo{grid-template-columns:auto auto 1fr}.strip.solo .bar{width:14px;background:none}
+/* words on the line: where it started above its left end, durations and times under it */
+.strip.noted{margin-bottom:38px}
+.strip .at.start{transform:none;margin-left:-7px}
+.is-m .strip .at.start{color:var(--ink-3)}
+.strip .under{position:absolute;top:19px;transform:translateX(-50%);font:500 11px/1 var(--mono);color:var(--ink-3);white-space:nowrap}
+/* resolved: the outage up to the fix, then green fading out for the time it has been back */
+.strip.fixed .seg.ph0{opacity:.85}
+.strip.fixed .seg.up{background:linear-gradient(90deg,var(--green) 0,var(--green) 55%,color-mix(in srgb,var(--green) 0%,transparent));border-radius:3px 0 0 3px}
+.strip.fixed .under.dur{color:var(--state-ink);opacity:.8}
 .msgs{list-style:none;padding:0;display:grid;gap:14px;max-width:660px}
 .msgs li{display:grid;grid-template-columns:108px 64px 1fr;align-items:baseline;border-radius:8px}
-.msgs strong{font-size:13px;font-weight:700;color:var(--state-ink)}
-.msgs li.done strong{color:var(--green-ink)}
+/* times with their date, when the entry runs past midnight: the column of the incident page */
+.msgs.long li{grid-template-columns:108px 100px 1fr}
+/* the label of a message only: bold inside the message itself stays text, not a coloured link look-alike */
+.msgs li>strong{font-size:13px;font-weight:700;color:var(--state-ink)}
+.msgs li.done>strong{color:var(--green-ink)}
 .msgs time{font:500 12px/1 var(--mono);color:var(--ink-3)}
 .msgs .md{font-size:14px;color:var(--ink-2)}
 .msgs>li:first-child .md{color:var(--ink)}
@@ -219,10 +237,10 @@ footer .sign a{text-decoration:underline;text-underline-offset:3px}
   .log-head{margin-top:80px;flex-wrap:wrap;gap:6px 20px}.log-head p{display:none}.log-head p.keep{display:block;margin-left:0;width:100%}
   .entry{grid-template-columns:1fr;row-gap:10px;padding:8px 0}
   .entry .date{padding-top:16px}
-  .entry header{flex-wrap:wrap;gap:4px 18px}.entry .meta{margin-left:0}
+  .entry header{flex-wrap:wrap;gap:4px 18px}.entry .meta{margin-left:0;white-space:normal}
   .entry .node,.log::before{display:none}
   .card{padding:20px 18px 22px;border-radius:14px}
-  .msgs li{grid-template-columns:auto 1fr;gap:2px 10px}.msgs .md{grid-column:1/-1}
+  .msgs li,.msgs.long li{grid-template-columns:auto 1fr;gap:2px 10px}.msgs .md{grid-column:1/-1}
   footer{margin-top:80px}
 }
 @media(prefers-reduced-motion:reduce){

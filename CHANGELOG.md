@@ -6,6 +6,19 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 
 ## [Unreleased]
 
+### Added
+- Maintenance that is over now stays in the incident log on the day it ran, among the incidents of that day, with a green check, "Completed" in its header and the line "The maintenance is over." above the original message. Before, it left the status page the moment it ended, and a day of planned work read "No incidents". Cancelled maintenance stays off the page, and the feed and the API are unchanged.
+- Maintenance under way says how long is left, in its header ("until 17:59 · 31 min left") and under "Now" on its strip, and the strip marks where it started.
+- The maintenance form says what it means when no component is ticked: the status page will then not show any service as under maintenance.
+
+### Changed
+- A resolved incident no longer looks as if it is still down. Its strip ends the outage at the fix and runs on in green for the time it has been back, with what it was at the start ("Unreachable", "Degraded") and "Back online" above the line, and how long the outage lasted and the time of the fix under it. The dot on the timeline becomes a green check, and "Resolved" follows the duration in green. Open incidents look as before.
+
+### Fixed
+- Bold text in a message on the status page and on the incident page took the colour and the small size of the message label, so it looked like a link, red in an incident. It now stays text.
+- "In progress", "Completed" and "Cancelled" for maintenance showed in English on German, Dutch and Spanish pages and in the admin.
+- In the log, an incident or maintenance that ran past midnight shows its times with the date in a column wide enough for them, instead of running into the message beside them.
+
 ## [1.2.4] — 2026-11-18
 
 ### Added

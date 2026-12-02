@@ -73,6 +73,19 @@ class Maintenance extends Model
         return $query->whereNull('cancelled_at')->whereNull('completed_at')->where('ends_at', '>', now());
     }
 
+    /** Over and not cancelled: what the log of the public page keeps on its own day. */
+    public function scopeCompleted(Builder $query): Builder
+    {
+        return $query->whereNull('cancelled_at')
+            ->where(fn (Builder $q) => $q->whereNotNull('completed_at')->orWhere('ends_at', '<=', now()));
+    }
+
+    /** When it was over: the planned end, or earlier when it was closed before that. */
+    public function endedAt(): CarbonImmutable
+    {
+        return $this->completed_at !== null && $this->completed_at->lt($this->ends_at) ? $this->completed_at : $this->ends_at;
+    }
+
     /** scheduled, in_progress, completed or cancelled, by the clock and the stamps. */
     public function state(): string
     {

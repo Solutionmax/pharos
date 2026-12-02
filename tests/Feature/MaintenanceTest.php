@@ -231,8 +231,11 @@ class MaintenanceTest extends TestCase
 
         $this->travelTo($this->start->copy()->addMinute());
         $this->get('/')->assertSee('Maintenance in progress');
+        // Over, it stays in the log on its own day instead of vanishing; cancelled work never shows.
         $this->travelTo($this->start->copy()->addHours(4));
-        $this->get('/')->assertDontSee('Own planned window');
+        $this->get('/')->assertSee('Own planned window')->assertSee('<b class="ok">Completed</b>', false)
+            ->assertDontSee('Maintenance in progress')->assertDontSee('Scheduled maintenance')
+            ->assertDontSee('Cancelled window')->assertDontSee('Other planned window');
     }
 
     public function test_every_page_is_scheduled_in_its_own_context_and_archived_pages_are_skipped(): void
