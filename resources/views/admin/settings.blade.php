@@ -62,7 +62,7 @@
       <h4 class="grouphd">{{ __('Updates') }}</h4>
       <div class="switchrow">
         <span class="t"><strong>{{ __('Check for updates automatically') }}</strong>
-          <span class="s">{{ __('Once an hour, from') }} {{ $manifestHost ?? __('the release server') }}{{ __('. Off means the Updates screen only checks when you press Check again.') }} {{ __('While on, Pharos also sends one signal a day with only its version number, so we can count installs per version.') }}</span></span>
+          <span class="s">{{ __('Once an hour, from') }} {{ $manifestHost ?? __('the release server') }}{{ __('. Off means the Updates screen only checks when you press Check again.') }} {{ __('While on, Pharos also sends one signal a day with only its version number, so we can count installs per version and per country.') }}</span></span>
         <label class="check"><input type="checkbox" name="update_check" value="1" @checked(old('update_check', $general['update_check']))> {{ __('On') }}</label>
       </div>
 

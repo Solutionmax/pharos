@@ -1920,5 +1920,5 @@
     "Helps us find your licence and reproduce a problem.": "Hilft uns, Ihre Lizenz zu finden und ein Problem nachzustellen.",
     "Only what you see here is sent, and only when you press Send.": "Gesendet wird nur, was Sie hier sehen, und erst, wenn Sie auf Senden drücken.",
     "Send feedback": "Feedback senden",
-    "While on, Pharos also sends one signal a day with only its version number, so we can count installs per version.": "Solange dies an ist, sendet Pharos einmal am Tag nur seine Versionsnummer, damit wir Installationen pro Version zählen können."
+    "While on, Pharos also sends one signal a day with only its version number, so we can count installs per version and per country.": "Solange dies an ist, sendet Pharos einmal am Tag nur seine Versionsnummer, damit wir Installationen pro Version und pro Land zählen können."
 }

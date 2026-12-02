@@ -1920,5 +1920,5 @@
     "Helps us find your licence and reproduce a problem.": "Helps us find your licence and reproduce a problem.",
     "Only what you see here is sent, and only when you press Send.": "Only what you see here is sent, and only when you press Send.",
     "Send feedback": "Send feedback",
-    "While on, Pharos also sends one signal a day with only its version number, so we can count installs per version.": "While on, Pharos also sends one signal a day with only its version number, so we can count installs per version."
+    "While on, Pharos also sends one signal a day with only its version number, so we can count installs per version and per country.": "While on, Pharos also sends one signal a day with only its version number, so we can count installs per version and per country."
 }

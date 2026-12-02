@@ -6,6 +6,9 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 
 ## [Unreleased]
 
+### Changed
+- The daily heartbeat still sends only the version number. Our server now also counts from which country the signals come: the country Cloudflare names for the connection, kept as a separate count per day per country. No IP address is stored. The line under Settings → General and "What Pharos sends out" in the README say so.
+
 ## [1.3.0] — 2026-12-02
 
 ### Added

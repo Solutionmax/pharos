@@ -487,7 +487,8 @@ Besides the checks and notifications you set up yourself, Pharos contacts us in 
 - **The update check** fetches the signed manifest from `pharos.solutionmax.net`.
 - **A daily heartbeat** (since 1.3) sends one request a day with only the version number, so we
   know how many installations run which version. No domain, no ID, no e-mail address, and the
-  server keeps no IP address, only a count per day per version. It follows the update check:
+  server keeps no IP address, only a count per day per version and a count per day per country
+  (the country Cloudflare names for the connection, kept as a separate count). It follows the update check:
   switch that off under **Settings → General** (or set `PHAROS_UPDATE_CHECK=false`) and both stop.
   `PHAROS_HEARTBEAT_URL=` (empty) switches off only the heartbeat.
 
