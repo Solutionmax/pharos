@@ -1,5 +1,20 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/title-dark.webp">
+  <img src="docs/readme/title-light.webp" alt="Pharos. A status page that runs its own checks, opens the incident when one fails and closes it when the service is back. Runs on cPanel, DirectAdmin and Docker, needs PHP 8.3 with SQLite or MySQL." width="100%">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/story-dark.webp">
+  <img src="docs/readme/story-light.webp" alt="One incident on a Pharos status page. 16:51: all checks pass. 16:53: two checks fail, Pharos opens the incident web-06 unreachable and mails subscribers. 17:05: the team adds what it found. 17:27: three healthy checks in a row and Pharos closes the incident." width="100%">
+</picture>
+
 <p align="center">
-  <a href="https://pharos.solutionmax.net"><img src="docs/img/current-readme-logo.png" alt="Pharos: self-hosted status pages with automatic monitoring" width="300"></a>
+  <a href="https://pharos.solutionmax.net"><b>Website</b></a>
+  &nbsp;·&nbsp; <a href="https://pharos.solutionmax.net/docs/">Documentation</a>
+  &nbsp;·&nbsp; <a href="#install">Install</a>
+  &nbsp;·&nbsp; <a href="#connecting-it-to-what-you-already-run">API &amp; integrations</a>
+  &nbsp;·&nbsp; <a href="https://pharos.solutionmax.net/releases/">Releases</a>
+  &nbsp;·&nbsp; <a href="#licence">Licence</a>
 </p>
 
 <p align="center">
@@ -7,38 +22,74 @@
   <a href="LICENSE"><img alt="Licence: AGPL-3.0" src="https://img.shields.io/badge/licence-AGPL--3.0-0079d2"></a>
   <img alt="PHP 8.3+" src="https://img.shields.io/badge/PHP-8.3%2B-777bb4">
   <img alt="Laravel 12" src="https://img.shields.io/badge/Laravel-12-ff2d20">
-  <a href="https://pharos.solutionmax.net/releases/"><img alt="Releases: signed zips, changelog, pinned installers" src="https://img.shields.io/badge/releases-signed%20zips%20%C2%B7%20changelog%20%C2%B7%20installers-0079d2"></a>
-  <img alt="Cachet-shaped API" src="https://img.shields.io/badge/API-Cachet--shaped-0e1726">
-  <img alt="Runs on cPanel, DirectAdmin or Docker" src="https://img.shields.io/badge/runs%20on-cPanel%20%C2%B7%20DirectAdmin%20%C2%B7%20Docker-475467">
   <a href="https://buymeacoffee.com/solutionmax"><img alt="Buy me a coffee" src="https://img.shields.io/badge/Buy%20me%20a%20coffee-ffdd00?logo=buymeacoffee&logoColor=000"></a>
 </p>
 
-<p align="center">
-  <a href="https://pharos.solutionmax.net">Website</a> ·
-  <a href="https://pharos.solutionmax.net/docs/">Documentation</a> ·
-  <a href="#install">Install</a> ·
-  <a href="#connecting-it-to-what-you-already-run">API &amp; integrations</a> ·
-  <a href="#licence">Licence</a>
-</p>
+<br>
 
-# Pharos
-
-**A self-hosted status page that runs its own checks.**
-
-Pharos polls HTTP endpoints, TCP ports and DNS records, watches certificate expiry, listens
-for heartbeats from jobs it cannot see from outside, and sets component status without anyone
-pressing a button. A failing check opens an incident and posts the first update; a recovered
-check closes it and posts the closing update.
-
-It also has DNS, keyword and certificate checks, remote probe locations that vote on a result,
-latency charts, badges, RSS, a page per incident and an embeddable widget, subscriptions per
-service, monthly CSV and PDF reports, Prometheus metrics, a Cachet 2.x importer, four interface
-languages, remote backups, a static fallback copy of the public page, and passkeys. The
-[changelog](CHANGELOG.md) has the details per release.
+Pharos polls HTTP endpoints, TCP ports and DNS records, watches certificate expiry and listens
+for heartbeats from jobs it cannot see from outside. A failing check opens an incident and posts
+the first update; a recovered check closes it and posts the closing update. Nobody has to press
+a button.
 
 It is a PHP 8.3 application with SQLite or MySQL. Run it on compatible cPanel,
 DirectAdmin or Plesk hosting, another PHP host that meets the requirements, or in Docker.
 No daemon, no worker queue, no VPS.
+
+### It opens and closes incidents by itself
+
+A check has to fail twice before a service goes red, and pass three times in a row before the
+incident closes, so one dropped packet does not publish an outage. Pharos writes the first and the
+last message; what happens in between is yours to add. Every incident keeps its timeline.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/incident-dark.webp">
+  <img src="docs/readme/incident-light.webp" alt="An incident in the log: web-06 unreachable, major outage, 34 minutes, resolved. A timeline from 16:53 unreachable to 17:27 back online, and the closing message marked automatic: web-06 is working again and has stayed up for 3 checks in a row." width="100%">
+</picture>
+
+### Ninety days, coloured by what happened
+
+Each day shows what happened, not a percentage: a brief blip stays light green, a disruption is
+orange, an outage red, and a day grows taller with the time lost. Days without data are grey and
+left out of the average, never counted as green.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/chart-dark.webp">
+  <img src="docs/readme/chart-light.webp" alt="The past 90 days of every service as one chart: mostly green days, a few orange and red ones that stand taller, the group Email marked partial outage, and the uptime percentage per service on the right." width="100%">
+</picture>
+
+### Every section is a switch
+
+Banner, uptime bar, services, incident history, feed and reports each have a switch. Tick one off
+and it disappears from the preview beside it: the real page, rendered from values you have not
+saved yet. Light and dark theme come with it.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/layout-dark.webp">
+  <img src="docs/readme/layout-light.webp" alt="The Layout screen: one switch per section of the status page on the left, and a live preview of the public page on the right with a desktop and phone toggle." width="100%">
+</picture>
+
+### Your team hears it where it already works
+
+Slack, Microsoft Teams, Discord, Telegram, Signal or plain JSON, per moment: incident opened,
+update, resolved, maintenance, certificate expiring. Visitors subscribe by e-mail and choose the
+services they care about.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/sendout-dark.webp">
+  <img src="docs/readme/sendout-light.webp" alt="The Send out screen: your monitoring feeds Pharos, Pharos tells your team. Add a destination by picking Slack, Microsoft Teams, Discord, Telegram or Signal." width="100%">
+</picture>
+
+### One install, several status pages
+
+Each page has its own services, subscribers, branding, e-mail and integrations, and every user
+gets a role per page. The first page is free; more pages come with a
+[Supported licence](#paid-and-entirely-optional).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/pages-dark.webp">
+  <img src="docs/readme/pages-light.webp" alt="The Status pages screen, 3 of 5 pages in use: Harbor Logistics, operational, and Northwind Hosting, partial outage, each with its address, 90 day uptime, open incidents, subscribers and assigned users." width="100%">
+</picture>
 
 ---
 
@@ -72,9 +123,16 @@ and token header; incident creation needs changes. See the compatibility guide b
 | **Audit log** | Who changed what and when, filterable, exportable as CSV, with a configurable retention. |
 | **Time zone** | Everything stored in UTC, shown in the zone you pick; change it any time. |
 
+The [changelog](CHANGELOG.md) has the details per release.
+
 ---
 
-## What it looks like
+## More screens
+
+<details>
+<summary><b>The public page and the admin, full size</b></summary>
+
+<br>
 
 <img src="docs/img/v1-status-page.webp" alt="The public status page: the current state, one chart with the past 90 days of every service coloured by what happened each day, an upcoming maintenance window, and the incident log." width="100%">
 
@@ -114,11 +172,6 @@ glance which one is working, failing or paused.</em>
 <em>Search. Ctrl K or Cmd K finds pages, components, incidents, maintenance and admin screens,
 limited to the pages you hold a role on.</em>
 
-### Several status pages
-
-One installation can run more than one status page, each with its own services, subscribers,
-branding, email and integrations, and a role per page for every user.
-
 <img src="docs/img/v1-admin-pages.webp" alt="The Status pages screen with three cards: Harbor Logistics and Northwind Hosting published, Northwind Internal unpublished, each with its address, 90 day uptime, open incidents, subscribers and assigned users." width="100%">
 
 <em>Status pages. Each card shows the live status, 90 day uptime, open incidents and subscribers.</em>
@@ -131,6 +184,8 @@ branding, email and integrations, and a role per page for every user.
 
 <em>Updates. Signed releases, one click, a backup before anything is written, and roll back if you
 change your mind.</em>
+
+</details>
 
 ---
 
@@ -167,6 +222,11 @@ into the domain's document root (File Manager → `public_html`, or the subdomai
 key: the screen shows the file to open in your hosting File Manager. Keep the key for the
 administrator form. The installer contains its own logo and needs no external image files.
 
+<details>
+<summary><b>The five steps, with pictures</b></summary>
+
+<br>
+
 <img src="docs/img/current-install-web-0-unlock-type-v2.png" alt="Step 1 of the web installer: where to find the private installation key, and the field to paste it." width="100%">
 
 After unlocking, the requirements screen checks whether the host can run Pharos:
@@ -190,6 +250,8 @@ found, and where it goes in cPanel, DirectAdmin and Plesk; it notices the first 
 **Continue to your account** deletes the installer and opens the [setup form](#the-setup-form):
 
 <img src="docs/img/current-install-web-3-cron-type-v2.png" alt="Step 5, the scheduler: one cron line with a Copy button, a confirmation that the scheduler ran, and where to add it in cPanel, DirectAdmin and Plesk." width="100%">
+
+</details>
 
 The installer keeps whatever your panel already put in `.htaccess` and adds Pharos's rules
 underneath; a half-finished install resumes where it stopped.
@@ -375,6 +437,26 @@ Cachet importer in [docs/public-features.md](docs/public-features.md). Single si
 two factor are covered in [docs/sso.md](docs/sso.md); how licence keys are issued and verified in
 [docs/licensing.md](docs/licensing.md).
 
+### Optional Signal bridge
+
+`docker/signal-compose.yaml` provides a separate Signal bridge behind HTTPS and
+Bearer authentication. It exposes only POST `/v2/send` publicly; linking and account
+management remain on loopback port 58080. Use a dedicated host with ports 80/443
+available, set its DNS, copy `docker/signal.env.example` to a private env file and
+set a random token (`openssl rand -hex 32`, protect the file with `chmod 600`). Then:
+
+```sh
+docker compose --env-file /private/path/signal.env -f docker/signal-compose.yaml up -d
+```
+
+Link your Signal device using the bridge's loopback API over an SSH tunnel, following
+[the bridge's instructions](https://github.com/bbernhard/signal-cli-rest-api#linking-an-existing-device).
+In Pharos, under **Integrations & API → Send out**, pick Signal and enter `https://your-bridge-host/v2/send`,
+the linked sender number, recipient number or group ID, and the same Bearer token.
+Back up `signal-state` privately. This is an optional self-hosted bridge, not an
+integration provided or operated by Signal. Linking a real number and sending a
+test notification require your own account.
+
 ---
 
 ## Updates
@@ -412,6 +494,22 @@ Besides the checks and notifications you set up yourself, Pharos contacts us in 
 The **Feedback** button in the admin sends nothing until an admin presses Send. It shows what goes
 along (the message, the reply address and, if ticked, version, plan and address of the installation)
 and reaches Pharos support as a ticket. `PHAROS_FEEDBACK_URL=` (empty) removes the button.
+
+### Hosting update and cron recovery
+
+The installer can add cron through DirectAdmin or cPanel when your host permits API
+access. CloudLinux uses the surrounding hosting panel. Plesk users can use Scheduled
+Tasks, or execute `pharos:cron --install` with their CLI PHP if shell access permits it.
+A successful task save is followed by verification, but monitoring is only proven
+once the scheduler has actually run.
+
+Updates track copied public files in the private storage manifest. Obsolete,
+unmodified release files are removed on update/rollback; local files and uploads
+remain. If an obsolete tracked file was edited, the update stops for review. Files
+copied before the first manifest are not guessed or deleted. PHP shell installs
+refuse pinned-version overwrites of existing installs; use Updates and its backups.
+MySQL backups remain external: take and verify a consistent database backup before
+updating, and restore it together with code when rolling back schema changes.
 
 ---
 
@@ -467,9 +565,6 @@ whether you are allowed to run it.
 
 ---
 
-<sub>Pharos, a <a href="https://solutionmax.net">SolutionMAX</a> product ·
-<a href="https://pharos.solutionmax.net">pharos.solutionmax.net</a></sub>
-
 ## Support the work
 
 Pharos is built and maintained by [SolutionMAX](https://solutionmax.net) and given away.
@@ -479,38 +574,7 @@ If it saved you an afternoon:
   <img alt="Buy me a coffee" src="https://img.shields.io/badge/Buy%20me%20a%20coffee-ffdd00?logo=buymeacoffee&logoColor=000">
 </a>
 
-### Optional Signal bridge
+---
 
-`docker/signal-compose.yaml` provides a separate Signal bridge behind HTTPS and
-Bearer authentication. It exposes only POST `/v2/send` publicly; linking and account
-management remain on loopback port 58080. Use a dedicated host with ports 80/443
-available, set its DNS, copy `docker/signal.env.example` to a private env file and
-set a random token (`openssl rand -hex 32`, protect the file with `chmod 600`). Then:
-
-```sh
-docker compose --env-file /private/path/signal.env -f docker/signal-compose.yaml up -d
-```
-
-Link your Signal device using the bridge's loopback API over an SSH tunnel, following
-[the bridge's instructions](https://github.com/bbernhard/signal-cli-rest-api#linking-an-existing-device).
-In Pharos, under **Integrations & API → Send out**, pick Signal and enter `https://your-bridge-host/v2/send`,
-the linked sender number, recipient number or group ID, and the same Bearer token.
-Back up `signal-state` privately. This is an optional self-hosted bridge, not an
-integration provided or operated by Signal. Linking a real number and sending a
-test notification require your own account.
-
-### Hosting update and cron recovery
-
-The installer can add cron through DirectAdmin or cPanel when your host permits API
-access. CloudLinux uses the surrounding hosting panel. Plesk users can use Scheduled
-Tasks, or execute `pharos:cron --install` with their CLI PHP if shell access permits it.
-A successful task save is followed by verification, but monitoring is only proven
-once the scheduler has actually run.
-
-Updates track copied public files in the private storage manifest. Obsolete,
-unmodified release files are removed on update/rollback; local files and uploads
-remain. If an obsolete tracked file was edited, the update stops for review. Files
-copied before the first manifest are not guessed or deleted. PHP shell installs
-refuse pinned-version overwrites of existing installs; use Updates and its backups.
-MySQL backups remain external: take and verify a consistent database backup before
-updating, and restore it together with code when rolling back schema changes.
+<sub>Pharos, a <a href="https://solutionmax.net">SolutionMAX</a> product ·
+<a href="https://pharos.solutionmax.net">pharos.solutionmax.net</a></sub>
