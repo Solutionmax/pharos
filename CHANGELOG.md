@@ -23,6 +23,7 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 - "In progress", "Completed" and "Cancelled" for maintenance showed in English on German, Dutch and Spanish pages and in the admin.
 - In the log, an incident or maintenance that ran past midnight shows its times with the date in a column wide enough for them, instead of running into the message beside them.
 - The status page showed a popup such as "Website: Operational" when only an uptime figure moved, for example after one missed check, while nothing had changed. The popup now comes only for a changed status, a new incident update or a maintenance that starts or ends; the rest of the page updates quietly.
+- A check or mail run that was stopped halfway, for example by a restart, left its lock behind for 24 hours, so checks and subscriber mail stopped for a day. The lock now lasts at most 10 minutes.
 
 ## [1.2.4] — 2026-11-18
 
