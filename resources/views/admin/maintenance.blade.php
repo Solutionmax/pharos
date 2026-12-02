@@ -22,7 +22,7 @@
       <header class="op-inc-hd">
         <div class="op-inc-title">
           <div class="op-pills">
-            <span class="op-pill st-m">{{ $maintenance->stateLabel() }}</span>
+            <span class="op-pill st-m">{{ __($maintenance->stateLabel()) }}</span>
             <span class="op-pill">{{ $state === 'in_progress' ? __('Ends ').$maintenance->ends_at->diffForHumans() : __('Starts ').$maintenance->starts_at->diffForHumans() }}</span>
           </div>
           <h3>{{ $maintenance->title }}</h3>
@@ -88,7 +88,7 @@
           <td><b>{{ $maintenance->title }}</b></td>
           <td class="num">{{ $maintenance->starts_at->translatedFormat('j M Y H:i') }}</td>
           <td class="hide-sm">{{ $maintenance->components->pluck('name')->join(', ') ?: __('None') }}</td>
-          <td><span class="ix-state {{ $maintenance->cancelled_at ? 'off' : 'ok' }}">{{ $maintenance->stateLabel() }}</span></td>
+          <td><span class="ix-state {{ $maintenance->cancelled_at ? 'off' : 'ok' }}">{{ __($maintenance->stateLabel()) }}</span></td>
         </tr>
       @endforeach
       </tbody>

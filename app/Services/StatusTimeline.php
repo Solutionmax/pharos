@@ -27,6 +27,12 @@ class StatusTimeline
     /** A blip stands a little above a good day and never grows: it is not news. */
     private const BLIP_HEIGHT = 30;
 
+    /** Where a resolved incident's outage ends on its strip; the rest of the line is the time it has been back. */
+    public const FIXED_AT = 0.72;
+
+    /** Up to this many minutes, the time left of planned work is counted in minutes; beyond it in half hours. */
+    private const LEFT_IN_MINUTES = 90;
+
     /** The worst tone wins a day: one red service makes the whole day red. */
     private const TONE_ORDER = ['unknown' => 0, 'ok' => 1, 't' => 2, 'w' => 3, 'p' => 4, 'b' => 5];
 
@@ -196,13 +202,71 @@ class StatusTimeline
     }
 
     /**
-     * Planned work: from the day it was announced to the day it starts (still to
-     * come), or from its start to its end (under way). Today sits on the line.
+     * The course of a resolved incident: its messages within the outage, which ends
+     * with the last one at FIXED_AT, so the rest of the line reads as the time it has
+     * been back.
      *
-     * @return array{from: string, to: string, now: float, live: bool}
+     * @return array{from: string, fixed: string, points: list<float>, lead: bool}
+     */
+    public static function resolvedStrip(Incident $incident): array
+    {
+        $times = $incident->updates->sortBy('created_at')->pluck('created_at')->values();
+        $end = $times->last() ?? $incident->resolved_at ?? $incident->occurred_at;
+        $first = $times->first() ?? $end;
+        // One message, or all at one moment: nothing to measure them against but the start
+        // of the incident, so the outage runs from there and gets a dot of its own.
+        $lead = $first->equalTo($end);
+        $start = $lead ? min($incident->occurred_at, $end) : $first;
+        $span = $start->diffInSeconds($end, true);
+
+        return [
+            'from' => self::clock($start, $end),
+            'fixed' => self::clock($end, $start),
+            'points' => $times->map(fn (CarbonInterface $t) => $span > 0
+                ? round(min(1, max(0, $start->diffInSeconds($t, true) / $span)) * self::FIXED_AT, 4)
+                : self::FIXED_AT)->all(),
+            'lead' => $lead,
+        ];
+    }
+
+    /**
+     * The words on a resolved incident's strip: what it was at the start, and what
+     * the coloured part lasted. Only an outage is called one.
+     *
+     * @return array{start: string, span: string}
+     */
+    public static function outageWords(string $tone, string $duration): array
+    {
+        return match ($tone) {
+            'b' => ['start' => __('Unreachable'), 'span' => __(':duration outage', ['duration' => $duration])],
+            'p' => ['start' => __('Degraded'), 'span' => __(':duration disruption', ['duration' => $duration])],
+            'w' => ['start' => __('Slow'), 'span' => $duration],
+            default => ['start' => __('Started'), 'span' => $duration],
+        };
+    }
+
+    /**
+     * Planned work: from the day it was announced to the day it starts (still to
+     * come), from its start to its end (under way), or the whole window once it is
+     * over. Today sits on the line.
+     *
+     * @return array{from: string, to: string, now: float, live: bool, done: bool, left: ?string, lasted: ?string}
      */
     public static function maintenanceStrip(Maintenance $maintenance, CarbonInterface $now): array
     {
+        $end = $maintenance->endedAt();
+        if ($end->lte($now)) {
+            return [
+                'from' => self::clock($maintenance->starts_at, $end),
+                'to' => self::clock($end, $maintenance->starts_at),
+                'now' => 1.0,
+                'live' => false,
+                'done' => true,
+                'left' => null,
+                'lasted' => self::duration(self::minutes($maintenance->starts_at, $end)),
+            ];
+        }
+
         $live = $maintenance->starts_at->lte($now);
         [$from, $to] = $live
             ? [$maintenance->starts_at, $maintenance->ends_at]
@@ -214,7 +278,24 @@ class StatusTimeline
             'to' => $live ? $to->format('H:i') : $to->translatedFormat('j M'),
             'now' => round(min(1, max(0, $from->diffInSeconds($now, true) / $span)), 4),
             'live' => $live,
+            'done' => false,
+            'left' => $live ? self::timeLeft($maintenance->ends_at, $now) : null,
+            'lasted' => null,
         ];
+    }
+
+    /**
+     * "31 min left", "2.5 h left": what remains of planned work under way. Minutes
+     * while they are few enough to count, then half hours: "1.3 h" helps nobody.
+     */
+    public static function timeLeft(CarbonInterface $until, CarbonInterface $now): string
+    {
+        $minutes = max(1, (int) ceil($now->diffInSeconds($until, false) / 60));
+        $left = $minutes <= self::LEFT_IN_MINUTES
+            ? __(':n min', ['n' => $minutes])
+            : self::duration((int) round($minutes / 30) * 30);
+
+        return __(':duration left', ['duration' => $left]);
     }
 
     /** Whole days until planned work starts, counted in the reader's calendar. */

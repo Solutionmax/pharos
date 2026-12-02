@@ -15,6 +15,7 @@ use App\Services\Clock;
 use App\Services\PublicComponents;
 use App\Services\StatusTimeline;
 use App\Services\Uptime;
+use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -213,7 +214,7 @@ class StatusPageController extends Controller
             // Pinned and over: on the first page only, and not a second time when the
             // days of that page already show it. An open one leads under Ongoing anyway.
             'pinned' => $page === 1 && $modules['page.show_incidents']
-                ? $past()->where('pinned', true)->whereNotIn('id', collect($incidentDays)->flatten()->pluck('id'))
+                ? $past()->where('pinned', true)->whereNotIn('id', collect($incidentDays)->flatten()->whereInstanceOf(Incident::class)->pluck('id'))
                     ->with(['updates', 'components' => $publicComponents])->latest('occurred_at')->limit(self::MAX_PINNED)->get()
                 : collect(),
             'days' => $incidentDays,
@@ -266,26 +267,43 @@ class StatusPageController extends Controller
         return Carbon::today(Clock::timezone())->subDays($span * $page - 1);
     }
 
-    /** @return array<string, Collection> */
+    /**
+     * The days of the log, newest first: what is over, incidents and planned work
+     * together, each on the day it began.
+     *
+     * @return array<string, Collection<int, Incident|Maintenance>>
+     */
     protected function incidentDays(int $span, array $modules, int $page = 1): array
     {
         $start = $this->windowStart($span, $page);
         $offset = $span * ($page - 1);
+        $publicComponents = fn ($q) => $q->whereIn('components.id', PublicComponents::query()->select('id'));
 
         $incidents = Incident::public()
-            ->with(['updates', 'components' => fn ($q) => $q->whereIn('components.id', PublicComponents::query()->select('id'))])
+            ->with(['updates', 'components' => $publicComponents])
             ->whereNotNull('resolved_at')
             ->where('occurred_at', '>=', $start)
             ->where('occurred_at', '<', $start->copy()->addDays($span))
-            ->orderByDesc('occurred_at')
-            ->get()
-            ->groupBy(fn (Incident $i) => $i->occurred_at->format('Y-m-d'));
+            ->get();
+
+        // Finished maintenance stays on its day, so a day of planned work no longer reads
+        // "No incidents" once it is over. Cancelled work never happened. Bounds in UTC,
+        // as stored; the day it lands on is read in the customer's zone below.
+        $maintenances = Maintenance::completed()
+            ->with(['components' => $publicComponents])
+            ->where('starts_at', '>=', $start->copy()->utc())
+            ->where('starts_at', '<', $start->copy()->addDays($span)->utc())
+            ->get();
+
+        $entries = collect($incidents->all())->concat($maintenances->all())
+            ->sortByDesc(fn (Incident|Maintenance $e) => self::began($e)->getTimestamp())
+            ->groupBy(fn (Incident|Maintenance $e) => self::began($e)->format('Y-m-d'));
 
         $days = [];
         for ($i = $offset; $i < $offset + $span; $i++) {
             // Days are the customer's days: occurred_at is read in their zone above.
             $key = Carbon::today(Clock::timezone())->subDays($i)->format('Y-m-d');
-            $day = $incidents->get($key, collect());
+            $day = $entries->get($key, collect())->values();
 
             // With empty days switched off, a quiet week collapses instead of
             // filling the page with "No incidents".
@@ -297,5 +315,11 @@ class StatusPageController extends Controller
         }
 
         return $days;
+    }
+
+    /** Where an entry of the log sits: when the incident began, or the work started. */
+    private static function began(Incident|Maintenance $entry): CarbonInterface
+    {
+        return $entry instanceof Maintenance ? $entry->starts_at : $entry->occurred_at;
     }
 }

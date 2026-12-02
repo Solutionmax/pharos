@@ -195,7 +195,9 @@
     <section aria-labelledby="h-log">
       <div class="log-head">
         <h2 id="h-log">{{ __('Incident log') }}</h2>
-        @if (! $quiet && $ongoing->isEmpty() && $live->isEmpty() && ($hero['ago'] ?? 0) >= 2)
+        {{-- Not beside planned work in the days below, under way or over: "nothing" would read as a contradiction. --}}
+        @php $workInDays = collect($days)->flatten()->contains(fn ($entry) => $entry instanceof \App\Models\Maintenance); @endphp
+        @if (! $quiet && $ongoing->isEmpty() && $live->isEmpty() && ! $workInDays && ($hero['ago'] ?? 0) >= 2)
           <p class="when">{{ __('Nothing in the past :n days', ['n' => $hero['ago']]) }}</p>
         @elseif ($quiet)
           {{-- All a quiet log says, in one line, so unlike the note above it also shows on a
@@ -232,15 +234,19 @@
         @endif
 
         @php $month = null; $anyDay = false; $openDays = $ongoing->map(fn ($i) => $i->occurred_at->format('Y-m-d'))->all(); @endphp
-        @foreach ($quiet ? [] : $days as $date => $incidents)
-          @continue($incidents->isEmpty() && in_array($date, $openDays, true))
+        @foreach ($quiet ? [] : $days as $date => $entries)
+          @continue($entries->isEmpty() && in_array($date, $openDays, true))
           @php $carbon = \Illuminate\Support\Carbon::parse($date, \App\Services\Clock::timezone()); $anyDay = true; @endphp
           @if ($carbon->format('Y-m') !== $month)
             @php $month = $carbon->format('Y-m'); @endphp
             <h3 class="label sect">{{ $carbon->isCurrentYear() ? $carbon->translatedFormat('F') : $carbon->translatedFormat('F Y') }}</h3>
           @endif
-          @forelse ($incidents as $incident)
-            @include('partials.timeline-incident', ['incident' => $incident])
+          @forelse ($entries as $entry)
+            @if ($entry instanceof \App\Models\Maintenance)
+              @include('partials.timeline-maintenance', ['maintenance' => $entry])
+            @else
+              @include('partials.timeline-incident', ['incident' => $entry])
+            @endif
           @empty
             <div class="entry quiet" data-day="{{ $date }}">
               <i class="node"></i>

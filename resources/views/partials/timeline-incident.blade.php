@@ -1,9 +1,10 @@
-{{-- One incident in the log: header, course strip (one dot per message), the newest message, older ones folded. --}}
+{{-- One incident in the log: header, course strip (one dot per message), the newest message, older ones folded.
+     Once resolved the outage ends at a fixed point on the strip and the line runs on in green: back since then. --}}
 @use('App\Services\StatusTimeline')
 @php
   $tone = StatusTimeline::tone($incident);
   $open = $incident->isOpen();
-  $strip = StatusTimeline::strip($incident, $now);
+  $strip = $open ? StatusTimeline::strip($incident, $now) : StatusTimeline::resolvedStrip($incident);
   $updates = $incident->updates->sortBy('created_at')->values();
   $count = $updates->count();
   $lastIndex = $count - 1;
@@ -11,10 +12,12 @@
   $longRun = $count > 0 && ! $updates->last()->created_at->isSameDay($start);
   $duration = StatusTimeline::duration(StatusTimeline::incidentMinutes($incident, $now));
   $isDone = fn ($update) => $update->status === \App\Enums\IncidentStatus::Resolved;
+  $fix = StatusTimeline::FIXED_AT * 100;
+  $words = $open ? null : StatusTimeline::outageWords($tone, $duration);
 @endphp
-<article id="incident-{{ $incident->id }}" class="entry is-{{ $tone }}{{ $open ? ' live' : '' }}" data-day="{{ $start->format('Y-m-d') }}"
+<article id="incident-{{ $incident->id }}" class="entry is-{{ $tone }}{{ $open ? ' live' : ' done' }}" data-day="{{ $start->format('Y-m-d') }}"
          data-live-key="incident-{{ $incident->id }}" data-live-value="{{ $incident->status->value }}:{{ $incident->updates->max('id') }}" data-live-message="{{ $incident->name }}: {{ __($incident->status->label() ?? '') }}">
-  <i class="node"></i>
+  <i class="node">@unless ($open)<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 12.5 4 4 8-9"/></svg>@endunless</i>
   <div class="date">
     @if ($open)
       <b>{{ __('Now') }}</b><span class="label">{{ __('Live') }}</span>
@@ -29,7 +32,7 @@
         @if ($open)
           <b>{{ __('Ongoing') }} · <span class="when">{{ $duration }}</span></b>
         @else
-          {{ __(StatusTimeline::toneLabel($tone)) }} · {{ $duration }}
+          {{ __(StatusTimeline::toneLabel($tone)) }} · {{ $duration }} · <b class="ok">{{ __('Resolved') }}</b>
         @endif
       </span>
       @if (($chrome ?? true) && auth()->check())
@@ -41,23 +44,32 @@
     @endif
 
     @if ($count > 0)
-      <div class="strip{{ $count === 1 && ! $open ? ' solo' : '' }}{{ $open ? ' when' : '' }}">
+      <div class="strip{{ $open ? ' when' : ' fixed noted' }}">
         <span>{{ $strip['from'] }}</span>
         <div class="bar">
+          @if (! $open && $strip['lead'])<i class="seg ph0" style="left:0;width:{{ $fix }}%"></i>@endif
           @foreach ($strip['points'] as $n => $p)
             @php $next = $n < $lastIndex ? $strip['points'][$n + 1] : ($open ? 1 : $p); @endphp
             @if ($next > $p)<i class="seg ph{{ min($n, 2) }}" style="left:{{ $p * 100 }}%;width:{{ ($next - $p) * 100 }}%"></i>@endif
           @endforeach
-          @if ($open)<i class="open"></i>@endif
+          @if ($open)<i class="open"></i>@else<i class="seg up" style="left:{{ $fix }}%;width:{{ 100 - $fix }}%"></i>@endif
+          @if (! $open && $strip['lead'])<i class="dot" style="left:0"></i>@endif
           @foreach ($updates as $n => $update)
             <button type="button" class="dot{{ $isDone($update) ? ' done' : '' }}{{ $n === $lastIndex ? ' cur' : '' }}{{ $n === $lastIndex && $open ? ' beat' : '' }}"
                     style="left:{{ $strip['points'][$n] * 100 }}%" data-msg="{{ $n }}"
                     aria-label="{{ __($update->status->label() ?? '') }}, {{ $update->created_at->format('H:i') }}. {{ __('Show this message.') }}"></button>
           @endforeach
           @php $newest = $updates->last(); @endphp
-          <span class="at{{ $isDone($newest) ? ' done' : '' }}" style="left:{{ $strip['points'][$lastIndex] * 100 }}%">{{ __($newest->status->label() ?? '') }}</span>
+          @if ($open)
+            <span class="at{{ $isDone($newest) ? ' done' : '' }}" style="left:{{ $strip['points'][$lastIndex] * 100 }}%">{{ __($newest->status->label() ?? '') }}</span>
+          @else
+            <span class="at start" style="left:0">{{ $words['start'] }}</span>
+            <span class="at done" style="left:{{ $fix }}%">{{ __('Back online') }}</span>
+            <span class="under dur" style="left:{{ $fix / 2 }}%">{{ $words['span'] }}</span>
+            <span class="under" style="left:{{ $fix }}%">{{ $strip['fixed'] }}</span>
+          @endif
         </div>
-        @if ($count === 1 && ! $open)<span></span>@else<span>{{ $strip['to'] }}</span>@endif
+        <span>@if ($open){{ $strip['to'] }}@endif</span>
       </div>
 
       <ol class="msgs{{ $longRun ? ' long' : '' }}">

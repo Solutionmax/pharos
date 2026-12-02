@@ -69,6 +69,8 @@
               @endforeach
             @endforeach
           </fieldset>
+          {{-- Hidden by CSS as soon as one is ticked: without any, the work is only text on the page. --}}
+          <p class="help op-none">{{ __('Nothing ticked: the status page will not show any service as under maintenance.') }}</p>
         @endif
       </div>
     </div>
