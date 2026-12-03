@@ -44,7 +44,7 @@ textarea.body{font-family:var(--mono);font-size:13px;line-height:1.55;tab-size:2
           'url' => \App\Services\PageUrls::route('admin.mail-templates', ['template' => $tabKey]),
           'active' => $tabKey === $key,
           'label' => $label,
-          'description' => ['subscribe_confirm' => 'Confirm a new subscription', 'incident_opened' => 'Announce a new incident', 'incident_updated' => 'Share the latest progress', 'incident_resolved' => 'Confirm service recovery', 'maintenance_scheduled' => 'Announce planned work'][$tabKey] ?? '',
+          'description' => ['subscribe_confirm' => 'Confirm a new subscription', 'incident_opened' => 'Announce a new incident', 'incident_updated' => 'Share the latest progress', 'incident_resolved' => 'Confirm service recovery', 'incident_postmortem' => 'Explain what happened and why', 'maintenance_scheduled' => 'Announce planned work'][$tabKey] ?? '',
           'icon' => $tabKey === 'subscribe_confirm' ? 'mail' : 'incidents',
       ];
   }

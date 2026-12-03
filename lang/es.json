@@ -1052,7 +1052,7 @@
     "Six digit code": "Código de seis dígitos",
     "Size": "Tamaño",
     "Skipped :name: used for the fallback copy. Backups do not go here.": ":name omitido: se usa para la copia de respaldo. Aquí no van copias de seguridad.",
-    "Slack, Teams, workflows": "Slack, Teams, flujos de trabajo",
+    "Slack, Teams, phones, workflows": "Slack, Teams, teléfonos, flujos de trabajo",
     "Slug": "Slug",
     "Someone who signs in through your provider\n  needs an account here already, matched on their verified email address. An address nobody\n  here uses is refused rather than turned into a new account. Signing in with a password\n  keeps working, so a provider that is down never locks you out.": "Quien inicie sesión mediante tu proveedor\n  debe tener ya una cuenta aquí, vinculada a su dirección de correo verificada. Una dirección que nadie\n  usa aquí se rechaza en lugar de crear una cuenta nueva. El inicio de sesión con contraseña\n  sigue funcionando, para que una caída del proveedor nunca te impida acceder.",
     "Source": "Origen",
@@ -1970,5 +1970,7 @@
     "Emergency keeps sounding until someone acknowledges it. Only a new partial or major outage uses it; updates, resolved, maintenance and certificates arrive as a normal message. A group key reaches everyone in that Pushover group.": "Una emergencia sigue sonando hasta que alguien la confirma. Solo la usa una nueva interrupción parcial o grave; las actualizaciones, las resoluciones, el mantenimiento y los certificados llegan como mensaje normal. Una clave de grupo llega a todos los de ese grupo de Pushover.",
     "Topic": "Tema",
     "Access token (optional)": "Token de acceso (opcional)",
-    "Only a new partial or major outage uses the priority above; everything else arrives with the default priority. Without a login the topic name is the only lock: on the public ntfy.sh anyone who knows it can read the topic and post to it. Use your own server with a token, or a long random topic.": "Solo una nueva interrupción parcial o grave usa la prioridad de arriba; todo lo demás llega con la prioridad predeterminada. Sin inicio de sesión, el nombre del tema es el único candado: en el ntfy.sh público, cualquiera que lo conozca puede leer el tema y publicar en él. Usa tu propio servidor con un token, o un tema largo y aleatorio."
+    "Only a new partial or major outage uses the priority above; everything else arrives with the default priority. Without a login the topic name is the only lock: on the public ntfy.sh anyone who knows it can read the topic and post to it. Use your own server with a token, or a long random topic.": "Solo una nueva interrupción parcial o grave usa la prioridad de arriba; todo lo demás llega con la prioridad predeterminada. Sin inicio de sesión, el nombre del tema es el único candado: en el ntfy.sh público, cualquiera que lo conozca puede leer el tema y publicar en él. Usa tu propio servidor con un token, o un tema largo y aleatorio.",
+    "Explain what happened and why": "Explicar qué ocurrió y por qué",
+    "Topic and access": "Tema y acceso"
 }

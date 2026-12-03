@@ -1052,7 +1052,7 @@
     "Six digit code": "Six digit code",
     "Size": "Size",
     "Skipped :name: used for the fallback copy. Backups do not go here.": "Skipped :name: used for the fallback copy. Backups do not go here.",
-    "Slack, Teams, workflows": "Slack, Teams, workflows",
+    "Slack, Teams, phones, workflows": "Slack, Teams, phones, workflows",
     "Slug": "Slug",
     "Someone who signs in through your provider\n  needs an account here already, matched on their verified email address. An address nobody\n  here uses is refused rather than turned into a new account. Signing in with a password\n  keeps working, so a provider that is down never locks you out.": "Someone who signs in through your provider\n  needs an account here already, matched on their verified email address. An address nobody\n  here uses is refused rather than turned into a new account. Signing in with a password\n  keeps working, so a provider that is down never locks you out.",
     "Source": "Source",
@@ -1970,5 +1970,7 @@
     "Emergency keeps sounding until someone acknowledges it. Only a new partial or major outage uses it; updates, resolved, maintenance and certificates arrive as a normal message. A group key reaches everyone in that Pushover group.": "Emergency keeps sounding until someone acknowledges it. Only a new partial or major outage uses it; updates, resolved, maintenance and certificates arrive as a normal message. A group key reaches everyone in that Pushover group.",
     "Topic": "Topic",
     "Access token (optional)": "Access token (optional)",
-    "Only a new partial or major outage uses the priority above; everything else arrives with the default priority. Without a login the topic name is the only lock: on the public ntfy.sh anyone who knows it can read the topic and post to it. Use your own server with a token, or a long random topic.": "Only a new partial or major outage uses the priority above; everything else arrives with the default priority. Without a login the topic name is the only lock: on the public ntfy.sh anyone who knows it can read the topic and post to it. Use your own server with a token, or a long random topic."
+    "Only a new partial or major outage uses the priority above; everything else arrives with the default priority. Without a login the topic name is the only lock: on the public ntfy.sh anyone who knows it can read the topic and post to it. Use your own server with a token, or a long random topic.": "Only a new partial or major outage uses the priority above; everything else arrives with the default priority. Without a login the topic name is the only lock: on the public ntfy.sh anyone who knows it can read the topic and post to it. Use your own server with a token, or a long random topic.",
+    "Explain what happened and why": "Explain what happened and why",
+    "Topic and access": "Topic and access"
 }

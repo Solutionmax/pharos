@@ -1052,7 +1052,7 @@
     "Six digit code": "Zescijferige code",
     "Size": "Grootte",
     "Skipped :name: used for the fallback copy. Backups do not go here.": ":name overgeslagen: gebruikt voor de reservekopie. Hier gaan geen back-ups naartoe.",
-    "Slack, Teams, workflows": "Slack, Teams, workflows",
+    "Slack, Teams, phones, workflows": "Slack, Teams, telefoons, workflows",
     "Slug": "Slug",
     "Someone who signs in through your provider\n  needs an account here already, matched on their verified email address. An address nobody\n  here uses is refused rather than turned into a new account. Signing in with a password\n  keeps working, so a provider that is down never locks you out.": "Wie zich via uw provider aanmeldt,\n  moet hier al een account hebben, gekoppeld aan het geverifieerde e-mailadres. Een adres dat niemand\n  hier gebruikt wordt geweigerd; er wordt geen nieuw account aangemaakt. Aanmelden met een wachtwoord\n  blijft werken, zodat een onbereikbare provider u nooit buitensluit.",
     "Source": "Bron",
@@ -1970,5 +1970,7 @@
     "Emergency keeps sounding until someone acknowledges it. Only a new partial or major outage uses it; updates, resolved, maintenance and certificates arrive as a normal message. A group key reaches everyone in that Pushover group.": "Een noodmelding blijft afgaan tot iemand hem bevestigt. Alleen een nieuwe gedeeltelijke of grote storing gebruikt hem; updates, opgelost, onderhoud en certificaten komen als gewoon bericht. Een groepssleutel bereikt iedereen in die Pushover groep.",
     "Topic": "Topic",
     "Access token (optional)": "Toegangstoken (optioneel)",
-    "Only a new partial or major outage uses the priority above; everything else arrives with the default priority. Without a login the topic name is the only lock: on the public ntfy.sh anyone who knows it can read the topic and post to it. Use your own server with a token, or a long random topic.": "Alleen een nieuwe gedeeltelijke of grote storing gebruikt de prioriteit hierboven; al het andere komt met de standaard prioriteit. Zonder login is de naam van het topic het enige slot: op het openbare ntfy.sh kan iedereen die hem kent het topic lezen en erin posten. Gebruik je eigen server met een token, of een lang willekeurig topic."
+    "Only a new partial or major outage uses the priority above; everything else arrives with the default priority. Without a login the topic name is the only lock: on the public ntfy.sh anyone who knows it can read the topic and post to it. Use your own server with a token, or a long random topic.": "Alleen een nieuwe gedeeltelijke of grote storing gebruikt de prioriteit hierboven; al het andere komt met de standaard prioriteit. Zonder login is de naam van het topic het enige slot: op het openbare ntfy.sh kan iedereen die hem kent het topic lezen en erin posten. Gebruik je eigen server met een token, of een lang willekeurig topic.",
+    "Explain what happened and why": "Uitleggen wat er gebeurde en waarom",
+    "Topic and access": "Topic en toegang"
 }

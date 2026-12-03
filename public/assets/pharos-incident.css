@@ -19,5 +19,7 @@
 .pm h3{font-family:var(--mono);font-size:10px;font-weight:500;letter-spacing:.15em;text-transform:uppercase;color:var(--ink-3);margin:22px 0 6px}
 .pm p,.pm li{font-size:14.5px;line-height:1.65;color:var(--ink-2);margin:0}
 .pm p+p{margin-top:10px}
+.pm .md{margin-top:14px}
+.pm .md>h3:first-child{margin-top:0}
 .pm ul{margin:0;padding-left:18px}
 .pm li+li{margin-top:4px}

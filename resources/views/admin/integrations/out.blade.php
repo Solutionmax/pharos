@@ -75,7 +75,7 @@
               </div>
               <div class="field" style="margin-top:12px"><label for="signal_token">{{ __('Bridge bearer token') }}</label><input type="password" id="signal_token" name="signal_token" autocomplete="new-password" placeholder="{{ __('Token configured at your reverse proxy') }}" minlength="16" maxlength="512" @required($selectedFormat === 'signal')></div>
             </fieldset>
-            <fieldset class="integration-extra" id="pushover-fields" @if ($selectedFormat !== 'pushover') hidden disabled @endif>
+            <fieldset class="integration-extra" id="pushover-fields" style="margin-top:16px" @if ($selectedFormat !== 'pushover') hidden disabled @endif>
               <legend>{{ __('Application and receiver') }}</legend>
               <div class="ix-row">
                 <div class="field"><label for="pushover_token">{{ __('Application token') }}</label><input type="password" id="pushover_token" name="pushover_token" autocomplete="new-password" minlength="30" maxlength="30" @required($selectedFormat === 'pushover')></div>
@@ -87,10 +87,10 @@
               </div>
               <p class="help" style="margin-top:8px">{{ __('Emergency keeps sounding until someone acknowledges it. Only a new partial or major outage uses it; updates, resolved, maintenance and certificates arrive as a normal message. A group key reaches everyone in that Pushover group.') }}</p>
             </fieldset>
-            <fieldset class="integration-extra" id="ntfy-fields" @if ($selectedFormat !== 'ntfy') hidden disabled @endif>
-              <legend>{{ __('Topic') }}</legend>
+            <fieldset class="integration-extra" id="ntfy-fields" style="margin-top:16px" @if ($selectedFormat !== 'ntfy') hidden disabled @endif>
+              <legend>{{ __('Topic and access') }}</legend>
               <div class="ix-row">
-                <div class="field"><label for="ntfy_topic">{{ __('Topic') }}</label><input type="password" id="ntfy_topic" name="ntfy_topic" autocomplete="new-password" maxlength="64" pattern="[-_A-Za-z0-9]{1,64}" @required($selectedFormat === 'ntfy')></div>
+                <div class="field"><label for="ntfy_topic">{{ __('Topic') }}</label><input type="password" id="ntfy_topic" name="ntfy_topic" autocomplete="new-password" maxlength="64" pattern="[A-Za-z0-9_\-]{1,64}" @required($selectedFormat === 'ntfy')></div>
                 <div class="field"><label for="ntfy_token">{{ __('Access token (optional)') }}</label><input type="password" id="ntfy_token" name="ntfy_token" autocomplete="new-password" maxlength="200" data-optional></div>
               </div>
               <div class="field" style="margin-top:12px"><label for="ntfy_priority">{{ __('When an outage opens') }}</label><select id="ntfy_priority" name="ntfy_priority">@foreach (['urgent' => 'Urgent', 'high' => 'High', 'default' => 'Default'] as $value => $label)<option value="{{ $value }}" @selected(old('ntfy_priority', 'urgent') === $value)>{{ __($label) }}</option>@endforeach</select></div>
