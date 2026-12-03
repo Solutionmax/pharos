@@ -7,6 +7,7 @@ use App\Enums\ComponentStatus;
 use App\Enums\Impact;
 use App\Enums\IncidentStatus;
 use App\Models\Check;
+use App\Models\CheckResult;
 use App\Models\Component;
 use App\Models\ComponentGroup;
 use App\Models\Incident;
@@ -98,6 +99,15 @@ class DemoPageContent
             [IncidentStatus::Identified, 12, 'A kernel update left the web server stopped after the reboot. We are starting it by hand.', false],
             [IncidentStatus::Resolved, 34, 'web-06 is working again and has stayed up for 3 checks in a row.', true],
         ], auto: true);
+
+        Incident::query()->where('name', 'web-06 unreachable')->update([
+            'postmortem_happened' => 'A kernel update was installed on web-06 at 16:50. After the reboot the web server stayed stopped, so sites on web-06 did not answer for 34 minutes.',
+            'postmortem_cause' => 'The web server was not set to start by itself any more after an earlier manual change, so the reboot left it off.',
+            'postmortem_changes' => "Every web server now checks after a reboot that its services are running.\nKernel updates move to the maintenance window on Tuesday at 02:00.",
+            'postmortem_published_at' => $start->copy()->addDay()->setTime(10, 0),
+        ]);
+
+        $this->slowSpell('web-03', 1500);
 
         $start = now()->subDays(26)->setTime(8, 10);
         $this->incident('Mail from Northwind flagged as spam', Impact::Minor, 'manual', $start, $start->copy()->addMinutes(95), [$queue->id => ComponentStatus::PerformanceIssues], [
@@ -244,6 +254,40 @@ class DemoPageContent
                 ['up_seconds' => self::DAY_SECONDS - $down, 'down_seconds' => $down, 'worst_status' => $worst->value],
             );
         }
+    }
+
+    /**
+     * A day of response times for one service with a slow limit, and the Slow
+     * incident its check opened and closed by itself: fast all day, except for
+     * 75 minutes that ended about five hours ago.
+     */
+    protected function slowSpell(string $componentName, int $limit): void
+    {
+        $id = $this->id($componentName);
+        Check::query()->where('component_id', $id)->update(['slow_ms' => $limit, 'slow_runs' => 3]);
+        // Written again on every run: the times move with the clock, so there is nothing to match on.
+        CheckResult::query()->where('component_id', $id)->delete();
+
+        $end = now()->startOfMinute();
+        $slowFrom = $end->copy()->subMinutes(375);
+        $slowUntil = $slowFrom->copy()->addMinutes(75);
+        $rows = [];
+        for ($i = 287; $i >= 0; $i--) {
+            $at = $end->copy()->subMinutes($i * 5);
+            $slow = $at->gte($slowFrom) && $at->lt($slowUntil);
+            // A wobble instead of chance, so the demo draws the same line every time.
+            $rows[] = ['component_id' => $id, 'ok' => true, 'checked_at' => $at, 'message' => 'HTTP 200',
+                'latency_ms' => (int) round(($slow ? 1850 : 390) + ($slow ? 190 : 70) * sin($i * 0.9) + 40 * sin($i * 0.23))];
+        }
+        CheckResult::query()->insert($rows);
+
+        $this->incident($componentName.' is responding slowly', Impact::Minor, 'check', $slowFrom, $slowUntil, [$id => ComponentStatus::PerformanceIssues], [
+            [IncidentStatus::Investigating, 0, $componentName.' answers slowly: 1840 ms on the last 3 checks, where '.$limit.' ms is the limit.', true],
+            [IncidentStatus::Resolved, 75, $componentName.' answers within '.$limit.' ms again and has stayed fast for 3 checks in a row.', true],
+        ], auto: true);
+        Incident::query()->where('name', $componentName.' is responding slowly')->update(['grouping_key' => 'slow:'.$id]);
+        UptimeDay::query()->where('component_id', $id)->where('day', Carbon::instance($slowFrom)->startOfDay())
+            ->where('worst_status', ComponentStatus::Operational->value)->update(['worst_status' => ComponentStatus::PerformanceIssues->value]);
     }
 
     /** @param  list<array{0: string, 1: string, 2: string, 3: string}>  $templates */

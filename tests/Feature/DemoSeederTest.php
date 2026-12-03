@@ -33,7 +33,7 @@ class DemoSeederTest extends TestCase
     protected function counts(): array
     {
         $tables = ['status_pages', 'components', 'uptime_days', 'incidents', 'incident_updates', 'maintenances',
-            'subscribers', 'subscriber_notifications', 'webhook_endpoints', 'webhook_deliveries', 'api_tokens', 'users', 'audit_log'];
+            'subscribers', 'subscriber_notifications', 'webhook_endpoints', 'webhook_deliveries', 'api_tokens', 'users', 'audit_log', 'check_results'];
 
         return collect($tables)->mapWithKeys(fn (string $t) => [$t => DB::table($t)->count()])->all();
     }
@@ -67,7 +67,7 @@ class DemoSeederTest extends TestCase
         $onDefault = $this->onPage($default, fn () => [Component::query()->count(), Incident::query()->count(), Maintenance::query()->count()]);
         $onHarbor = $this->onPage($harbor, fn () => [Component::query()->count(), Incident::query()->count(), Maintenance::query()->count()]);
 
-        $this->assertSame([12, 3, 2], $onDefault);
+        $this->assertSame([12, 4, 2], $onDefault);
         $this->assertSame([4, 1, 1], $onHarbor);
         $this->assertTrue($this->onPage($default, fn () => Incident::query()->whereNull('resolved_at')->exists()));
     }
@@ -92,5 +92,27 @@ class DemoSeederTest extends TestCase
         $this->assertEqualsCanonicalizing(['viewer', 'editor', 'admin'], $roles);
         $this->assertTrue(User::query()->where('email', DemoSeeder::ADMIN_EMAIL)->firstOrFail()->isAdmin());
         $this->assertTrue(User::query()->pluck('email')->every(fn (string $email) => str_ends_with($email, 'example.net')));
+    }
+
+    public function test_the_demo_shows_a_postmortem_and_a_slow_service(): void
+    {
+        $this->seed(DemoSeeder::class);
+
+        $this->onPage(StatusPage::default(), function () {
+            $outage = Incident::query()->where('name', 'web-06 unreachable')->sole();
+            $this->assertTrue($outage->postmortemPublished());
+            $this->assertCount(2, $outage->postmortem()['changes']);
+
+            // A limit, answers on both sides of it, and the incident that came and went by itself.
+            $check = Component::query()->where('name', 'web-03')->sole()->check;
+            $this->assertSame(1500, $check->slow_ms);
+            $times = DB::table('check_results')->where('component_id', $check->component_id)->pluck('latency_ms');
+            $this->assertGreaterThan(200, $times->count());
+            $this->assertGreaterThan(1500, $times->max());
+            $this->assertLessThan(1500, $times->min());
+            $slow = Incident::query()->where('name', 'web-03 is responding slowly')->sole();
+            $this->assertNotNull($slow->resolved_at);
+            $this->assertSame('slow:'.$check->component_id, $slow->grouping_key);
+        });
     }
 }
