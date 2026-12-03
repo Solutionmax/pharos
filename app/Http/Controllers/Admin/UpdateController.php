@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Services\Audit;
 use App\Services\SelfUpdater;
+use App\Services\UpdateNotice;
 use App\Services\Updater;
 use App\Support\Bytes;
 use Illuminate\Http\Request;
@@ -15,7 +16,7 @@ use Illuminate\Support\Facades\File;
 
 class UpdateController extends Controller
 {
-    public function __construct(protected Updater $updater, protected SelfUpdater $selfUpdater) {}
+    public function __construct(protected Updater $updater, protected SelfUpdater $selfUpdater, protected UpdateNotice $notice) {}
 
     public function index(Request $request)
     {
@@ -34,6 +35,8 @@ class UpdateController extends Controller
             'current' => $this->updater->current(),
             'latest' => $check['manifest'],
             'available' => $this->updater->updateAvailable(),
+            // Required, recommended or available, and the security block when it applies to this install.
+            'notice' => $this->notice->state(),
             'check' => $check,
             'checkedAt' => $check['checked_at'] ? Carbon::parse($check['checked_at']) : null,
             'nextCheckAt' => $check['checked_at'] ? Carbon::parse($check['checked_at'])->addMinutes(Updater::CHECK_INTERVAL_MINUTES) : null,

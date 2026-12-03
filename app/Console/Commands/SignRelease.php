@@ -2,10 +2,24 @@
 
 namespace App\Console\Commands;
 
+use App\Services\ReleaseSecurity;
 use Illuminate\Console\Command;
 
 /**
  * Signs a release manifest. Vendor side only; the private key never ships.
+ *
+ * --security=file.json adds the optional "security" block that turns the update
+ * notice in the admin amber (recommended) or red (required) for every install
+ * below fixed_in. The file holds the block itself:
+ *
+ *   {"fixed_in": "1.4.3", "level": "required", "summary": "One line for the banner.",
+ *    "advisories": [{"id": "CVE-2026-12345", "package": "vendor/package",
+ *                    "title": "What it is", "impact": "What it means for an installation",
+ *                    "severity": "high"}]}
+ *
+ * A later ordinary release passes the same file again, for as long as installs
+ * below fixed_in should keep the notice. The rules are the ones an installation
+ * applies (App\Services\ReleaseSecurity), so a block it would ignore is refused here.
  */
 class SignRelease extends Command
 {
@@ -15,7 +29,8 @@ class SignRelease extends Command
         {archive : Local path to that archive, to hash it}
         {--notes= : One line for the operator}
         {--key= : Ed25519 secret key (hex), defaults to PHAROS_LICENSE_SECRET_FILE}
-        {--released-at= : UTC moment to sign (Y-m-d\\TH:i:s\\Z), e.g. the one of latest.json for a test manifest}';
+        {--released-at= : UTC moment to sign (Y-m-d\\TH:i:s\\Z), e.g. the one of latest.json for a test manifest}
+        {--security= : JSON file with the security block (fixed_in, level, summary, advisories)}';
 
     protected $description = 'Sign a release manifest (vendor side)';
 
@@ -44,9 +59,20 @@ class SignRelease extends Command
             return self::FAILURE;
         }
 
+        $version = ltrim($this->argument('version'), 'v');
+        $security = null;
+
+        if ($this->option('security')) {
+            $security = $this->securityBlock((string) $this->option('security'), $version);
+
+            if ($security === null) {
+                return self::FAILURE;
+            }
+        }
+
         $payload = json_encode([
             'purpose' => 'pharos-release',
-            'version' => ltrim($this->argument('version'), 'v'),
+            'version' => $version,
             'url' => $this->argument('url'),
             'sha256' => hash_file('sha256', $archive),
             'notes' => $this->option('notes') ?: '',
@@ -55,6 +81,8 @@ class SignRelease extends Command
             // A test manifest takes the moment of latest.json, so an install that took the test
             // does not later refuse the real manifest of the same release as older.
             'released_at' => $releasedAt,
+            // Only when asked for: a manifest without it is an ordinary release.
+            ...($security !== null ? ['security' => $security] : []),
         ], JSON_UNESCAPED_SLASHES);
 
         $signature = sodium_crypto_sign_detached($payload, sodium_hex2bin(trim(file_get_contents($path))));
@@ -64,5 +92,41 @@ class SignRelease extends Command
         $this->line($b64($payload).'.'.$b64($signature));
 
         return self::SUCCESS;
+    }
+
+    /**
+     * The security block from a JSON file, in the shape installations accept,
+     * or null after saying what is wrong with it.
+     *
+     * @return array<string, mixed>|null
+     */
+    protected function securityBlock(string $path, string $version): ?array
+    {
+        if (! is_file($path) || ! is_readable($path)) {
+            $this->error("Cannot read {$path}.");
+
+            return null;
+        }
+
+        $block = json_decode((string) file_get_contents($path), true);
+
+        if (! is_array($block)) {
+            $this->error("{$path} is not a JSON object.");
+
+            return null;
+        }
+
+        $problems = ReleaseSecurity::problems($block, $version);
+
+        if ($problems !== []) {
+            $this->error("The security block in {$path} would be ignored by installations:");
+            foreach ($problems as $problem) {
+                $this->line('  - '.$problem);
+            }
+
+            return null;
+        }
+
+        return ReleaseSecurity::parse($block, $version);
     }
 }

@@ -6,6 +6,20 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 
 ## [Unreleased]
 
+### Added
+- An update notice at the top of every admin screen, for the people who may open **Updates**. It has three levels. Red, **Security update · required**: a release closes a high or critical issue that affects this installation; it cannot be closed and stays until the installation runs the fixed version. Amber, **Recommended update**: a release closes a medium or low issue. Blue, **Update available**: an ordinary new release. Amber and blue can be closed with the ×; that is remembered per person and per version, so it stays closed after a reload and after signing out and in, and comes back with the next release. The dot next to **Updates** in the menu takes the colour of the level and stays after closing. Visitors of the status page never see any of it. See [docs/licensing.md](docs/licensing.md#security-releases-and-the-update-notice).
+- **Updates** lists what a security release closes: per advisory its number, what it is, what it means for this installation and how severe it is. The information comes with the signed release manifest Pharos already fetches every hour, so nothing new is sent or asked.
+- The response time chart on a component's edit screen is new: one bar per quarter of an hour with a scale in milliseconds and the time of day, five figures above it (now, average, the value 95% of the time stays under, slowest, and how long it was above the slow limit), bars above the slow limit in amber, a mark where nothing was measured, and a readout when you point at a bar or move through it with the arrow keys. **24 h**, **7 d** and **30 d** switch the period.
+- The response time chart on the public status page is new as well: the average as a line with the fastest and slowest check around it as a band, a scale, four figures and the same readout. It still shows 24 hours and never the slow limit.
+- **Reports** shows a strip per service with one cell per day of the month, and the name of a service opens that component.
+- ntfy destinations show the ntfy logo.
+
+### Changed
+- **Reports** in the admin follows the calm layout of the other screens. The table is aligned with the page, the figures above it are uptime, downtime, services and incidents of the month, and the columns read as time (`1 h 27 min`) instead of seconds. Hover a figure for the exact seconds; the CSV and PDF are unchanged.
+
+### Fixed
+- The services table on **Reports** ran up against both edges of its card.
+
 ## [1.4.1] — 2026-12-03
 
 ### Security

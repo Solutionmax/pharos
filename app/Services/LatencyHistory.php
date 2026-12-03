@@ -2,26 +2,134 @@
 
 namespace App\Services;
 
-use App\Models\CheckResult;
 use App\Models\Component;
+use Illuminate\Support\Facades\DB;
 
+/**
+ * The measured response times of one component, folded into buckets of a fixed length:
+ * per bucket the average, the fastest and the slowest check.
+ *
+ * Three ranges, each short enough to draw: 24 hours in 5 minute buckets, 7 days in hours,
+ * 30 days in quarters of a day. The window ends on a round wall clock time in the display
+ * zone, so the buckets are the ones a person would name ("09:15 to 09:30").
+ */
 class LatencyHistory
 {
-    public function for(Component $component): array
+    public const DEFAULT_RANGE = '24h';
+
+    /**
+     * step: seconds per bucket. edge: the window ends on a multiple of this many seconds
+     * past local midnight (24 hours ends on a quarter, so three buckets make one bar).
+     *
+     * @var array<string, array{step:int, buckets:int, edge:int}>
+     */
+    public const RANGES = [
+        '24h' => ['step' => 300, 'buckets' => 288, 'edge' => 900],
+        '7d' => ['step' => 3600, 'buckets' => 168, 'edge' => 3600],
+        '30d' => ['step' => 21600, 'buckets' => 120, 'edge' => 21600],
+    ];
+
+    /**
+     * Rows are read a day at a time. At the shortest check interval (30 seconds) a day is
+     * 2,880 rows, so no more than that is ever in memory, whichever way the database driver
+     * buffers a result. The bucket of a row is worked out here and not in SQL: every database
+     * has its own way to turn a timestamp into a number.
+     */
+    private const SLICE_SECONDS = 86400;
+
+    /** The range to show for whatever came in from a query string: one of RANGES, else the default. */
+    public static function range(mixed $value): string
     {
-        $end = now()->startOfMinute();
-        $start = $end->copy()->subHours(24);
-        $sums = [];
-        $counts = [];
-        // At the shortest supported interval there are 2880 samples in 24 hours.
-        foreach (CheckResult::where('component_id', $component->id)->where('checked_at', '>=', $start)->where('checked_at', '<=', $end)->orderByDesc('checked_at')->limit(3000)->get(['checked_at', 'latency_ms']) as $row) {
-            if ($row->latency_ms === null) {
-                continue;
-            } $bucket = min(287, (int) floor($start->diffInSeconds($row->checked_at) / 300));
-            $sums[$bucket] = ($sums[$bucket] ?? 0) + $row->latency_ms;
-            $counts[$bucket] = ($counts[$bucket] ?? 0) + 1;
+        return is_string($value) && isset(self::RANGES[$value]) ? $value : self::DEFAULT_RANGE;
+    }
+
+    /**
+     * @return array{
+     *   range:string, step:int, start:int, end:int, checks:int, average:float|null,
+     *   slowest:array{ms:int, at:int}|null, latest:int|null,
+     *   buckets:list<array{at:int, avg:float|null, min:int|null, max:int|null, sum:int, count:int}>
+     * }
+     */
+    public function for(Component $component, string $range = self::DEFAULT_RANGE): array
+    {
+        $range = self::range($range);
+        ['step' => $step, 'buckets' => $count] = self::RANGES[$range];
+        $end = self::windowEnd(self::RANGES[$range]['edge']);
+        $start = $end - $step * $count;
+
+        $sums = array_fill(0, $count, 0);
+        $counts = array_fill(0, $count, 0);
+        $fastest = [];
+        $slowest = [];
+        $worst = null;
+        $latest = null;
+
+        for ($from = $start; $from < $end; $from += self::SLICE_SECONDS) {
+            $rows = DB::table('check_results')
+                ->where('component_id', $component->id)
+                ->where('checked_at', '>=', self::stored($from))
+                ->where('checked_at', '<', self::stored(min($end, $from + self::SLICE_SECONDS)))
+                ->whereNotNull('latency_ms')
+                ->orderBy('checked_at')
+                ->select(['checked_at', 'latency_ms'])
+                ->cursor();
+
+            foreach ($rows as $row) {
+                $at = strtotime($row->checked_at.' UTC');
+                $bucket = $at === false ? -1 : intdiv($at - $start, $step);
+                if ($bucket < 0 || $bucket >= $count) {
+                    continue;
+                }
+                $ms = (int) $row->latency_ms;
+                $sums[$bucket] += $ms;
+                $counts[$bucket]++;
+                $fastest[$bucket] = min($fastest[$bucket] ?? $ms, $ms);
+                $slowest[$bucket] = max($slowest[$bucket] ?? $ms, $ms);
+                if ($worst === null || $ms > $worst['ms']) {
+                    $worst = ['ms' => $ms, 'at' => $at];
+                }
+                $latest = $at;
+            }
         }
 
-        return array_map(fn ($i) => ['at' => $start->copy()->addMinutes($i * 5)->toIso8601String(), 'ms' => isset($counts[$i]) ? round($sums[$i] / $counts[$i], 1) : null], range(0, 287));
+        $buckets = [];
+        foreach ($counts as $i => $n) {
+            $buckets[] = [
+                'at' => $start + $i * $step,
+                'avg' => $n ? round($sums[$i] / $n, 1) : null,
+                'min' => $fastest[$i] ?? null,
+                'max' => $slowest[$i] ?? null,
+                'sum' => $sums[$i],
+                'count' => $n,
+            ];
+        }
+        $checks = array_sum($counts);
+
+        return [
+            'range' => $range,
+            'step' => $step,
+            'start' => $start,
+            'end' => $end,
+            'checks' => $checks,
+            'average' => $checks ? (float) (array_sum($sums) / $checks) : null,
+            'slowest' => $worst,
+            'latest' => $latest,
+            'buckets' => $buckets,
+        ];
+    }
+
+    /** The first multiple of $edge seconds past local midnight that lies after now, as a Unix time. */
+    private static function windowEnd(int $edge): int
+    {
+        $local = Clock::now();
+        $sinceMidnight = $local->hour * 3600 + $local->minute * 60 + $local->second;
+
+        return $local->getTimestamp() - $sinceMidnight % $edge + $edge;
+    }
+
+    /** A Unix time the way checked_at is stored: UTC, without a zone. */
+    private static function stored(int $timestamp): string
+    {
+        return gmdate('Y-m-d H:i:s', $timestamp);
     }
 }

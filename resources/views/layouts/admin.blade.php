@@ -98,6 +98,8 @@ button{color:inherit;background:none;border:0;cursor:pointer}
 .page-menu .page-note{display:block;font-size:11px;color:var(--ink-3);font-weight:400}
 .side .bottom{margin-top:auto;display:flex;flex-direction:column;gap:2px;padding-top:12px;border-top:1px solid var(--line)}
 .dot-new{width:7px;height:7px;border-radius:50%;background:currentColor;color:var(--amber);position:relative;margin-left:auto;flex:none}
+/* The dot on Updates takes the colour of the level: red required, amber recommended, blue available. */
+.dot-new[data-level=required]{color:var(--red)}.dot-new[data-level=available]{color:var(--blue)}
 .whorow{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:9px;
   text-decoration:none;color:inherit;transition:background .12s ease}
 .whorow:hover{background:var(--bg-tint);color:var(--ink)}
@@ -323,7 +325,21 @@ dialog.modal .panel{margin:0}
 .callout-x{position:absolute;top:7px;right:8px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:18px;line-height:1;color:var(--ink-3);text-decoration:none;transition:.15s var(--ease)}
 .callout-x:hover{color:var(--ink);background:var(--bg-tint)}
 .callout-x:focus-visible{border-radius:50%;outline-offset:1px}
-.callout.gone{opacity:0;transform:translateY(-4px);transition:opacity .18s var(--ease),transform .18s var(--ease)}
+.callout.gone,.upd.gone{opacity:0;transform:translateY(-4px);transition:opacity .18s var(--ease),transform .18s var(--ease)}
+/* The update banner, one for three levels. Built from what a note already has: the left bar, the soft
+   tint, the mono label and the round cross. Red (required) is the default and has no cross. */
+.upd{--c:var(--red);--c-soft:var(--red-soft);--c-ink:var(--red-ink);display:flex;align-items:center;gap:16px;
+  background:var(--c-soft);border-left:3px solid var(--c);border-radius:0 12px 12px 0;padding:15px 16px 15px 18px;margin-bottom:22px}
+.upd.amber{--c:var(--amber);--c-soft:var(--amber-soft);--c-ink:var(--amber-ink)}
+.upd.blue{--c:var(--blue);--c-soft:var(--blue-soft);--c-ink:var(--blue-ink)}
+.upd-ic{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--card);color:var(--c-ink);box-shadow:var(--shadow-sm)}
+.upd-b{flex:1;min-width:0}
+.upd-k{display:block;font:600 10.5px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--c-ink);margin-bottom:7px}
+.upd-t{display:block;font-size:14.5px;font-weight:700;letter-spacing:-.01em;color:var(--ink)}
+.upd-s{margin:2px 0 0;font-size:13px;line-height:1.55;color:var(--ink-2);overflow-wrap:anywhere}
+.upd .btn{flex:none}
+.upd .callout-x{position:static;flex:none}
+@media (max-width:640px){.upd{flex-wrap:wrap}.upd-b{flex-basis:calc(100% - 52px)}}
 /* A body whose only content was a hidden note must not stay behind as padding. */
 .panel-bd:not(:has(*)){display:none}
 /* A callout of more than one thought reads as a wall unless the thoughts are split. */
@@ -430,6 +446,7 @@ pre .k{color:var(--brand)}
   </aside>
 
   <main class="main">
+    @include('partials.update-banner')
     @include('partials.scheduler-warning')
     @if (session('status'))<div class="flash">{{ __(session('status')) }}</div>@endif
     {{-- Pages that show every error inline (Settings) opt out of the global list to avoid saying it twice. --}}
@@ -468,13 +485,13 @@ document.addEventListener('click', function (event) {
   try { localStorage.setItem('pharos-layout', next); } catch (e) {}
 });
 
-// "Got it" on a note: tell the server over fetch and take the box away at once.
+// "Got it" on a note, or the cross on the update banner: tell the server over fetch and take the box away at once.
 // Without JavaScript the form around the button posts and the page comes back without it.
 document.addEventListener('click', function (event) {
   var btn = event.target.closest('.callout-x');
   if (!btn || !window.fetch) return;
   event.preventDefault();
-  var form = btn.form, box = btn.closest('.callout');
+  var form = btn.form, box = btn.closest('.callout, .upd');
   fetch(form.action, {method: 'POST', credentials: 'same-origin', headers: {Accept: 'application/json', 'X-CSRF-TOKEN': form.querySelector('[name=_token]').value}}).catch(function () {});
   var atOnce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   box.classList.add('gone');

@@ -61,11 +61,11 @@ class MonitoringChecksTest extends TestCase
         foreach ([[-25, 900], [-1, 23]] as [$hours,$latency]) {
             CheckResult::create(['component_id' => $component->id, 'ok' => true, 'latency_ms' => $latency, 'checked_at' => now()->addHours($hours)]);
         }
-        $data = app(LatencyHistory::class)->for($component);
+        $data = app(LatencyHistory::class)->for($component)['buckets'];
         $this->assertCount(288, $data);
-        $this->assertContains(23.0, array_column($data, 'ms'));
-        $this->assertNotContains(900.0, array_column($data, 'ms'));
-        $this->assertContains(null, array_column($data, 'ms'));
+        $this->assertContains(23.0, array_column($data, 'avg'));
+        $this->assertNotContains(900.0, array_column($data, 'avg'));
+        $this->assertContains(null, array_column($data, 'avg'));
     }
 
     public function test_dns_runtime_uses_record_fixture_and_invalid_configuration_fails(): void
@@ -101,8 +101,8 @@ class MonitoringChecksTest extends TestCase
         $document = new \DOMDocument;
         @$document->loadHTML($html);
         $xpath = new \DOMXPath($document);
-        $markers = $xpath->query('//svg/circle');
-        $paths = $xpath->query('//svg/path');
+        $markers = $xpath->query('//svg/circle[@class="rt-dot"]');
+        $paths = $xpath->query('//svg/path[@class="rt-line"]');
         $this->assertSame(1, $markers->length, 'An isolated measured bucket must be visible');
         $this->assertGreaterThan(0, (float) $markers->item(0)->getAttribute('r'));
         $this->assertSame(1, $paths->length, 'Only adjacent measured buckets may connect');

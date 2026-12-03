@@ -68,7 +68,8 @@
   document.addEventListener('pointermove', function (e) {
     var chart = e.target.closest && e.target.closest('.chart');
     if (!chart) return;
-    var i = dayAt(chart, e.clientX);
+    // The response time chart under a service has a readout of its own: over it no day is pointed at.
+    var i = e.target.closest('.latency-chart') ? null : dayAt(chart, e.clientX);
     if (i !== selectedOf(chart)) select(chart, i);
   });
   document.addEventListener('pointerout', function (e) {
@@ -89,7 +90,7 @@
       return;
     }
     var chart = e.target.closest('.chart');
-    if (chart && !e.target.closest('summary, a, button')) reveal(chart, dayAt(chart, e.clientX));
+    if (chart && !e.target.closest('summary, a, button, .latency-chart')) reveal(chart, dayAt(chart, e.clientX));
   });
   document.addEventListener('keydown', function (e) {
     var chart = e.target.classList && e.target.classList.contains('chart') ? e.target : null;

@@ -9,6 +9,8 @@
   // The headline leads the title, unless the page was set not to show it.
   $shareTitle = ($modules['page.show_overall'] ? $hero['headline'].' · ' : '').$branding->name().' '.__('Status');
   $shareUrl = \App\Services\PageUrls::route('status', ($page ?? 1) > 1 ? ['page' => $page] : []);
+  // The response time chart brings its own sheet and script, loaded only where a component shows one.
+  $hasLatency = $modules['page.show_services'] && ($loose->contains('show_latency', true) || $groups->contains(fn ($group) => $group->components->contains('show_latency', true)));
 @endphp
 <title>{{ $shareTitle }}</title>
 @include('partials.share-meta', ['shareTitle' => $shareTitle, 'shareDescription' => $description, 'shareUrl' => $shareUrl])
@@ -22,6 +24,7 @@
 @stack('head-assets')
 <link rel="stylesheet" href="{{ asset('assets/pharos-v06.css') }}?v={{ @filemtime(public_path('assets/pharos-v06.css')) }}">
 <link rel="stylesheet" href="{{ asset('assets/pharos-status.css') }}?v={{ @filemtime(public_path('assets/pharos-status.css')) }}">
+@if ($hasLatency)<link rel="stylesheet" href="{{ asset('assets/pharos-chart.css') }}?v={{ @filemtime(public_path('assets/pharos-chart.css')) }}">@endif
 </head>
 <body>
 @if (($chrome ?? true) && auth()->check())
@@ -285,5 +288,6 @@
 @include('partials.daytip')
 <script @nonce defer src="{{ asset('assets/pharos-v06.js') }}?v={{ @filemtime(public_path('assets/pharos-v06.js')) }}"></script>
 <script @nonce defer src="{{ asset('assets/pharos-status.js') }}?v={{ @filemtime(public_path('assets/pharos-status.js')) }}"></script>
+@if ($hasLatency)<script @nonce defer src="{{ asset('assets/pharos-chart.js') }}?v={{ @filemtime(public_path('assets/pharos-chart.js')) }}"></script>@endif
 </body>
 </html>

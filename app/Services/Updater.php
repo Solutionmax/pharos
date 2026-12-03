@@ -98,7 +98,7 @@ class Updater
         return is_file((string) config('pharos.update.status_file'));
     }
 
-    /** @return array{version:string,notes:string,url:string,sha256:string,released_at:string}|null */
+    /** @return array{version:string,notes:string,url:string,sha256:string,released_at:string,security?:array<string, mixed>}|null */
     public function latest(bool $fresh = false): ?array
     {
         return $this->lastCheck($fresh)['manifest'];
@@ -294,6 +294,19 @@ class Updater
         // be compared, so it is refused rather than treated as missing.
         if (isset($data['released_at']) && self::releasedAt($data) === null) {
             return null;
+        }
+
+        // Optional. A block that is off in any way is dropped as a whole and the
+        // release stays a valid, ordinary one: a typo in an advisory must not
+        // hide the update itself.
+        if (array_key_exists('security', $data)) {
+            $security = is_string($data['version']) ? ReleaseSecurity::parse($data['security'], $data['version']) : null;
+
+            if ($security === null) {
+                unset($data['security']);
+            } else {
+                $data['security'] = $security;
+            }
         }
 
         return $data;

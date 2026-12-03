@@ -35,13 +35,16 @@
     'disabled' => 'Checking is switched off',
     default => 'No release information',
   };
+  // A security fix this installation does not have yet (App\Services\UpdateNotice): required or recommended.
+  $security = $notice['security'] ?? null;
+  $required = $security !== null && $security['level'] === \App\Services\UpdateNotice::REQUIRED;
 @endphp
 
 <div class="op-kpis">
-  <div class="op-kpi {{ $available ? 'warn' : ($confirmedCurrent ? 'good' : '') }}">
+  <div class="op-kpi {{ $available ? ($required ? 'bad' : 'warn') : ($confirmedCurrent ? 'good' : '') }}">
     <span class="k">{{ __('Installed') }}</span>
     <span class="v">{{ $current }}</span>
-    <span class="n">{{ $available ? __('An update is available') : ($confirmedCurrent ? __('Up to date') : __('No newer release known')) }}</span>
+    <span class="n">@if ($security){{ $required ? __('Security update available') : __('Recommended update available') }}@else{{ $available ? __('An update is available') : ($confirmedCurrent ? __('Up to date') : __('No newer release known')) }}@endif</span>
   </div>
   <div class="op-kpi">
     <span class="k">{{ __('Available') }}</span>
@@ -49,7 +52,7 @@
     <span class="n">
       @if ($state === 'ok')
         @php $releasedAt = \App\Services\Updater::releasedAt($latest); @endphp
-        {{ $releasedAt !== null ? __('Released ').\Carbon\CarbonImmutable::createFromTimestampUTC($releasedAt)->toDateString() : __('Release date unknown') }}
+        {{ $releasedAt !== null ? __('Released ').\Carbon\CarbonImmutable::createFromTimestampUTC($releasedAt)->toDateString() : __('Release date unknown') }}@if ($security) {{ __('· security release') }}@endif
       @else
         {{ __($stateText) }}@if ($check['error'])<br><span class="mono" style="font-size:11px">{{ $check['error'] }}</span>@endif
       @endif
@@ -70,6 +73,36 @@
   @endif
 </p>
 
+@if ($security)
+  {{-- What the update closes. Every cell comes from the signed manifest and is printed as text, escaped. --}}
+  <section class="op-card" id="security-fixes" aria-labelledby="security-fixes-title" style="margin-bottom:18px">
+    <header>
+      <h3 id="security-fixes-title">{{ __('Security fixes in :fixed_in', ['fixed_in' => $security['fixed_in']]) }}</h3>
+      <span class="hint">{{ __('You run :current · closed in :fixed_in', ['current' => $current, 'fixed_in' => $security['fixed_in']]) }}</span>
+    </header>
+    <div class="scroll">
+      <table class="op-table">
+        <thead><tr><th>{{ __('Advisory') }}</th><th>{{ __('What it is') }}</th><th>{{ __('What it means for this installation') }}</th><th>{{ __('Severity') }}</th></tr></thead>
+        <tbody>
+          @foreach ($security['advisories'] as $advisory)
+            <tr>
+              <td style="white-space:nowrap"><b class="mono">{{ $advisory['id'] }}</b>@if ($advisory['package'])<br><span class="sub mono">{{ $advisory['package'] }}</span>@endif</td>
+              <td>{{ $advisory['title'] }}</td>
+              <td>{{ $advisory['impact'] }}</td>
+              <td><span class="ix-state {{ in_array($advisory['severity'], ['critical', 'high'], true) ? 'b' : 'w' }}">{{ match ($advisory['severity']) {
+                'critical' => __('Critical'),
+                'high' => __('High'),
+                'medium' => __('Medium'),
+                default => __('Low'),
+              } }}</span></td>
+            </tr>
+          @endforeach
+        </tbody>
+      </table>
+    </div>
+  </section>
+@endif
+
 @if ($available && ($latest['notes'] ?? false))
   <div class="op-card" style="margin-bottom:18px">
     <header><h3>{{ __('What is in') }} {{ $latest['version'] }}</h3></header>
@@ -79,7 +112,7 @@
 @endif
 
 <section class="op-card" style="margin-bottom:18px">
-  <header><h3>{{ __('Install') }}</h3>@if ($available)<span class="ix-state w" style="margin-left:auto">{{ $latest['version'] }} {{ __('available') }}</span>@else<span class="ix-state ok" style="margin-left:auto">{{ __('Nothing to install') }}</span>@endif</header>
+  <header><h3>{{ __('Install') }}</h3>@if ($security)<span class="ix-state {{ $required ? 'b' : 'w' }}" style="margin-left:auto">{{ $required ? __('Security update') : __('Recommended update') }}</span>@elseif ($available)<span class="ix-state w" style="margin-left:auto">{{ $latest['version'] }} {{ __('available') }}</span>@else<span class="ix-state ok" style="margin-left:auto">{{ __('Nothing to install') }}</span>@endif</header>
   <div class="bd" style="display:flex;flex-direction:column;gap:14px">
     @if (! $available)
       <p class="note">{{ __('Nothing to do. Pharos checks once an hour, and you can force it with') }} <b>{{ __('Check again') }}</b>.</p>

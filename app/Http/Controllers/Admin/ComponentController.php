@@ -12,6 +12,7 @@ use App\Models\ComponentGroup;
 use App\Models\Incident;
 use App\Models\IncidentUpdate;
 use App\Services\CheckHistory;
+use App\Services\LatencyHistory;
 use App\Services\PageContext;
 use App\Services\PageUrls;
 use App\Services\PrivateTargets;
@@ -64,7 +65,7 @@ class ComponentController extends Controller
         ]);
     }
 
-    public function edit(Component $component)
+    public function edit(Request $request, Component $component)
     {
         return view('admin.component-form', [
             'component' => $component->load('check'),
@@ -72,6 +73,8 @@ class ComponentController extends Controller
             'knownTags' => $this->knownTags(),
             // Only a component with a check has runs to show; a manual one gets no panel.
             'recent' => $component->check ? CheckHistory::strip($component) : null,
+            // ?range= of the response time chart: one of the known ranges, anything else is a day.
+            'latencyRange' => LatencyHistory::range($request->query('range')),
         ]);
     }
 

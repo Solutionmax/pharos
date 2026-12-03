@@ -180,7 +180,11 @@
 </form>
 
 @if ($component->exists && $check)
-@include('partials.latency-chart', ['component' => $component, 'limit' => $check->slow_ms])
+@push('head-assets')
+<link rel="stylesheet" href="{{ asset('assets/pharos-chart.css') }}?v={{ @filemtime(public_path('assets/pharos-chart.css')) }}">
+@endpush
+<script @nonce defer src="{{ asset('assets/pharos-chart.js') }}?v={{ @filemtime(public_path('assets/pharos-chart.js')) }}"></script>
+@include('partials.latency-chart', ['component' => $component, 'limit' => $check->slow_ms, 'style' => \App\Services\LatencyChart::BARS, 'range' => $latencyRange ?? null])
 @endif
 
 @if ($component->exists && ($recent ?? null) !== null)

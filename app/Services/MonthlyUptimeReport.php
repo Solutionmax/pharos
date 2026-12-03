@@ -6,6 +6,7 @@ use App\Models\Component;
 use App\Models\Incident;
 use App\Models\Maintenance;
 use App\Models\UptimeDay;
+use App\Support\Duration;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -85,23 +86,74 @@ class MonthlyUptimeReport
         ];
     }
 
+    /**
+     * What the admin reads around the rows: the month as one figure (the measured
+     * seconds of every service together, the rule each row uses), the incidents
+     * that began in it, and per service one entry per day of the month.
+     *
+     * @return array{uptime: ?float, down_seconds: int, with_data: int, incidents: int, days: array<int, list<array{day: string, tone: string, pct: ?float}>>}
+     */
+    public function adminNotes(array $report): array
+    {
+        $start = CarbonImmutable::createFromFormat('!Y-m', $report['month'], 'UTC');
+        $up = (int) array_sum(array_column($report['rows'], 'up_seconds'));
+        $down = (int) array_sum(array_column($report['rows'], 'down_seconds'));
+
+        return [
+            'uptime' => $up + $down > 0 ? round($up / ($up + $down) * 100, 2) : null,
+            'down_seconds' => $down,
+            'with_data' => count(array_filter($report['rows'], fn (array $row) => $row['uptime'] !== null)),
+            // Every incident of this page, internal ones too: this is the admin.
+            'incidents' => Incident::query()->where('occurred_at', '>=', $start)->where('occurred_at', '<', $start->addMonth())->count(),
+            'days' => $this->days($report),
+        ];
+    }
+
+    /**
+     * Per service every day of the month, oldest first, from the daily roll-up:
+     * the tone the 90 day bars give a day by the minutes it lost, "n" for a day
+     * nothing was measured and "ahead" for a day that has yet to come.
+     *
+     * @return array<int, list<array{day: string, tone: string, pct: ?float}>> keyed by component id
+     */
+    public function days(array $report): array
+    {
+        $start = CarbonImmutable::createFromFormat('!Y-m', $report['month'], 'UTC');
+        $today = CarbonImmutable::now('UTC')->format('Y-m-d');
+        $ids = array_column($report['rows'], 'id');
+        $measured = [];
+        // Plain rows: a month of 500 services is 15,500 of them, and nothing here needs a model.
+        $rows = UptimeDay::query()->toBase()->whereIn('component_id', $ids)->where('day', '>=', $start)->where('day', '<', $start->addMonth())
+            ->get(['component_id', 'day', 'up_seconds', 'down_seconds']);
+        foreach ($rows as $row) {
+            $measured[(int) $row->component_id][substr((string) $row->day, 0, 10)] = [(int) $row->up_seconds, (int) $row->down_seconds];
+        }
+
+        $days = [];
+        foreach ($ids as $id) {
+            $days[$id] = [];
+            for ($day = $start; $day->lt($start->addMonth()); $day = $day->addDay()) {
+                $key = $day->format('Y-m-d');
+                [$up, $down] = $measured[$id][$key] ?? [0, 0];
+                $known = $up + $down > 0;
+                $days[$id][] = [
+                    'day' => $key,
+                    'tone' => match (true) {
+                        $key > $today => 'ahead',
+                        $known => StatusTimeline::dayTone($down / 60),
+                        default => 'n',
+                    },
+                    'pct' => $known ? round($up / ($up + $down) * 100, 2) : null,
+                ];
+            }
+        }
+
+        return $days;
+    }
+
     /** Downtime the way a person says it: "none", "6 min", "1 h 12 min", "2 d 3 h". */
     public static function downtime(int $seconds): string
     {
-        if ($seconds <= 0) {
-            return __('none');
-        }
-        if ($seconds < 60) {
-            return __('< 1 min');
-        }
-        $minutes = (int) round($seconds / 60);
-        [$days, $hours, $rest] = [intdiv($minutes, 1440), intdiv($minutes % 1440, 60), $minutes % 60];
-        $parts = match (true) {
-            $days > 0 => [__(':n d', ['n' => $days]), $hours > 0 ? __(':n h', ['n' => $hours]) : null],
-            $hours > 0 => [__(':n h', ['n' => $hours]), $rest > 0 ? __(':n min', ['n' => $rest]) : null],
-            default => [__(':n min', ['n' => $rest])],
-        };
-
-        return implode(' ', array_filter($parts));
+        return $seconds <= 0 ? __('none') : Duration::human($seconds);
     }
 }

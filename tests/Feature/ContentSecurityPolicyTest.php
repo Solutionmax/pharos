@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Enums\IncidentStatus;
 use App\Enums\UserRole;
 use App\Http\Middleware\SecurityHeaders;
+use App\Models\Check;
+use App\Models\CheckResult;
 use App\Models\Component;
 use App\Models\ComponentGroup;
 use App\Models\Incident;
@@ -118,6 +120,29 @@ class ContentSecurityPolicyTest extends TestCase
         }
         // A 404 from a page route renders inside the middleware, with the policy.
         $this->assertScriptsCarryTheNonce($this->get('/incidents/999999')->assertNotFound(), 'not found');
+    }
+
+    public function test_pages_with_a_response_time_chart_run_only_nonced_scripts(): void
+    {
+        Check::create(['component_id' => $this->component->id, 'type' => 'http', 'target' => 'https://api.example.net', 'slow_ms' => 800]);
+        $this->component->update(['show_latency' => true]);
+        foreach ([400, 950, 420] as $i => $ms) {
+            CheckResult::create(['component_id' => $this->component->id, 'ok' => true, 'latency_ms' => $ms, 'checked_at' => now()->subMinutes(20 - 5 * $i)]);
+        }
+
+        foreach (['', '?range=7d', '?range=30d'] as $range) {
+            $edit = $this->actingAs($this->admin)->get("/admin/components/{$this->component->id}/edit".$range)->assertOk()
+                ->assertSee('class="rt-bar"', false)->assertSee('stroke-dasharray="4 4"', false)->assertSee('assets/pharos-chart.js', false);
+            $this->assertScriptsCarryTheNonce($edit, 'component with a chart '.$range);
+        }
+
+        auth()->logout();
+        $status = $this->get('/')->assertOk()->assertSee('class="rt-line"', false)->assertSee('assets/pharos-chart.js', false);
+        $this->assertScriptsCarryTheNonce($status, 'status page with a chart');
+        // The chart is drawn with attributes and classes only: nothing in it leans on an inline style.
+        $html = (string) $status->getContent();
+        $chart = substr($html, (int) strpos($html, 'class="panel latency-chart"'));
+        $this->assertStringNotContainsString(' style=', substr($chart, 0, (int) strpos($chart, '</table>')));
     }
 
     public function test_the_nonce_is_new_for_every_response(): void

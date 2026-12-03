@@ -20,5 +20,5 @@
   @endif
 </div>
 @if ($component->show_latency)
-  @include('partials.latency-chart', ['component' => $component])
+  @include('partials.latency-chart', ['component' => $component, 'style' => \App\Services\LatencyChart::BAND])
 @endif

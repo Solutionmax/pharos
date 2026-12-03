@@ -79,6 +79,82 @@ If the secret ever leaks: generate a new pair, ship a release with the new publi
 re-issue keys to existing customers. Old keys stop verifying on the new version only;
 nobody's site breaks.
 
+## Security releases and the update notice
+
+Since 1.4.2 the admin tells an installation administrator about a newer release in one of three
+levels. The signed manifest decides which, so nothing new is fetched and nothing is sent.
+
+| Level | Colour | When | Can it be hidden? |
+|---|---|---|---|
+| **Required** | red | the manifest names a security fix this installation does not have yet, with level `required` | No. It stays until the installation runs the fixed version. |
+| **Recommended** | amber | the same, with level `recommended` | Yes, per person and per release. |
+| **Available** | blue | a newer release exists, nothing more | Yes, per person and per release. |
+
+The notice is a banner at the top of every admin screen except **Updates**, a dot in the same
+colour on the **Updates** menu entry, and on **Updates** itself a card **Security fixes in …** that
+lists every advisory: what it is, what it means for the installation and how severe it is. Only
+installation administrators see any of it. Visitors of the status page never do.
+
+Hiding the amber or blue banner is stored with the user, in the same place as hidden *Good to
+know* notes, so it stays hidden after signing in again and in another browser. A colleague still
+sees it, the dot in the menu stays, and the banner returns with the next release or when the same
+release becomes required. **Profile → Show all notes again** brings it back as well. The red
+banner has no close button and ignores anything that was hidden before.
+
+On an installation that cannot replace its own files (Docker, or a directory that is not
+writable) the button reads **How to update** and, for Docker, the banner names the command for
+the host.
+
+### Signing a release with a security block
+
+The block is optional. A manifest without it is an ordinary release.
+
+```json
+{
+  "fixed_in": "1.4.3",
+  "level": "required",
+  "summary": "A crafted request can take your status page offline.",
+  "advisories": [
+    {
+      "id": "CVE-2026-142612",
+      "package": "laravel/framework",
+      "title": "Denial of service through a crafted JSON request body",
+      "impact": "Anyone who can reach your status page can make it stop answering. No sign in needed.",
+      "severity": "high"
+    }
+  ]
+}
+```
+
+Save it as a file and pass it when building or signing:
+
+```bash
+scripts/build-release.sh 1.4.3 --notes "Security release" --security security-1.4.3.json
+# or, signing only:
+php artisan pharos:release:sign 1.4.3 <url> <archive> --security=security-1.4.3.json
+```
+
+| Field | Rule |
+|---|---|
+| `fixed_in` | The version that closes the issue. Not higher than the release being signed. |
+| `level` | `required` or `recommended`. |
+| `summary` | One line, at most 300 characters. Shown in the banner. |
+| `advisories` | 1 to 20 entries. |
+| `advisories[].id` | Letters, digits, `.`, `_`, `:` and `-`, at most 64 characters. |
+| `advisories[].package` | Optional, at most 100 characters. Leave it out for an issue in Pharos itself. |
+| `advisories[].title`, `impact` | One line each, at most 200 and 400 characters. |
+| `advisories[].severity` | `critical`, `high`, `medium` or `low`. The banner names the highest. |
+
+The level applies to every installation **below `fixed_in`**, not only to the release that carries
+the block. So a later ordinary release (1.4.4) is signed with the same file for as long as
+installations on 1.4.2 should keep the red banner; an installation already on 1.4.3 sees 1.4.4 as
+a plain blue update.
+
+Everything in the block is shown as plain text, never as HTML or Markdown. The signing command
+refuses a block that breaks a rule above. An installation that receives one anyway ignores the
+whole block and treats the release as an ordinary update; the manifest itself stays valid.
+Installations on 1.4.1 and older do not know the field and show only the dot in the menu.
+
 ## Issuing a key by hand
 
 For a commercial licence, or a customer who paid by invoice:

@@ -33,7 +33,10 @@ class ReportController extends Controller
         if ($format === 'html') {
             $report = $reports->build($month, ! $admin);
             if ($admin) {
-                return view('admin.reports', compact('report', 'admin'));
+                // The name of a service links to its edit screen only for someone who may open it.
+                $canEdit = $request->user()->canEditPage(app(PageContext::class)->page()->id);
+
+                return view('admin.reports', ['report' => $report, 'notes' => $reports->adminNotes($report), 'canEdit' => $canEdit]);
             }
 
             // Visitors get uptime, downtime and incidents; the seconds stay in the CSV.

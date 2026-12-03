@@ -140,8 +140,8 @@ class SlowLimitFormTest extends TestCase
 
         $this->actingAs($this->admin)->get($this->url('/'.$component->id.'/edit'))->assertOk()
             ->assertSee('stroke-dasharray="4 4"', false)
-            ->assertSee('SLOW ABOVE 1500 MS')
-            ->assertSee('Slow limit: 1500 ms');
+            ->assertSee('SLOW ABOVE 1,500 MS')
+            ->assertSee('limit 1,500 ms');
     }
 
     public function test_the_chart_has_no_limit_line_without_a_limit(): void

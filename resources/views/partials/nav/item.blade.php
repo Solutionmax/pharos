@@ -19,6 +19,6 @@
   <a class="nav" href="{{ $item['url'] }}" @if ($item['active']) aria-current="page" @endif>
     @include('partials.icon', ['name' => $item['icon'] ?? 'pages']) {{ __($item['label']) }}
     @if ($item['hint'])<span class="navhint">{{ $item['hint'] }}</span>@endif
-    @if ($item['dot'])<span class="dot-new" role="img" aria-label="{{ $item['dot'] }}"></span>@endif
+    @if ($item['dot'])<span class="dot-new"@if ($item['dotLevel'] ?? null) data-level="{{ $item['dotLevel'] }}"@endif role="img" aria-label="{{ $item['dot'] }}"></span>@endif
   </a>
 @endif

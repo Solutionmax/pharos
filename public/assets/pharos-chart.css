@@ -1,0 +1,75 @@
+/* The response time chart: bars in the admin, a band on the public page. One sheet for both.
+   Every colour is a theme token, so light and dark need no rule of their own; nothing moves,
+   so there is nothing to switch off for reduced motion. */
+.panel.latency-chart{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-sm);margin:18px 0;min-width:0;scroll-margin-top:16px}
+.latency-chart .rt-hd{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:15px 20px;border-bottom:1px solid var(--line)}
+.latency-chart .rt-hd h3{margin:0;font:650 14px/1.3 var(--sans);letter-spacing:0;color:var(--ink)}
+.latency-chart .rt-hd .hint{margin-left:auto;font:400 12px/1.4 var(--sans);color:var(--ink-3)}
+.latency-chart .rt-hd .seg{margin-left:auto}
+.latency-chart .rt-hd .seg a{padding:6px 12px;font-size:12px;white-space:nowrap}
+.latency-chart .rt-hd .seg a:hover{color:var(--ink)}
+.latency-chart .rt-hd .seg a[aria-current="page"]:hover{color:var(--brand)}
+.latency-chart .rt-bd{display:block;padding:16px 20px}
+.latency-chart .rt-none{margin:0;font:400 12px/1.6 var(--sans);color:var(--ink-3)}
+
+/* The figures. The list is pulled one column gap to the left and its frame cuts that off,
+   so the rule before the first figure of every row disappears, also after a wrap. */
+.rt-facts{overflow:hidden;margin:0 0 14px}
+.rt-facts dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:14px 0;margin:0 0 0 -21px}
+.rt-fact{min-width:0;padding:0 20px;border-left:1px solid var(--line)}
+.rt-fact dt{font:500 9.5px/1 var(--mono);letter-spacing:.15em;text-transform:uppercase;color:var(--ink-3)}
+.rt-fact dd{margin:0}
+.rt-fact .v{margin-top:7px;font:750 19px/1.15 var(--sans);letter-spacing:-.02em;color:var(--ink);white-space:nowrap}
+.rt-fact .n{margin-top:2px;font:400 12px/1.4 var(--sans);color:var(--ink-3)}
+
+/* The plot. The SVG is exactly the area between the axes; tick labels hang outside it, in the padding. */
+.rt-plot{position:relative;box-sizing:border-box;height:232px;padding:16px 14px 26px 46px;container-type:inline-size}
+.rt-svg{display:block;width:100%;height:100%;overflow:visible}
+.rt-svg:focus{outline:0}
+.rt-svg:focus-visible{outline:2px solid var(--brand);outline-offset:3px;border-radius:4px}
+.rt-grid{stroke:var(--line);stroke-width:1;shape-rendering:crispEdges}
+.rt-tick{font:500 10px var(--mono);fill:var(--ink-3)}
+.rt-bar{fill:var(--brand)}
+.rt-bar.slow{fill:var(--amber)}
+.rt-bar.none{fill:var(--ink-3);opacity:.35}
+.rt-bar.on{opacity:.7}
+.rt-limit{stroke:var(--amber);stroke-width:1}
+.rt-limit-label{font:600 9.5px var(--mono);letter-spacing:.08em;fill:var(--amber-ink);paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.rt-marks{overflow:visible}
+.rt-band{fill:var(--brand);opacity:.22}
+.rt-line{fill:none;stroke:var(--brand);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.rt-whisker{stroke:var(--brand);stroke-width:6;stroke-linecap:round;opacity:.22}
+.rt-dot{fill:var(--brand)}
+.rt-end{fill:var(--brand);stroke:var(--card);stroke-width:2}
+@container (max-width:520px){.rt-x.alt{display:none}}
+
+/* The readout, added to the body by pharos-chart.js and placed in page coordinates.
+   Beside the pointer, never on top of the value it describes. */
+.rt-tip{position:absolute;top:0;left:0;z-index:30;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow-md);padding:9px 12px;white-space:nowrap;font-family:var(--sans);text-align:left}
+.rt-tip[hidden],.rt-cross[hidden],.rt-pin[hidden]{display:none}
+.rt-tip .when{display:block;font:500 10px/1.4 var(--mono);letter-spacing:.06em;color:var(--ink-3)}
+.rt-tip b{display:block;font:700 15px/1.3 var(--sans);color:var(--ink);margin:3px 0 1px}
+.rt-tip .range{display:block;font:400 11.5px/1.4 var(--sans);color:var(--ink-3)}
+.rt-tip .state{display:flex;align-items:center;gap:6px;margin-top:5px;font:600 11.5px/1.4 var(--sans);color:var(--ink-2)}
+.rt-tip .state i{width:8px;height:8px;border-radius:50%;background:var(--amber)}
+.rt-cross{position:absolute;z-index:29;width:1px;margin-left:-.5px;background:var(--ink-3);pointer-events:none}
+.rt-pin{position:absolute;z-index:29;box-sizing:content-box;width:9px;height:9px;margin:-6.5px 0 0 -6.5px;border-radius:50%;background:var(--brand);border:2px solid var(--card);pointer-events:none}
+
+.rt-key{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:10px;font:400 12px/1.4 var(--sans);color:var(--ink-3)}
+.rt-key span{display:inline-flex;align-items:center;gap:7px}
+.rt-key i{display:inline-block;flex:none}
+.rt-key i.line{width:16px;height:2px;border-radius:1px;background:var(--brand)}
+.rt-key i.band{width:16px;height:9px;border-radius:2px;background:var(--brand);opacity:.25}
+.rt-key i.bar{width:9px;height:11px;border-radius:2px 2px 0 0;background:var(--brand)}
+.rt-key i.bar.slow{background:var(--amber)}
+.rt-key i.none{width:9px;height:3px;background:var(--ink-3);opacity:.35}
+
+/* The same numbers as a table, for a screen reader; on screen the chart says it. */
+.rt-table{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+@media (max-width:640px){
+  .latency-chart .rt-hd{padding:13px 16px}
+  .latency-chart .rt-hd .hint{margin-left:0;order:3;flex-basis:100%}
+  .latency-chart .rt-bd{padding:14px 16px}
+  .rt-plot{height:200px;padding-right:6px}
+}

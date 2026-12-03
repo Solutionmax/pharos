@@ -556,12 +556,13 @@ class AdminTest extends TestCase
         $html = $this->actingAs($this->user)->get("/admin/components/{$component->id}/edit")
             ->assertOk()
             ->assertSee('Recent checks')
-            ->assertDontSee('777 ms')
             ->assertDontSee('No runs yet')
             ->getContent();
 
         $tips = $this->beatTips($html);
         $this->assertCount(40, $tips);
+        // Gone from the strip only: the response time chart above it still counts those five runs.
+        $this->assertStringNotContainsString('777 ms', implode(' ', $tips));
         $this->assertSame($base->copy()->addMinutes(5)->format('H:i:s').' · 90 ms', $tips[0]);
         $this->assertSame($base->copy()->addMinutes(44)->format('H:i:s').' · 90 ms', $tips[39]);
 

@@ -27,4 +27,33 @@ class BrandMarkTest extends TestCase
             $this->assertStringContainsString('lg-official', $html, $mark);
         }
     }
+
+    public function test_ntfy_shows_its_glyph_on_its_own_colour(): void
+    {
+        $html = view('partials.brand-mark', ['mark' => 'ntfy', 'size' => 30])->render();
+
+        $this->assertStringContainsString('class="lg lg-ntfy"', $html);
+        $this->assertMatchesRegularExpression('#<svg width="17" height="17" viewBox="0 0 24 24" fill="\#fff"[^>]*><path d="M12\.597 13\.693[^"]+"/></svg>#', $html);
+        $this->assertStringNotContainsString('nt<', $html);
+        // The tile colour is the one the mark is published with; white on it stays legible.
+        $this->assertStringContainsString('.lg-ntfy{background:#317f6f}', (string) file_get_contents(public_path('assets/pharos-ops.css')));
+    }
+
+    public function test_a_brand_without_a_published_glyph_keeps_its_letters(): void
+    {
+        $html = view('partials.brand-mark', ['mark' => 'pushover'])->render();
+
+        $this->assertStringContainsString('class="lg lg-pushover"', $html);
+        $this->assertStringContainsString('>Po</span>', $html);
+        $this->assertStringNotContainsString('<svg', $html);
+    }
+
+    public function test_every_glyph_is_one_path_on_the_24_grid(): void
+    {
+        foreach (['discord', 'telegram', 'signal', 'ntfy', 'n8n', 'kuma', 'zapier'] as $mark) {
+            $html = view('partials.brand-mark', ['mark' => $mark])->render();
+            $this->assertSame(1, substr_count($html, '<svg'), $mark);
+            $this->assertMatchesRegularExpression('#<path d="[MmLlHhVvCcSsQqTtAaZz0-9 .,-]+"/>#', $html, $mark);
+        }
+    }
 }

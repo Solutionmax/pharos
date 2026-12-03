@@ -1,6 +1,6 @@
-/* Monthly reports share the same typography and controls in admin and public views. */
+/* Monthly reports: the month picker, its buttons and the plain table are shared by the
+   visitor's page (.report-visitor) and the admin's (.report-admin, at the end). */
 .report{display:flex;flex-direction:column;gap:18px;min-width:0}
-.report-card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-sm);min-width:0}
 .report-toolbar{display:flex;flex-wrap:wrap;align-items:end;gap:12px;padding:20px}
 .report-field{display:flex;flex-direction:column;gap:7px}
 .report-field>label{font-size:12.5px;font-weight:600;color:var(--ink-2)}
@@ -11,14 +11,6 @@
 .report .btn.ghost{background:var(--card);color:var(--ink-2);border-color:var(--line)}
 .report .btn:hover{filter:brightness(1.05)}
 .report-exports{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
-.report-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.report-stat{padding:17px 20px;min-width:0}
-.report-stat .k{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);margin-bottom:6px}
-.report-stat strong{font-size:23px;letter-spacing:-.03em;line-height:1.3;font-weight:750;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.report-stat small{font-size:12px;color:var(--ink-3);margin-left:6px}
-.report-section-title{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.report-section-title h2{font-size:15px;font-weight:700;margin:0}
-.report-section-title span{font-size:12px;color:var(--ink-3);margin-left:auto}
 .report-scroll{overflow-x:auto;border-radius:0 0 16px 16px}
 .report-table{width:100%;border-collapse:collapse;min-width:850px;font-size:13px}
 .report-table th{position:static;text-align:right;font-family:var(--sans);font-size:11px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--ink-3);background:var(--bg-tint);padding:12px 16px;white-space:normal;line-height:1.5}
@@ -26,12 +18,6 @@
 .report-table th:first-child,.report-table td:first-child{text-align:left;min-width:180px;white-space:normal;overflow-wrap:anywhere}
 .report-table td:first-child{font-weight:600}
 .report-table tbody tr:hover{background:var(--bg-tint)}
-.report-value{display:inline-block;border-radius:7px;padding:4px 8px;background:var(--green-soft);color:var(--green-ink);font-weight:650}
-.report-value.down{background:var(--amber-soft);color:var(--amber-ink)}
-.report-value.unknown{background:var(--bg-tint);color:var(--ink-3);font-weight:400}
-.report-note{padding:18px 20px;font-size:12.5px;line-height:1.7;color:var(--ink-3);display:flex;flex-direction:column;gap:7px}
-.report-note h2{font-size:13px;color:var(--ink-2);margin:0}
-.report-note p{margin:0}
 .month-picker{position:relative;min-width:240px}
 .month-picker>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:10px 13px;border:1px solid var(--line);border-radius:10px;background:var(--bg-tint);color:var(--ink);font-size:14px;cursor:pointer;min-height:43px}
 .month-picker>summary::-webkit-details-marker{display:none}
@@ -48,7 +34,7 @@
 .month-grid button[aria-pressed=true]{background:var(--brand);color:var(--brand-ink);font-weight:700}
 .month-picker button:disabled{opacity:.35;cursor:not-allowed}
 .month-picker :focus-visible,.report :focus-visible{outline:2px solid var(--brand);outline-offset:3px}
-@media(max-width:650px){.report-toolbar{padding:16px}.report-field,.month-picker{width:100%;min-width:0}.report-exports{margin-left:0;width:100%}.report-exports .btn{flex:1}.report-summary{gap:8px}.report-stat{padding:12px}.report-stat strong{font-size:17px}.report-stat .k{font-size:9px;letter-spacing:.04em}.report-stat small{display:block;margin:3px 0 0}.report-section-title{padding:14px 16px}.report-note{padding:16px}}
+@media(max-width:650px){.report-toolbar{padding:16px}.report-field,.month-picker{width:100%;min-width:0}.report-exports{margin-left:0;width:100%}.report-exports .btn{flex:1}}
 /* The visitor's report: no cards, thin lines, three plain numbers per service. */
 .report-visitor{gap:20px}
 .report-visitor .report-toolbar{padding:0 0 22px;border-bottom:1px solid var(--line)}
@@ -70,3 +56,33 @@
 .report-postmortems ul{list-style:none;margin:0;padding:0}
 .report-postmortems li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
 .report-postmortems span{font-family:var(--mono);font-size:11.5px;color:var(--ink-3);white-space:nowrap}
+
+/* The admin's report, in the calm style of the other admin screens: no cards, the month
+   picker as a quiet row, the month as a hairline row of figures (.op-kpis) and the table
+   under a section head (.ov-card), on the page's own left edge. pharos-calm.css takes the
+   padding off the first and last cell of every admin table, so a table must not sit in a
+   box of its own here. */
+.report-admin{gap:0}
+.report-admin .report-toolbar{padding:0 0 20px}
+.report-admin .btn{box-shadow:none}
+.report-admin .btn:hover{transform:none}
+.report-admin .report-section{margin-top:26px}
+.report-admin .report-scroll{border-radius:0}
+.report-rows{min-width:880px;font-size:13px}
+.report-rows th{position:static}
+.report-rows td{font-variant-numeric:tabular-nums;white-space:nowrap}
+.report-rows th:nth-child(2),.report-rows td:nth-child(2),.report-rows th:nth-child(n+4),.report-rows td:nth-child(n+4){text-align:right}
+.report-rows td:first-child{min-width:150px;white-space:normal;overflow-wrap:anywhere;font-weight:600}
+.report-rows td:first-child a{color:inherit;text-decoration:none}
+.report-rows td:first-child a:hover{color:var(--brand);text-decoration:underline}
+.report-rows td:nth-child(2){font-weight:650}
+.report-rows td.quiet{color:var(--ink-3);font-weight:400}
+.report-rows td.warn{color:var(--amber-ink)}
+.report-rows td[title]{cursor:default}
+/* One cell per day of the month, in the colours of the day strips on Overview (.s-ok and
+   the rest, pharos-ui.css). A day that has yet to come is an outline. */
+.report-days{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px;width:248px;height:18px}
+.report-days i{display:block;border-radius:2px}
+.report-days i.ahead{box-shadow:inset 0 0 0 1px var(--line)}
+.report-note p{margin:0 0 8px;max-width:86ch;font-size:13px;line-height:1.65;color:var(--ink-3)}
+.report-note p:last-child{margin-bottom:0}

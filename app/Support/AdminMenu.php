@@ -6,7 +6,7 @@ use App\Models\User;
 use App\Services\PageContext;
 use App\Services\PageUrls;
 use App\Services\Subscriptions;
-use App\Services\Updater;
+use App\Services\UpdateNotice;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
@@ -97,6 +97,9 @@ class AdminMenu
             ];
         }
 
+        // Required, recommended or available: the dot takes the colour of the level.
+        $notice = app(UpdateNotice::class)->dot();
+
         return array_values(array_filter([
             self::link('Status pages', route('admin.pages.index'), Str::is('admin.pages.*', $current), 'pages'),
             self::link('Users', route('admin.users'), Str::is(['admin.users', 'admin.users.*'], $current), 'users'),
@@ -104,7 +107,7 @@ class AdminMenu
             Route::has('admin.system-monitoring') ? self::link('Scheduler and backups', route('admin.system-monitoring'), Str::is('admin.system-monitoring*', $current), 'settings') : null,
             self::link('Audit log', route('admin.audit'), Str::is('admin.audit*', $current), 'audit'),
             self::link('Updates', route('admin.updates'), Str::is('admin.updates*', $current), 'update',
-                dot: app(Updater::class)->updateAvailable() ? 'Update available' : null),
+                dot: $notice['label'] ?? null, dotLevel: $notice['level'] ?? null),
         ]));
     }
 
@@ -165,9 +168,9 @@ class AdminMenu
         return self::link($label, PageUrls::route($route), Str::is($patterns, $current), $icon, $hint);
     }
 
-    private static function link(string $label, string $url, bool $active, ?string $icon = null, ?string $hint = null, ?string $dot = null): array
+    private static function link(string $label, string $url, bool $active, ?string $icon = null, ?string $hint = null, ?string $dot = null, ?string $dotLevel = null): array
     {
-        return compact('label', 'url', 'active', 'icon', 'hint', 'dot') + ['children' => []];
+        return compact('label', 'url', 'active', 'icon', 'hint', 'dot', 'dotLevel') + ['children' => []];
     }
 
     /** @param list<array<string, mixed>|null> $children */
@@ -191,6 +194,7 @@ class AdminMenu
             'active' => $active,
             'hint' => null,
             'dot' => null,
+            'dotLevel' => null,
             'children' => $children,
         ];
     }
