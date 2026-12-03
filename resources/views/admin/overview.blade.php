@@ -18,26 +18,11 @@
   $published = $page->is_published && ! $page->archived_at;
   $host = parse_url($page->publicUrl(), PHP_URL_HOST) ?: $page->publicUrl();
 
-  // Donut: one arc per status that has components, in status order.
-  $radius = 58;
-  $circumference = 2 * M_PI * $radius;
-  $offset = 0.0;
-  $arcs = [];
-  foreach (ComponentStatus::cases() as $case) {
-      $n = $data['counts'][$case->value];
-      if ($n === 0 || $total === 0) {
-          continue;
-      }
-      $length = $circumference * $n / $total;
-      $arcs[] = [
-          'color' => $palette[$case->tone()],
-          'dash' => max($length - ($n === $total ? 0 : 3), 0.1),
-          'offset' => -$offset,
-          'title' => $n.' '.\Illuminate\Support\Str::lower(__($case->label())),
-          'names' => $components->filter(fn ($c) => $c->status === $case)->pluck('name')->take(8)->implode(', '),
-      ];
-      $offset += $length;
-  }
+  // The lamps beside the headline: the components in the order of the Services card, and the ones that are not well.
+  $manyLamps = 30;
+  $namedUnwell = 3;
+  $unwell = collect($data['services'])->flatMap(fn (array $section) => array_column($section['rows'], 'component'))
+      ->filter(fn (Component $c) => $c->status !== ComponentStatus::Operational)->values();
 
   // Sparkline of the page wide daily uptime; a day without data draws as the day before it.
   $sparkValues = [];
@@ -75,7 +60,11 @@
   @if ($readiness)
     <section class="ov-card ov-ready" aria-labelledby="ov-ready-title">
       <header><h3 id="ov-ready-title">{{ __('Get this page ready') }}</h3>
-        <span class="hint">{{ collect($readiness)->where('done', true)->count() }} {{ __('of') }} {{ count($readiness) }} {{ __('done') }}</span></header>
+        <span class="hint">{{ collect($readiness)->where('done', true)->count() }} {{ __('of') }} {{ count($readiness) }} {{ __('done') }}</span>
+        @push('deferred-forms')
+          <form id="ov-ready-dismiss" method="POST" action="{{ route('admin.notes.dismiss', 'overview.ready.'.$page->id) }}" hidden>@csrf</form>
+        @endpush
+        <button type="submit" form="ov-ready-dismiss" class="callout-x" aria-label="{{ __('Hide this checklist') }}" title="{{ __('Hide this checklist') }}">{{ __('×') }}</button></header>
       <div class="bd">
         <ol class="ov-steps">
           @foreach ($readiness as $step)
@@ -109,7 +98,7 @@
         @if ($total === 0)
           {{ __('Add components to show visitors how your services are doing.') }}
         @elseif ($worst === ComponentStatus::Operational)
-          {{ __('Every component is up. Visitors see a green page.') }}
+          {{ __('Visitors see a green page.') }}
         @else
           {{ $data['affected']->pluck('name')->take(4)->implode(', ') }}@if ($data['affected']->count() > 4) {{ __('and') }} {{ $data['affected']->count() - 4 }} {{ __('more') }} @endif
           {{ $data['affected']->count() === 1 ? 'is' : 'are' }} {{ __('affected.') }}
@@ -127,18 +116,46 @@
         <span>{{ __('Public page') }} <b>{{ $host }}</b></span>
       </div>
     </div>
-    <div class="ov-ring">
-      <svg width="148" height="148" viewBox="0 0 148 148" role="img" aria-label="{{ $data['operational'] }} of {{ $total }} components operational">
-        <circle r="{{ $radius }}" cx="74" cy="74" fill="none" stroke="var(--bg-tint)" stroke-width="12"/>
-        @foreach ($arcs as $arc)
-          <circle r="{{ $radius }}" cx="74" cy="74" fill="none" stroke="var(--{{ $arc['color'] }})" stroke-width="12"
-                  stroke-dasharray="{{ number_format($arc['dash'], 2, '.', '') }} {{ number_format($circumference, 2, '.', '') }}"
-                  stroke-dashoffset="{{ number_format($arc['offset'], 2, '.', '') }}" stroke-linecap="round"
-                  data-tip-title="{{ $arc['title'] }}" data-tip="{{ $arc['names'] }}"/>
-        @endforeach
-      </svg>
-      <div class="c" aria-hidden="true"><b>{{ $data['operational'] }}/{{ $total }}</b><span>{{ __('operational') }}</span></div>
-    </div>
+    @if ($total > 0)
+      <div class="ov-fleet">
+        <span class="ov-fl-cap">{{ __('Components') }}
+          <b><span aria-hidden="true">{{ $data['operational'] }}/{{ $total }}</span><span class="sr-only">{{ $data['operational'] }} {{ __('of') }} {{ $total }} {{ __('operational') }}</span></b></span>
+        <div class="ov-lamps{{ $total > $manyLamps ? ' many' : '' }}">
+          @foreach ($data['services'] as $section)
+            <span class="g" role="group" aria-label="{{ $section['name'] }}">
+              @foreach ($section['rows'] as $row)
+                @php
+                  $c = $row['component'];
+                  $lampLabel = __($c->status->label() ?? '');
+                  $lampClass = 's-'.$c->status->tone().($c->status === ComponentStatus::Operational ? '' : ' bad');
+                @endphp
+                @if ($canEdit)
+                  <a class="{{ $lampClass }}" href="{{ PageUrls::route('admin.components.edit', $c) }}" data-tip-title="{{ $c->name }}" data-tip="{{ $section['name'] }} · {{ $lampLabel }}" aria-label="{{ $c->name }}, {{ $lampLabel }}"></a>
+                @else
+                  <span class="{{ $lampClass }}" role="img" data-tip-title="{{ $c->name }}" data-tip="{{ $section['name'] }} · {{ $lampLabel }}" aria-label="{{ $c->name }}, {{ $lampLabel }}"></span>
+                @endif
+              @endforeach
+            </span>
+          @endforeach
+        </div>
+        @if ($unwell->isNotEmpty())
+          <ul class="ov-fl-bad">
+            @foreach ($unwell->take($namedUnwell) as $c)
+              <li>
+                @if ($canEdit)
+                  <a href="{{ PageUrls::route('admin.components.edit', $c) }}"><i class="s-{{ $c->status->tone() }}" aria-hidden="true"></i>{{ $c->name }} <span>{{ __($c->status->label() ?? '') }}</span></a>
+                @else
+                  <span class="n"><i class="s-{{ $c->status->tone() }}" aria-hidden="true"></i>{{ $c->name }} <span>{{ __($c->status->label() ?? '') }}</span></span>
+                @endif
+              </li>
+            @endforeach
+            @if ($unwell->count() > $namedUnwell)
+              <li class="more">{{ __('and') }} {{ $unwell->count() - $namedUnwell }} {{ __('more') }}</li>
+            @endif
+          </ul>
+        @endif
+      </div>
+    @endif
   </section>
 
   <div class="ov-kpis">

@@ -13,12 +13,20 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 - The response time chart on the public status page is new as well: the average as a line with the fastest and slowest check around it as a band, a scale, four figures and the same readout. It still shows 24 hours and never the slow limit.
 - **Reports** shows a strip per service with one cell per day of the month, and the name of a service opens that component.
 - ntfy destinations show the ntfy logo.
+- **Get this page ready** on the Overview has a cross. Closed stays closed for that person on that status page, also after signing in again; **Profile** lists it under the hidden notes and brings it back.
 
 ### Changed
 - **Reports** in the admin follows the calm layout of the other screens. The table is aligned with the page, the figures above it are uptime, downtime, services and incidents of the month, and the columns read as time (`1 h 27 min`) instead of seconds. Hover a figure for the exact seconds; the CSV and PDF are unchanged.
+- The **Audit log** leaves the Change column empty for a line that has no fields, such as a sign-in or something created or deleted. It used to say "No field details" on each of them.
+- A hidden update notice is listed on **Profile** as "Update notice" under Updates, not under its internal name.
+- The **Overview** shows the components as a row of lamps where the ring was: one lamp per component, clustered per service in the order of the Services card, with the figure above it (`11/12`). A component that is not operational takes its status colour and a ring, and is named under the lamps with its status; with more than three the rest is counted. Point at a lamp for the name, the service and the status, click it to open the component. When everything is up the sentence beside it reads "Visitors see a green page."
+- In the mails to subscribers the status is a label in the colour of the state, as on the status page: orange for an open incident, red for a major outage, green once resolved. It used to be a plain word. With your own wording (Brand pack) it works the same as long as `{status}` stands on a line of its own; the plain text version of the mail is unchanged.
+- The mail about scheduled maintenance is blue, the colour the status page gives maintenance. It was amber. A postmortem is grey, because it is not a state.
+- **Email › Templates**: each template has its own icon in the colour of what it reports.
 
 ### Fixed
 - The services table on **Reports** ran up against both edges of its card.
+- On the **Overview** two hover texts showed at once on every day bar and on the ring: a dark one line bar and the block with a title. Only the block shows now. The bar still answers on the screens that use it, such as **Components** and **Services**.
 
 ## [1.4.1] — 2026-12-03
 

@@ -81,7 +81,8 @@
             </td>
             <td>
               <div class="op-change">
-                @forelse ($entry->changeLines() as $line)
+                {{-- A sign-in, a create or a delete has no fields: the cell stays empty, so real changes stand out. --}}
+                @foreach ($entry->changeLines() as $line)
                   <span><code>{{ $line['field'] }}</code>
                     @if ($line['plain'])
                       {{ $line['to'] }}
@@ -91,9 +92,7 @@
                       @if ($line['to'] === null)<em class="op-dim">{{ __('empty') }}</em>@else<ins>{{ $line['to'] }}</ins>@endif
                     @endif
                   </span>
-                @empty
-                  <span class="op-dim">{{ __('No field details') }}</span>
-                @endforelse
+                @endforeach
               </div>
             </td>
           </tr>

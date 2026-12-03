@@ -61,7 +61,8 @@ class PostmortemMail extends Mailable
             'preferences' => $this->subscriber->preferencesUrl(),
             'when' => $this->incident->occurred_at->translatedFormat('j F Y, H:i'),
             'name' => MailTemplates::nameFor($this->subscriber->email),
-            'tone' => 'ok',
+            // A postmortem is not a state: grey.
+            'tone' => 'n',
         ]);
     }
 }

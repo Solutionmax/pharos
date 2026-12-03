@@ -420,7 +420,6 @@
     "Every check ran.": "Every check ran.",
     "Every check runs.": "Every check runs.",
     "Every component is checked or reported": "Every component is checked or reported",
-    "Every component is up. Visitors see a green page.": "Every component is up. Visitors see a green page.",
     "Every line that matches the filter, as CSV": "Every line that matches the filter, as CSV",
     "Every message this page sent to your team, and what came back": "Every message this page sent to your team, and what came back",
     "Every minute.": "Every minute.",
@@ -682,7 +681,6 @@
     "No deliveries match these filters.": "No deliveries match these filters.",
     "No description": "No description",
     "No destinations yet. Add one to send incident events to a chat or workflow.": "No destinations yet. Add one to send incident events to a chat or workflow.",
-    "No field details": "No field details",
     "No heartbeat components yet. Add a component with source": "No heartbeat components yet. Add a component with source",
     "No heartbeats yet": "No heartbeats yet",
     "No incidents": "No incidents",
@@ -2041,5 +2039,8 @@
     "Response time": "Response time",
     "Period": "Period",
     "Time": "Time",
-    "Fastest": "Fastest"
+    "Fastest": "Fastest",
+    "Hide this checklist": "Hide this checklist",
+    "Update notice": "Update notice",
+    "Visitors see a green page.": "Visitors see a green page."
 }

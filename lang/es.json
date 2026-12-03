@@ -420,7 +420,6 @@
     "Every check ran.": "Se ejecutaron todas las comprobaciones.",
     "Every check runs.": "Se ejecutan todas las comprobaciones.",
     "Every component is checked or reported": "Cada componente se comprueba o se informa desde fuera",
-    "Every component is up. Visitors see a green page.": "Todos los componentes están operativos. Los visitantes ven una página verde.",
     "Every line that matches the filter, as CSV": "Cada línea que coincida con el filtro, en CSV",
     "Every message this page sent to your team, and what came back": "Cada mensaje que esta página envió a tu equipo y la respuesta recibida",
     "Every minute.": "Cada minuto.",
@@ -682,7 +681,6 @@
     "No deliveries match these filters.": "Ningún envío coincide con estos filtros.",
     "No description": "Sin descripción",
     "No destinations yet. Add one to send incident events to a chat or workflow.": "Todavía no hay destinos. Añade uno para enviar eventos de incidentes a un chat o flujo de trabajo.",
-    "No field details": "Sin detalles de campos",
     "No heartbeat components yet. Add a component with source": "Todavía no hay componentes de heartbeat. Añade un componente con la fuente",
     "No heartbeats yet": "Todavía no hay señales de heartbeat",
     "No incidents": "Sin incidentes",
@@ -2041,5 +2039,8 @@
     "Response time": "Tiempo de respuesta",
     "Period": "Periodo",
     "Time": "Hora",
-    "Fastest": "Más rápida"
+    "Fastest": "Más rápida",
+    "Hide this checklist": "Ocultar esta lista",
+    "Update notice": "Aviso de actualización",
+    "Visitors see a green page.": "Los visitantes ven una página verde."
 }

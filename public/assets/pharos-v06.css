@@ -73,6 +73,10 @@
 .section-tab:hover{background:var(--bg-tint);border-color:var(--brand)}
 .section-tab[aria-current=page]{border-color:var(--brand);background:var(--brand-soft);box-shadow:inset 0 -3px 0 var(--brand)}
 .section-tab-icon{display:grid;place-items:center;width:34px;height:34px;flex:none;border:1px solid var(--line);border-radius:9px;background:var(--bg-tint);color:var(--ink-3)}
+.section-tab-icon.t-orange{background:var(--orange-soft);color:var(--orange-ink);border-color:transparent}
+.section-tab-icon.t-green{background:var(--green-soft);color:var(--green-ink);border-color:transparent}
+.section-tab-icon.t-blue{background:var(--blue-soft);color:var(--blue-ink);border-color:transparent}
+.section-tab-icon.t-brand{background:var(--brand-soft);color:var(--brand);border-color:transparent}
 .section-tab[aria-current=page] .section-tab-icon{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
 .section-tab-copy{min-width:0;display:grid;gap:3px}.section-tab-title{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:12.5px;font-weight:700;color:var(--ink)}
 .section-tab[aria-current=page] .section-tab-title{color:var(--brand)}

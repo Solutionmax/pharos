@@ -19,7 +19,8 @@ class MailTemplates
 {
     /** Same rules as IncidentUpdate::messageHtml(): tags are shown, never run. */
     /** The status page's incident colours (partials/tokens), so a mail reads like the page it points to. */
-    public const TONES = ['ok' => '#12b76a', 'w' => '#f79009', 'p' => '#e86b1c', 'b' => '#f04438'];
+    /** m is maintenance, blue as on the page; n is no state at all (a postmortem), grey. */
+    public const TONES = ['ok' => '#12b76a', 'w' => '#f79009', 'p' => '#e86b1c', 'b' => '#f04438', 'm' => '#2e90fa', 'n' => '#98a2b3'];
 
     public const MARKDOWN = [
         'html_input' => 'escape',
@@ -209,12 +210,17 @@ class MailTemplates
         $frame = self::frame($vars['unsubscribe'] ?? null, $vars['preferences'] ?? null);
 
         // Not a tag: the state colour is the frame's business, never something to type.
-        $line = self::TONES[$vars['tone'] ?? ''] ?? null;
+        $tone = (string) ($vars['tone'] ?? '');
+        $line = self::TONES[$tone] ?? null;
         unset($vars['tone']);
 
         $subject = strtr($subject ?? $this->subject($key), self::pairs($vars, escape: false));
         $markdown = self::substitute(str_replace("\r\n", "\n", $body ?? $this->body($key)), $vars);
         $html = Str::markdown($markdown, self::MARKDOWN);
+
+        // What this mail reports, on a line of its own: the status, or the opening line of the built in
+        // wording ("Scheduled maintenance"). It becomes a label in the state colour, as on the status page.
+        $label = $vars['status'] ?? Str::before(self::defaultBody($key), "\n");
 
         $footer = "\n\n{$frame['brand']} ".__('status page').": {$frame['link']}"
             .($frame['unsubscribe'] ? "\n".__('Unsubscribe').": {$frame['unsubscribe']}" : '')
@@ -223,7 +229,7 @@ class MailTemplates
         return [
             // A newline in a subject is a header injection; the line is folded instead.
             'subject' => trim(preg_replace('/\s*\n\s*/', ' ', $subject)),
-            'html' => view('mail.template', $frame + ['tone' => $line, 'body' => MailMarkup::style($html, $frame['accent'], $line)])->render(),
+            'html' => view('mail.template', $frame + ['tone' => $line, 'body' => MailMarkup::style($line ? MailMarkup::label($html, $label, $tone, $line) : $html, $frame['accent'], $line)])->render(),
             'text' => MailMarkup::text($html).$footer,
         ];
     }
@@ -293,7 +299,7 @@ class MailTemplates
                 'link' => PageUrls::route('status'),
                 'unsubscribe' => PageUrls::onPage('unsubscribe/preview'),
                 'name' => $name,
-                'tone' => 'w',
+                'tone' => 'm',
             ];
         }
 
@@ -307,7 +313,7 @@ class MailTemplates
                 'unsubscribe' => PageUrls::onPage('unsubscribe/preview'),
                 'when' => Clock::now()->translatedFormat('j F Y, H:i'),
                 'name' => $name,
-                'tone' => 'ok',
+                'tone' => 'n',
             ];
         }
 

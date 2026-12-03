@@ -325,7 +325,7 @@ dialog.modal .panel{margin:0}
 .callout-x{position:absolute;top:7px;right:8px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:18px;line-height:1;color:var(--ink-3);text-decoration:none;transition:.15s var(--ease)}
 .callout-x:hover{color:var(--ink);background:var(--bg-tint)}
 .callout-x:focus-visible{border-radius:50%;outline-offset:1px}
-.callout.gone,.upd.gone{opacity:0;transform:translateY(-4px);transition:opacity .18s var(--ease),transform .18s var(--ease)}
+.callout.gone,.upd.gone,.ov-ready.gone{opacity:0;transform:translateY(-4px);transition:opacity .18s var(--ease),transform .18s var(--ease)}
 /* The update banner, one for three levels. Built from what a note already has: the left bar, the soft
    tint, the mono label and the round cross. Red (required) is the default and has no cross. */
 .upd{--c:var(--red);--c-soft:var(--red-soft);--c-ink:var(--red-ink);display:flex;align-items:center;gap:16px;
@@ -338,7 +338,7 @@ dialog.modal .panel{margin:0}
 .upd-t{display:block;font-size:14.5px;font-weight:700;letter-spacing:-.01em;color:var(--ink)}
 .upd-s{margin:2px 0 0;font-size:13px;line-height:1.55;color:var(--ink-2);overflow-wrap:anywhere}
 .upd .btn{flex:none}
-.upd .callout-x{position:static;flex:none}
+.upd .callout-x,.ov-ready header .callout-x{position:static;flex:none}
 @media (max-width:640px){.upd{flex-wrap:wrap}.upd-b{flex-basis:calc(100% - 52px)}}
 /* A body whose only content was a hidden note must not stay behind as padding. */
 .panel-bd:not(:has(*)){display:none}
@@ -491,7 +491,7 @@ document.addEventListener('click', function (event) {
   var btn = event.target.closest('.callout-x');
   if (!btn || !window.fetch) return;
   event.preventDefault();
-  var form = btn.form, box = btn.closest('.callout, .upd');
+  var form = btn.form, box = btn.closest('.callout, .upd, .ov-ready');
   fetch(form.action, {method: 'POST', credentials: 'same-origin', headers: {Accept: 'application/json', 'X-CSRF-TOKEN': form.querySelector('[name=_token]').value}}).catch(function () {});
   var atOnce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   box.classList.add('gone');

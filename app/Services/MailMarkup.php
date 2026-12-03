@@ -5,6 +5,34 @@ namespace App\Services;
 /** From rendered Markdown to what a mail client can show: inline styles, or plain text. */
 class MailMarkup
 {
+    /** Ground and ink of a label per tone: the status page's own soft and ink colours (partials/tokens). */
+    public const LABELS = [
+        'ok' => ['#e6f7ef', '#027a48'], 'w' => ['#fef4e6', '#b54708'], 'p' => ['#fdeee2', '#b34b0c'],
+        'b' => ['#fee4e2', '#b42318'], 'm' => ['#e8f1fd', '#175cd3'], 'n' => ['#f2f6fb', '#475467'],
+    ];
+
+    /**
+     * The first paragraph that is nothing but $text becomes a label with a dot, in the tone's colours.
+     * Text inside a sentence is left alone, and so is the plain text alternative: the word says it there.
+     */
+    public static function label(string $html, string $text, string $tone, string $line): string
+    {
+        $text = htmlspecialchars(trim($text), ENT_COMPAT | ENT_HTML5, 'UTF-8');
+        $at = $text === '' || ! isset(self::LABELS[$tone]) ? false : strpos($html, '<p>'.$text.'</p>');
+        if ($at === false) {
+            return $html;
+        }
+        [$ground, $ink] = self::LABELS[$tone];
+
+        return substr_replace(
+            $html,
+            '<p style="margin:0 0 14px"><span style="display:inline-block;background:'.$ground.';color:'.$ink.';font-size:12.5px;font-weight:700;line-height:1;padding:7px 12px 7px 10px;border-radius:999px">'
+                .'<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:'.$line.';margin-right:7px"></span>'.$text.'</span></p>',
+            $at,
+            strlen('<p>'.$text.'</p>'),
+        );
+    }
+
     /** Mail clients ignore stylesheets, so every tag carries its own style. */
     /** $line colours the quote rule; the status page colours an incident by its state, and the mail follows. */
     public static function style(string $html, string $accent, ?string $line = null): string

@@ -21,7 +21,8 @@ class OverviewController extends Controller
             'page' => $page,
             'data' => $overview->build(),
             'health' => $health->checks($user, $page),
-            'readiness' => $health->readiness($user, $page),
+            // Closed with its cross: stays closed for this person on this page (Profile brings it back).
+            'readiness' => $user->hasDismissed('overview.ready.'.$page->id) ? [] : $health->readiness($user, $page),
             'canEdit' => $user->canEditPage($page->id),
         ]);
     }

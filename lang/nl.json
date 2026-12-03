@@ -420,7 +420,6 @@
     "Every check ran.": "Elke controle is uitgevoerd.",
     "Every check runs.": "Elke controle wordt uitgevoerd.",
     "Every component is checked or reported": "Iedere component wordt gecontroleerd of extern gemeld",
-    "Every component is up. Visitors see a green page.": "Elke component is beschikbaar. Bezoekers zien een groene pagina.",
     "Every line that matches the filter, as CSV": "Elke regel die bij het filter past, als CSV",
     "Every message this page sent to your team, and what came back": "Elk bericht dat deze pagina naar je team stuurde en wat er terugkwam",
     "Every minute.": "Elke minuut.",
@@ -682,7 +681,6 @@
     "No deliveries match these filters.": "Geen verzendingen passen bij deze filters.",
     "No description": "Geen beschrijving",
     "No destinations yet. Add one to send incident events to a chat or workflow.": "Nog geen bestemmingen. Voeg er een toe om incidentgebeurtenissen naar een chat of workflow te sturen.",
-    "No field details": "Geen velddetails",
     "No heartbeat components yet. Add a component with source": "Nog geen heartbeatcomponenten. Voeg een component toe met bron",
     "No heartbeats yet": "Nog geen heartbeats",
     "No incidents": "Geen incidenten",
@@ -2041,5 +2039,8 @@
     "Response time": "Responstijd",
     "Period": "Periode",
     "Time": "Tijd",
-    "Fastest": "Snelste"
+    "Fastest": "Snelste",
+    "Hide this checklist": "Deze checklist verbergen",
+    "Update notice": "Updatemelding",
+    "Visitors see a green page.": "Bezoekers zien een groene pagina."
 }

@@ -95,9 +95,6 @@ th:last-child,td:last-child{padding-right:0}
 .ov-state{order:3;flex-basis:100%;padding:0;margin-top:2px;background:none;border:0;color:var(--ink-3)}
 .ov-pulse{display:none}
 .ov-meta{flex-basis:100%;margin-top:0;font-size:12.5px}
-.ov-ring{width:64px;height:64px;flex:none}
-.ov-ring svg{width:64px;height:64px}
-.ov-ring .c{display:none}
 .ov-kpis{gap:0;padding:16px 0;border-bottom:1px solid var(--line)}
 .ov-kpi{border:0;border-left:1px solid var(--line);border-radius:0;background:none;padding:0 22px;box-shadow:none;transition:none}
 .ov-kpi:first-child{border-left:0;padding-left:0}

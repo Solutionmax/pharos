@@ -45,7 +45,9 @@ textarea.body{font-family:var(--mono);font-size:13px;line-height:1.55;tab-size:2
           'active' => $tabKey === $key,
           'label' => $label,
           'description' => ['subscribe_confirm' => 'Confirm a new subscription', 'incident_opened' => 'Announce a new incident', 'incident_updated' => 'Share the latest progress', 'incident_resolved' => 'Confirm service recovery', 'incident_postmortem' => 'Explain what happened and why', 'maintenance_scheduled' => 'Announce planned work'][$tabKey] ?? '',
-          'icon' => $tabKey === 'subscribe_confirm' ? 'mail' : 'incidents',
+          // What the mail is, in the colour of what it reports (the same colours the mail itself wears).
+          'icon' => ['subscribe_confirm' => 'mail', 'incident_updated' => 'update', 'incident_resolved' => 'resolved', 'incident_postmortem' => 'audit', 'maintenance_scheduled' => 'maintenance'][$tabKey] ?? 'incidents',
+          'tone' => ['subscribe_confirm' => 'brand', 'incident_opened' => 'orange', 'incident_updated' => 'orange', 'incident_resolved' => 'green', 'maintenance_scheduled' => 'blue'][$tabKey] ?? null,
       ];
   }
 @endphp

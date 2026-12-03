@@ -32,6 +32,24 @@ class Notes
         'updates.safe' => ['page' => 'Updates', 'route' => 'admin.updates', 'params' => [], 'title' => 'Why an update is safe to take'],
     ];
 
+    /** Ids that carry a version or a page id after a fixed start. */
+    private const PREFIXES = [
+        'overview.ready.' => ['page' => 'Overview', 'route' => null, 'params' => [], 'title' => 'Get this page ready'],
+        'update.' => ['page' => 'Updates', 'route' => 'admin.updates', 'params' => [], 'title' => 'Update notice'],
+    ];
+
+    /** @return array{page: string, route: ?string, params: array<string, string>, title: string}|null */
+    private static function byPrefix(string $id): ?array
+    {
+        foreach (self::PREFIXES as $prefix => $meta) {
+            if (str_starts_with($id, $prefix)) {
+                return $meta;
+            }
+        }
+
+        return null;
+    }
+
     /**
      * The user's hidden notes, grouped by page in registry order.
      *
@@ -41,7 +59,7 @@ class Notes
     {
         $groups = [];
         foreach ($ids as $id) {
-            $meta = self::REGISTRY[$id] ?? ['page' => 'Elsewhere', 'route' => null, 'params' => [], 'title' => $id];
+            $meta = self::REGISTRY[$id] ?? self::byPrefix($id) ?? ['page' => 'Elsewhere', 'route' => null, 'params' => [], 'title' => $id];
             $groups[$meta['page']] ??= ['url' => $meta['route'] ? route($meta['route'], $meta['params']) : null, 'notes' => []];
             $groups[$meta['page']]['notes'][] = ['id' => $id, 'title' => $meta['title']];
         }

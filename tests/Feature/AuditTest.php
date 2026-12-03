@@ -122,6 +122,18 @@ class AuditTest extends TestCase
         $this->assertStringNotContainsString('wrong', json_encode($entry->toArray()));
     }
 
+    public function test_a_line_without_field_changes_leaves_the_change_column_empty(): void
+    {
+        $this->actingAs($this->admin());
+        $component = Component::create(['name' => 'Mail server']);
+        $component->update(['name' => 'Mail server EU']);
+
+        // Created has no fields to show; the update does. No filler text for the first.
+        $this->get(route('admin.audit'))->assertOk()
+            ->assertSee('Component created')->assertSee('Mail server EU')
+            ->assertDontSee('No field details');
+    }
+
     public function test_the_audit_page_is_not_readable_without_signing_in(): void
     {
         $this->get(route('admin.audit'))->assertRedirect(route('admin.login'));

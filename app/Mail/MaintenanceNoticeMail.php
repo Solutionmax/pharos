@@ -61,7 +61,8 @@ class MaintenanceNoticeMail extends Mailable
             'unsubscribe' => $this->subscriber->unsubscribeUrl(),
             'preferences' => $this->subscriber->preferencesUrl(),
             'name' => MailTemplates::nameFor($this->subscriber->email),
-            'tone' => 'w',
+            // Blue, as the status page draws maintenance.
+            'tone' => 'm',
         ]);
     }
 }

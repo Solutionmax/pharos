@@ -392,6 +392,15 @@ class MailTemplatesTest extends TestCase
             ->assertSessionHasErrors('mail');
     }
 
+    public function test_each_template_tile_has_its_own_icon_in_the_colour_of_what_it_reports(): void
+    {
+        $this->actingAs($this->admin)->get('/admin/mail-templates?template=subscribe_confirm')->assertOk()
+            ->assertSee('section-tab-icon t-orange', false)   // opened and updated
+            ->assertSee('section-tab-icon t-green', false)    // resolved
+            ->assertSee('section-tab-icon t-blue', false)     // maintenance
+            ->assertSee('section-tab-icon t-brand', false);   // subscribe confirmation
+    }
+
     public function test_the_sidebar_links_to_the_screen_for_an_admin_only(): void
     {
         $this->actingAs($this->admin)->get('/admin/branding')->assertSee('/admin/mail-templates');

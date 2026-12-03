@@ -211,4 +211,44 @@ class NotifyTest extends TestCase
         $this->assertStringContainsString('border-left:4px solid #e86b1c', $render('incident_opened', 'p'));
         $this->assertStringNotContainsString('{tone}', $render('incident_opened', 'p'));
     }
+
+    /** The status word wears the colour of the state, like the label on the status page. */
+    public function test_the_status_is_a_label_in_the_colour_of_the_state(): void
+    {
+        $templates = app(MailTemplates::class);
+        $render = fn (string $key, string $tone, string $status, ?string $body = null) => $templates->render($key, [
+            'brand' => 'B', 'incident' => 'I', 'status' => $status, 'message' => 'm', 'components' => 'c',
+            'link' => 'https://x.test', 'unsubscribe' => 'https://x.test/u', 'when' => 'now', 'name' => 'n', 'tone' => $tone,
+        ], null, $body);
+
+        $open = $render('incident_opened', 'p', 'Investigating');
+        $this->assertMatchesRegularExpression('/<span style="[^"]*background:#fdeee2;color:#b34b0c[^"]*border-radius:999px">.*Investigating<\/span>/s', $open['html']);
+        $this->assertStringNotContainsString('<p style="margin:0 0 14px">Investigating</p>', $open['html']);
+        // The plain text alternative has no colour to give; the word stays where it was.
+        $this->assertStringStartsWith("Investigating\n", $open['text']);
+
+        $this->assertStringContainsString('background:#fee4e2;color:#b42318', $render('incident_updated', 'b', 'Identified')['html']);
+        $this->assertStringContainsString('background:#e6f7ef;color:#027a48', $render('incident_resolved', 'ok', 'Resolved')['html']);
+
+        // Own wording: the status inside a sentence stays a word, on a line of its own it is the label.
+        $this->assertStringNotContainsString('border-radius:999px', $render('incident_opened', 'p', 'Investigating', "Status: {status}\n\n# {incident}")['html']);
+        $this->assertStringContainsString('border-radius:999px', $render('incident_opened', 'p', 'Investigating', "# {incident}\n\n{status}")['html']);
+    }
+
+    /** Maintenance is blue on the status page, so the mail about it is blue; a postmortem is no state at all. */
+    public function test_maintenance_mail_is_blue_and_a_postmortem_grey(): void
+    {
+        $templates = app(MailTemplates::class);
+        $user = User::factory()->create();
+
+        $maintenance = $templates->render('maintenance_scheduled', $templates->sample('maintenance_scheduled', $user))['html'];
+        $this->assertStringContainsString('border-left:4px solid #2e90fa', $maintenance);
+        $this->assertMatchesRegularExpression('/background:#e8f1fd;color:#175cd3[^>]*>.*Scheduled maintenance<\/span>/s', $maintenance);
+        $this->assertStringNotContainsString('#f79009', $maintenance);
+
+        $postmortem = $templates->render('incident_postmortem', $templates->sample('incident_postmortem', $user))['html'];
+        $this->assertStringContainsString('border-left:4px solid #98a2b3', $postmortem);
+        $this->assertMatchesRegularExpression('/background:#f2f6fb;color:#475467[^>]*>.*Postmortem<\/span>/s', $postmortem);
+        $this->assertStringNotContainsString('#12b76a', $postmortem);
+    }
 }

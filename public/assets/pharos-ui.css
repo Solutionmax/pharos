@@ -184,11 +184,29 @@ html.pui-locked{overflow:hidden}
 .ov-hero p{color:var(--ink-2);max-width:62ch}
 .ov-meta{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:14px;font-size:13px;color:var(--ink-3)}
 .ov-meta b{color:var(--ink);font-weight:600;overflow-wrap:anywhere}
-.ov-ring{display:grid;place-items:center;position:relative;width:148px;height:148px}
-.ov-ring svg{transform:rotate(-90deg)}
-.ov-ring .c{position:absolute;text-align:center}
-.ov-ring .c b{display:block;font-size:30px;letter-spacing:-.03em;line-height:1}
-.ov-ring .c span{font-size:11.5px;color:var(--ink-3)}
+/* The lamps beside the headline: one per component, a cluster per service, in the order of the Services card.
+   A lamp that is not operational takes its status colour and a ring; the list under them names it in words. */
+.ov-fleet{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:8px;max-width:46%}
+.ov-fl-cap{display:flex;gap:10px;align-items:baseline;font:600 10.5px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+.ov-fl-cap b{font:700 13px/1 var(--mono);letter-spacing:0;color:var(--ink)}
+.ov-lamps{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px 14px}
+.ov-lamps .g{display:flex;gap:4px}
+.ov-lamps .g>*{display:block;width:8px;height:34px;border-radius:3px;opacity:.86;transition:transform .12s var(--ease),opacity .12s var(--ease)}
+.ov-lamps .g>*:hover,.ov-lamps a:focus-visible{opacity:1;transform:scaleY(1.12)}
+.ov-lamps a:focus-visible{position:relative;z-index:1;outline:2px solid var(--brand);outline-offset:2px}
+.ov-lamps .s-w{--c:var(--amber)}.ov-lamps .s-p{--c:var(--orange)}.ov-lamps .s-b{--c:var(--red)}.ov-lamps .s-m{--c:var(--blue)}
+.ov-lamps .g>.bad{opacity:1;box-shadow:0 0 0 1.5px var(--bg),0 0 0 3px var(--c)}
+.ov-lamps a.bad:focus-visible{outline-offset:4px}
+.ov-lamps.many{gap:5px 10px}.ov-lamps.many .g{gap:2px}
+.ov-lamps.many .g>*{width:5px;height:24px;border-radius:2px}
+@media(prefers-reduced-motion:reduce){.ov-lamps .g>*{transition:none}}
+.ov-fl-bad{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;align-items:flex-end;gap:3px;font-size:12.5px;overflow-wrap:anywhere}
+.ov-fl-bad a,.ov-fl-bad .n{display:inline-flex;align-items:center;gap:7px;color:var(--ink);font-weight:600;text-decoration:none}
+.ov-fl-bad a:hover{text-decoration:underline}
+.ov-fl-bad i{width:8px;height:8px;border-radius:50%;flex:none}
+.ov-fl-bad a span,.ov-fl-bad .n span{font-weight:500;color:var(--ink-2)}
+.ov-fl-bad .more{font-size:13px;color:var(--ink-3)}
+@media(max-width:820px){.ov-fleet{max-width:none;align-items:flex-start;flex-basis:100%;margin-top:10px}.ov-lamps{justify-content:flex-start}.ov-fl-bad{align-items:flex-start}}
 .ov-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 .ov-kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px 14px;display:flex;flex-direction:column;gap:4px;min-width:0;
   transition:transform .18s var(--ease),box-shadow .18s var(--ease)}
@@ -270,8 +288,7 @@ html.pui-locked{overflow:hidden}
 .ov-steps h4{font-size:14px;margin:0 0 2px}
 .ov-steps p{font-size:12.5px;color:var(--ink-3);overflow-wrap:anywhere}
 @media(max-width:1100px){.ov-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ov-grid{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:620px){.ov-hero{grid-template-columns:minmax(0,1fr);padding:20px}.ov-ring{justify-self:start;width:120px;height:120px}
-  .ov-ring svg{width:120px;height:120px}.ov-ring .c b{font-size:22px}
+@media(max-width:620px){.ov-hero{grid-template-columns:minmax(0,1fr);padding:20px}
   .ov-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ov-kpi{padding:14px}.ov-kpi .v{font-size:23px}
   .ov-row{grid-template-columns:minmax(0,1fr) 64px}.ov-mini{grid-column:1/-1;order:3}
   .ov-days{gap:1px;height:38px}.ov-days i{border-radius:2px}

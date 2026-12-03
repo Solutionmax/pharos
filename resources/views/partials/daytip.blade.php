@@ -56,25 +56,32 @@
   }
   function hide() { tip.classList.remove('on'); }
 
+  // The element this tip answers for. Inside a [data-tips] container the admin's own tip
+  // (pharos-ui.js) shows the text, with its title; this one keeps out, or two would show at once.
+  function tipped(e) {
+    var el = e.target.closest ? e.target.closest('[data-tip]') : null;
+    return el && !el.closest('[data-tips]') ? el : null;
+  }
+
   document.addEventListener('mouseover', function (e) {
-    var el = e.target.closest('[data-tip]');
+    var el = tipped(e);
     if (!el || Date.now() - lastTouch < 800) return;   // a tap already handled this one
     show(el);
   });
   document.addEventListener('mouseout', function (e) {
-    var el = e.target.closest('[data-tip]');
+    var el = tipped(e);
     if (el && !(e.relatedTarget && el.contains(e.relatedTarget))) hide();
   });
   document.addEventListener('focusin', function (e) {
-    var el = e.target.closest('[data-tip]');
+    var el = tipped(e);
     if (el) show(el);
   });
   document.addEventListener('focusout', function (e) {
-    if (e.target.closest('[data-tip]')) hide();
+    if (tipped(e)) hide();
   });
   // A finger has no hover: a tap shows the tip for a moment and lets go by itself.
   document.addEventListener('touchstart', function (e) {
-    var el = e.target.closest('[data-tip]');
+    var el = tipped(e);
     if (!el) return;
     lastTouch = Date.now();
     show(el);
