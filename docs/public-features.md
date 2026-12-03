@@ -7,11 +7,12 @@ foreign IDs, disabled components and components in hidden groups are unavailable
 
 * `/badges/components/{id}.svg` and `/badges/groups/{id}.svg`: current escaped SVG
   status, with a link to the public page. Cache lifetime: 30 seconds.
-* `/feed.xml`: RSS 2.0 with up to 50 public incidents and 50 maintenance windows,
-  canonical incident links and XML escaping. Cache lifetime: 60 seconds.
+* `/feed.xml`: RSS 2.0 with up to 50 public incidents, 50 published postmortems and
+  50 maintenance windows, canonical incident links and XML escaping. Cache lifetime: 60 seconds.
 * `/incidents/{id}`: public incident page in the style of the status page: state,
   start and end, duration, affected services, a course strip with a dot per message
   and every message, safe Markdown, no internal incident or hidden component disclosure.
+  A published [postmortem](#postmortems) follows under the messages, at `#postmortem`.
 * `/embed.js`: copy its script tag from the **Share your status** card on **Reports**.
   It inserts a linked status label after the script, fetches only public
   `/widget.json` without cookies, refreshes each minute and shows an unavailable
@@ -53,6 +54,21 @@ updates and resolution even if its component associations change. Changing servi
 preferences invalidates that earlier selection history, so queued irrelevant mail
 is skipped. General notices without component associations go to all subscribers.
 
+## Postmortems
+
+Since 1.4.0. After an incident is resolved, its page in the admin (**Incidents**, then the incident) shows a **Postmortem** card with three parts: **What happened**, **Root cause** and **What we change**. Each part is optional; one left empty is left out. The first two are Markdown, with the same escaping as an incident update: anything that looks like a tag is shown, never run. What we change is one change per line and is shown as a list.
+
+A postmortem is a draft until **Publish on the incident page** is ticked. A draft is shown in the admin only. Once published it appears:
+
+- under the messages on the public incident page, with the day it was first published. Polishing the text later keeps that day;
+- in the RSS feed, as an item of its own named "Postmortem: *incident*";
+- on the public monthly report, as a link under the table, in the month the incident started;
+- in the API, as the `postmortem` object of the incident (`published_at`, `what_happened`, `root_cause`, `what_we_change`). It is `null` for a draft.
+
+Taking the tick away hides it everywhere again. An incident that is still open takes no postmortem.
+
+**Mail it once to subscribers** sends the published postmortem to the subscribers of the affected services, through the Postmortem mail template (see [subscribers](subscribers.md#templates)). It goes out once per incident, only for a public incident, and through the same outbox as incident mail, so the scheduler sends it within a minute or so. If the postmortem is taken back before the mail has left, the mail is not sent.
+
 ## Monthly uptime reports
 
 `/reports`, `/reports.csv`, `/reports.pdf` provide public reports. The matching
@@ -62,7 +78,8 @@ Choose `?month=YYYY-MM`, January 2000 through the current month.
 
 Since 1.2.2 the public `/reports` page uses the style of the status page and shows
 four columns: **Service**, **Uptime**, **Downtime** and **Incidents** (public incidents
-that started in that month). The technical columns (coverage, up, down, excluded
+that started in that month). Under the table it links the postmortems of that month's
+incidents, when there are any. The technical columns (coverage, up, down, excluded
 maintenance and unobserved seconds) stay in the CSV and in the report in the admin.
 
 Reports use **UTC calendar months** because daily rollups cannot establish exact

@@ -943,6 +943,7 @@
                       "source": "api",
                       "occurred_at": "2026-11-15T16:50:03+00:00",
                       "resolved_at": "2026-11-15T17:22:41+00:00",
+                      "postmortem": null,
                       "components": [
                         {
                           "id": 7,
@@ -1121,6 +1122,7 @@
                     "source": "api",
                     "occurred_at": "2026-11-15T16:50:03+00:00",
                     "resolved_at": null,
+                    "postmortem": null,
                     "components": [
                       {
                         "id": 7,
@@ -1324,6 +1326,7 @@
                     "source": "api",
                     "occurred_at": "2026-11-15T16:50:03+00:00",
                     "resolved_at": "2026-11-15T17:22:41+00:00",
+                    "postmortem": null,
                     "components": [
                       {
                         "id": 7,
@@ -3976,6 +3979,7 @@
           "source",
           "occurred_at",
           "resolved_at",
+          "postmortem",
           "components",
           "updates"
         ],
@@ -4016,6 +4020,47 @@
             ],
             "format": "date-time"
           },
+          "postmortem": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "What happened, why, and what changes, once the operator has published it. Null while there is none or it is still a draft. Since 1.4.0.",
+            "required": [
+              "published_at",
+              "what_happened",
+              "root_cause",
+              "what_we_change"
+            ],
+            "properties": {
+              "published_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "When it was first published."
+              },
+              "what_happened": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Markdown. Null when this part was left empty."
+              },
+              "root_cause": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Markdown. Null when this part was left empty."
+              },
+              "what_we_change": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "One change per item; empty when this part was left empty."
+              }
+            }
+          },
           "components": {
             "type": "array",
             "items": {
@@ -4040,6 +4085,15 @@
           "source": "api",
           "occurred_at": "2026-11-15T16:50:03+00:00",
           "resolved_at": "2026-11-15T17:22:41+00:00",
+          "postmortem": {
+            "published_at": "2026-11-16T10:00:00+00:00",
+            "what_happened": "The API answered slowly for half an hour after a deploy.",
+            "root_cause": "A missing database index on a new query.",
+            "what_we_change": [
+              "The index is in place.",
+              "Deploys now run the slow query check first."
+            ]
+          },
           "components": [
             {
               "id": 7,

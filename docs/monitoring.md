@@ -2,6 +2,35 @@
 
 HTTP monitors capture the leaf certificate expiry from the same verified, pinned HTTP request. Certificates with 14 days or less show a renewal warning in the administration form; certificates with 3 days or less set Degraded performance. A notification destination that chose **Certificate expiring** hears about it at 14 days and again at 3 days, once each per expiry date (see [notifications](notifications.md)). Expired, untrusted and hostname-invalid certificates fail the check. Redirects are not followed. A response is capped at 1 MiB, compression is disabled, and optional expected text must occur exactly in the response. Targets must be HTTP(S), a TCP host/port, or a DNS record name. DNS supports A, AAAA, CNAME, MX and TXT; MX expectations are `priority hostname`, and split TXT character strings are joined. IPv6 comparisons use packed addresses. The 24-hour latency chart groups measured data in 288 five-minute buckets and leaves missing buckets empty. Public charts are opt-in per component and show no target or check message.
 
+## Slow limit
+
+A service that answers, but too slowly, is not healthy. Since 1.4.0 an HTTP or TCP check can carry a slow limit. Open the component, and under **How it is checked** fill in:
+
+| Field | Meaning |
+|---|---|
+| **Slow above (ms)** | An answer that takes longer than this counts as slow, not as down. Empty means no limit, which is how every check starts. |
+| **Slow checks in a row** | How many slow answers in a row it takes. One slow answer changes nothing. Default 3. |
+| **Then show** | The status the component gets: Degraded performance or Partial outage. |
+
+What happens then:
+
+- After that many slow answers in a row the component gets the chosen status and Pharos opens an incident, "*name* is responding slowly", with impact minor. It starts at the first slow answer, not at the one that made Pharos sure.
+- The component stays there until three answers in a row are fast again. Then the incident closes by itself, at the first fast answer. One quick answer in between does not flip the page to green and back.
+- The day shows as degraded in the uptime bar. It costs no uptime: the service answered.
+- The response time chart on the component's edit screen draws the limit as a dashed line and colours the part above it.
+
+**No extra requests.** The limit is judged on the response time that every check stores anyway. A check makes one request per interval, with or without a limit, and a slow answer is never asked again. Opening the chart makes no request either: it is drawn from the stored results. If the checked server limits connections per address, the limit changes nothing about that.
+
+Things to know:
+
+- The time is measured from the server Pharos runs on, and includes the DNS lookup, the TLS handshake and the whole answer. A slow route between Pharos and the service counts as slow. That is what the count in a row is for.
+- The limit has to stay below the check's timeout (10 seconds), or a slow answer could only ever arrive as a failed one. The form refuses a higher value.
+- With probe locations the majority still decides whether the service is up. Slow is judged on the response time this installation measured itself.
+- During planned maintenance a slow answer opens nothing.
+- If the service goes down during a slow spell, the outage gets its own incident. The slow one stays open until the answers are fast again.
+- Taking the limit away, or deleting the component, closes an open slow incident with a line that says why.
+- DNS and heartbeat checks have no limit.
+
 ## Private network targets
 
 A check (HTTP or TCP) or a notification destination on a private network turns the server into a scanner for its own LAN in the wrong hands: a TCP check answers which ports are open, a keyword check reads a page nobody outside can see. So since 1.2.0:

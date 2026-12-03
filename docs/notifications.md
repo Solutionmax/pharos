@@ -3,11 +3,13 @@
 Pharos publishes an outage on the status page. Telling your team about it is a
 separate step, and this is that step. Destinations live per status page under
 **Integrations & API → Send out**: Slack, Microsoft Teams, Discord, Telegram,
-Signal (through your own bridge) and Generic JSON (n8n, Zapier, your own
-receiver). Subscribers get email instead; see [subscribers](subscribers.md).
+Signal (through your own bridge), Pushover, ntfy and Generic JSON (n8n, Zapier,
+your own receiver). Subscribers get email instead; see [subscribers](subscribers.md).
 
 This page covers Slack first, because that is where most teams already look.
-For Telegram, go directly to [Telegram notifications](#telegram-notifications).
+For Telegram, go directly to [Telegram notifications](#telegram-notifications);
+for a push message on a phone, to [Pushover](#pushover-notifications) or
+[ntfy](#ntfy-notifications).
 The [website documentation](https://pharos.solutionmax.net/docs/notifications/)
 has every destination side by side.
 
@@ -227,7 +229,8 @@ Each request has a five second timeout. A failed delivery is tried again after
 2, 4, 8, 16 and 32 minutes, six attempts in all. When the receiver asks for a
 pause (`Retry-After`, or Telegram's retry delay), Pharos waits that long
 instead, at least a minute and at most a day. Other HTTP 4xx responses stop
-the retries at once; HTTP 408 and 429 can retry. **Send test** makes one
+the retries at once; HTTP 408 and 429 can retry (except a 429 from Pushover,
+which means the month is used up). **Send test** makes one
 immediate attempt and does not use the retry queue. **Integrations & API →
 Delivery log** shows every message with its attempts and result, with counters
 for delivered, retrying and failed; delivered and failed records are removed
@@ -297,3 +300,92 @@ or chat, remove the destination and add it again.
 | Connection failure | Check outbound HTTPS, DNS and TLS access to api.telegram.org. |
 
 Pharos uses Telegram's [sendMessage API](https://core.telegram.org/bots/api#sendmessage).
+
+## Pushover notifications
+
+Since 1.4.0. A push message on the phones of your team, and for a new outage one that keeps sounding until someone acknowledges it. This is for your own people: a visitor of the status page cannot subscribe through Pushover.
+
+### Get the two keys
+
+At [pushover.net](https://pushover.net) create an application for Pharos and copy its **API token**. Then copy your **user key**, or create a delivery group and copy the **group key** to reach several people with one destination. Both are 30 letters and digits.
+
+### Configure Pharos
+
+Open **Integrations & API → Send out** and, under **Add a destination**:
+
+| Step | Value |
+|------|-------|
+| **Where should updates go?** | Pick **Pushover**. |
+| **Name in Pharos** | A label such as On call phones. |
+| **Application token** | The API token of the application you created. |
+| **User or group key** | Your user key, or the key of a delivery group. |
+| **When an outage opens** | Emergency, High or Normal. |
+| **Repeat an emergency** | Every 5 minutes for up to 3 hours, or every minute for up to 50 minutes. |
+| **Which moments?** | Tick what these phones should receive. |
+
+There is no address field; Pharos sends to the Pushover API itself. Press **Save and send test** and check your phone. The test always arrives as a normal message.
+
+### What is loud and what is not
+
+Only a **new incident with a partial or major outage** uses the priority you chose. Everything else arrives as a normal message: updates, resolutions, an incident that only degrades a service (a slow one, for example), maintenance and certificate warnings. A phone that rings for every update gets muted, and then it is silent for the outage too.
+
+| Choice | On the phone |
+|---|---|
+| Emergency | Sounds again and again until someone taps Acknowledge, or until the time is up. Bypasses quiet hours. |
+| High | Sounds once and bypasses quiet hours. |
+| Normal | An ordinary notification that follows the phone's own settings. |
+
+Pushover stops an emergency after 50 repeats whatever is asked, which is why "every minute" lasts 50 minutes and not an hour. Pharos does not show who acknowledged it; the Pushover app does.
+
+### Limits and failures
+
+| What you see | What to check |
+|-------------|---------------|
+| `HTTP 400` | The application token or the user or group key is wrong, or the user has no active device. |
+| `HTTP 429` | The month's messages of the Pushover account are used up (10,000 a month, counted per person reached). Pharos does not try that message again: asking again does not lift the limit, and Pushover blocks an address that keeps getting refused. |
+| `HTTP 5xx` or a connection failure | Pushover or the route to it had a problem. Pharos retries with growing pauses, as for every destination. |
+| Test succeeds, incident messages do not arrive | Check the minute scheduler, the moments ticked for the destination and the **Delivery log**. |
+
+The token and the key are stored encrypted, never shown again and kept out of the validation input in the session. To replace them, remove the destination and add it again. Pharos uses Pushover's [Message API](https://pushover.net/api).
+
+## ntfy notifications
+
+Since 1.4.0. A push message through [ntfy](https://ntfy.sh), which is open source and can run on your own server. Also for your own team, not for visitors.
+
+### Configure Pharos
+
+Follow the topic in the ntfy app on your phone first. Then open **Integrations & API → Send out** and, under **Add a destination**:
+
+| Step | Value |
+|------|-------|
+| **Where should updates go?** | Pick **ntfy**. |
+| **Name in Pharos** | A label such as Ops topic on ntfy. |
+| **ntfy server** | The address of the server itself, without the topic: `https://ntfy.example.net`, or `https://ntfy.sh`. |
+| **Topic** | The topic name: letters, digits, `-` and `_`, at most 64 characters. |
+| **Access token (optional)** | A token that may write to the topic, when the server asks for a login. |
+| **When an outage opens** | Urgent, High or Default. |
+| **Which moments?** | Tick what this topic should receive. |
+
+Press **Save and send test** and check your phone. As with Pushover, only a new incident with a partial or major outage uses the chosen priority; everything else arrives with the default priority. A message carries the incident name, the affected components and a link to tap.
+
+### The topic name is the lock
+
+On a server without logins, and on the public ntfy.sh, anyone who knows the topic name can read the topic and post to it. That means a stranger could read your incidents, or post a fake one to your team. So:
+
+- Prefer your own ntfy server with an access token that may write to the topic.
+- Otherwise use a long random topic name and treat it as a password.
+
+For the same reason Pharos stores the topic encrypted and shows only its first three characters in the list of destinations.
+
+A server on your own network works when the installation allows private destinations (see [monitoring](monitoring.md#private-network-targets)).
+
+### If nothing arrives
+
+| What you see | What to check |
+|-------------|---------------|
+| `HTTP 401` or `HTTP 403` | The server wants a login, or the token may not write to this topic. |
+| `HTTP 404` | The address is not the root of an ntfy server. Leave the topic out of the address. |
+| `HTTP 429` | The server is rate limiting. Queued messages wait and are tried again. |
+| The test arrives, an outage is not loud | The phone's own notification settings for the ntfy app decide what an urgent message may do. |
+
+Pharos publishes [as JSON](https://docs.ntfy.sh/publish/#publish-as-json) to the server's root address.

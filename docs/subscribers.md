@@ -88,7 +88,7 @@ plain-text alternative goes with it.
 
 ## Templates
 
-**Email → Templates**, per status page. Five templates:
+**Email → Templates**, per status page. Six templates:
 
 | Template | Sent when | Tags |
 |---|---|---|
@@ -96,6 +96,7 @@ plain-text alternative goes with it.
 | Incident opened | the first update of an incident | `{brand}` `{incident}` `{status}` `{message}` `{components}` `{link}` `{unsubscribe}` `{preferences}` `{when}` `{name}` |
 | Incident updated | any later update that is not Resolved | same as above |
 | Incident resolved | an update with status Resolved | same as above |
+| Postmortem | a published postmortem is mailed, once per incident and only when the operator ticks it | `{brand}` `{incident}` `{message}` `{components}` `{link}` `{unsubscribe}` `{preferences}` `{when}` `{name}` |
 | Maintenance scheduled | a maintenance window is announced | `{brand}` `{maintenance}` `{message}` `{components}` `{starts}` `{ends}` `{link}` `{unsubscribe}` `{preferences}` `{name}` |
 
 Tag meanings: `{brand}` the name from Branding · `{link}` the confirmation link on the
@@ -106,7 +107,9 @@ Monitoring or Resolved · `{message}` the update text · `{components}` the affe
 components, comma separated · `{unsubscribe}` the subscriber's signed unsubscribe link ·
 `{preferences}` the link to the subscriber's service preferences · `{when}` the update's
 time in the install's time zone · `{maintenance}`, `{starts}` and `{ends}` the title and
-the window of planned work.
+the window of planned work. On the Postmortem template `{message}` is the whole
+postmortem (what happened, the root cause and what changes), `{link}` goes to the
+postmortem on the incident page and `{when}` is when the incident started.
 
 **Subject and body are Markdown** (`**bold**`, `*italic*`, `# heading`, `- list`,
 `> quote`, `[text](url)`). A link on a line of its own becomes a button. Tag values

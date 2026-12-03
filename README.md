@@ -71,7 +71,7 @@ saved yet. Light and dark theme come with it.
 
 ### Your team hears it where it already works
 
-Slack, Microsoft Teams, Discord, Telegram, Signal or plain JSON, per moment: incident opened,
+Slack, Microsoft Teams, Discord, Telegram, Signal, Pushover, ntfy or plain JSON, per moment: incident opened,
 update, resolved, maintenance, certificate expiring. Visitors subscribe by e-mail and choose the
 services they care about.
 
@@ -108,14 +108,14 @@ and token header; incident creation needs changes. See the compatibility guide b
 
 | | |
 |---|---|
-| **Checks** | HTTP (with optional expected text and a warning before the certificate expires), TCP, DNS (A, AAAA, CNAME, MX, TXT) and heartbeat. Two failures turn a component red, three healthy checks in a row close the incident. Optional remote probe locations vote on the result, and each service keeps a 24 hour latency chart. |
-| **Incidents** | Opened and closed by the checks themselves, or by hand. One incident can span several components, each with its own status. Templates with `{{variables}}` for the API. |
+| **Checks** | HTTP (with optional expected text and a warning before the certificate expires), TCP, DNS (A, AAAA, CNAME, MX, TXT) and heartbeat. Two failures turn a component red, three healthy checks in a row close the incident. Optional remote probe locations vote on the result, and each service keeps a 24 hour latency chart. An optional slow limit turns a service that answers too slowly to degraded, without a single extra request. |
+| **Incidents** | Opened and closed by the checks themselves, or by hand. One incident can span several components, each with its own status. Templates with `{{variables}}` for the API. A postmortem under a resolved incident: what happened, the root cause and what changes. |
 | **Uptime** | Daily roll-ups into a 90 day chart and a percentage. Each day is coloured by what happened, not by a percentage: a brief blip (under 5 minutes lost, no incident) stays light green, Slow is a degraded performance incident, Disruption a partial outage or 5 to 59 minutes lost, Outage a major outage or an hour or more. A day grows taller with the time lost. Pharos measures the services it checks itself and counts the status that the API, Uptime Kuma, Alertmanager or Grafana reports for the others (marked as reported); services set by hand are not measured. Days without data are grey and left out of the average, never counted as green. |
 | **Public page** | Every section is a switch (banner, uptime bar, services, per-component bars, incident history, empty days, API link, monthly reports), per-service visibility, light and dark theme, and a live preview in the admin that renders the real page from values you have not saved yet. Visitors without a session get no cookie, so a proxy or CDN may cache the page for 30 seconds. A security contact under Settings → General publishes `/.well-known/security.txt`. |
 | **Sharing** | SVG status badges per service or group, an RSS feed, a page per incident and a status widget you embed with one script tag. |
-| **Subscribers** | A *Get notified* button, double opt-in, one e-mail per incident update, one-click unsubscribe. Visitors follow every service or pick the ones they care about. The five mails are editable Markdown templates. |
+| **Subscribers** | A *Get notified* button, double opt-in, one e-mail per incident update, one-click unsubscribe. Visitors follow every service or pick the ones they care about. The six mails are editable Markdown templates. |
 | **Reports** | Monthly uptime per service as a page, CSV or PDF, public or for the team. |
-| **Integrations** | Cachet-shaped REST API for components, services, incidents, maintenance and subscribers. Uptime Kuma's Webhook notification, Prometheus Alertmanager and Grafana alerts set component status directly. n8n in both directions with an HMAC-signed outgoing webhook, Zabbix through the API, notifications to your team in Slack, Microsoft Teams, Discord, Telegram or Signal (through your own secured bridge), Prometheus metrics, and an importer for Cachet 2.x history. |
+| **Integrations** | Cachet-shaped REST API for components, services, incidents, maintenance and subscribers. Uptime Kuma's Webhook notification, Prometheus Alertmanager and Grafana alerts set component status directly. n8n in both directions with an HMAC-signed outgoing webhook, Zabbix through the API, notifications to your team in Slack, Microsoft Teams, Discord, Telegram, Signal (through your own secured bridge), Pushover or ntfy, Prometheus metrics, and an importer for Cachet 2.x history. |
 | **Updates** | Signed release manifests (Ed25519), one-click install from the admin with an automatic backup, rollback, download and retention. Docker hosts pull the image instead. |
 | **Users** | TOTP two factor per user with recovery codes (can be required for administrators), passkeys, OpenID Connect single sign on, a role per status page. |
 | **Languages** | English, Dutch, German and Spanish, chosen per account and per public page, including mail and dates. |
@@ -202,6 +202,8 @@ cPanel and DirectAdmin are verified on live hosts. The Plesk paths are documente
 
 [Discord setup](https://pharos.solutionmax.net/docs/discord/) ·
 [Telegram setup](docs/notifications.md#telegram-notifications) ·
+[Pushover setup](docs/notifications.md#pushover-notifications) ·
+[ntfy setup](docs/notifications.md#ntfy-notifications) ·
 [Signal bridge setup](https://pharos.solutionmax.net/docs/signal/) ·
 [Update recovery](https://pharos.solutionmax.net/docs/recovery/)
 
@@ -424,7 +426,7 @@ curl -X POST https://status.example.com/api/v1/incidents \
 - **Prometheus Alertmanager and Grafana**: alerts set component status at `/api/v1/alertmanager` and `/api/v1/grafana`, with the label `pharos_component`; see [docs/monitoring.md](docs/monitoring.md#alertmanager-and-grafana)
 - **n8n**: both directions, with an HMAC-SHA256 signed outgoing webhook on the moments you choose
 - **Zabbix**: through the same API, no plugin needed
-- **Your team**: Slack, Microsoft Teams, Discord, Telegram or Signal, per moment (incident opened, update, resolved, maintenance, certificate expiring); see [docs/notifications.md](docs/notifications.md) and [Telegram setup](docs/notifications.md#telegram-notifications)
+- **Your team**: Slack, Microsoft Teams, Discord, Telegram, Signal, Pushover or ntfy, per moment (incident opened, update, resolved, maintenance, certificate expiring). A Pushover emergency repeats until someone acknowledges it. See [docs/notifications.md](docs/notifications.md)
 - **Prometheus**: authenticated `/metrics` with status and uptime per service
 - **Cachet 2.x**: import groups, components, incidents and subscribers from a JSON export, with a preview first
 - **Anything else**: a token and a POST is the whole contract
