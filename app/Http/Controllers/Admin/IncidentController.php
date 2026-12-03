@@ -200,10 +200,15 @@ class IncidentController extends Controller
         $queued = null;
         if ($publish && ($data['mail'] ?? false) && $incident->postmortem_mailed_at === null && $incident->visibility === 'public') {
             $queued = $notifier->queue($incident);
-            $incident->update(['postmortem_mailed_at' => now()]);
+            // Only once something is on its way: with subscriptions off, or nobody
+            // subscribed yet, the tick stays on offer for later.
+            if ($queued > 0) {
+                $incident->update(['postmortem_mailed_at' => now()]);
+            }
         }
 
         return redirect()->to(PageUrls::route('admin.incidents.update-form', $incident))->with('status', match (true) {
+            $queued === 0 => 'Postmortem published. Nobody was mailed: there are no subscribers for it, or subscriptions are off.',
             $queued !== null => "Postmortem published and queued for {$queued} subscribers.",
             $publish => 'Postmortem published.',
             default => 'Postmortem saved as a draft.',

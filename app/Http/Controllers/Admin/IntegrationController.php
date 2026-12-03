@@ -197,14 +197,15 @@ class IntegrationController extends Controller
             'signal_recipient' => ['exclude_unless:format,signal', 'required', 'regex:/^(\+[1-9][0-9]{6,14}|group\.[A-Za-z0-9+\/_=-]{1,200})$/'],
             'signal_token' => ['exclude_unless:format,signal', 'required', 'string', 'min:16', 'max:512', 'regex:/^[A-Za-z0-9._~+\/-]+={0,2}$/'],
             // Pushover: 30 letters and digits each, as its API documents them.
-            'pushover_token' => ['exclude_unless:format,pushover', 'required', 'string', 'regex:/^[A-Za-z0-9]{30}$/'],
-            'pushover_user' => ['exclude_unless:format,pushover', 'required', 'string', 'regex:/^[A-Za-z0-9]{30}$/'],
+            'pushover_token' => ['exclude_unless:format,pushover', 'required', 'string', 'regex:/\\A[A-Za-z0-9]{30}\\z/'],
+            'pushover_user' => ['exclude_unless:format,pushover', 'required', 'string', 'regex:/\\A[A-Za-z0-9]{30}\\z/'],
             'pushover_priority' => ['exclude_unless:format,pushover', 'required', Rule::in(array_keys(WebhookEndpoint::PUSHOVER_PRIORITIES))],
             'pushover_repeat' => ['exclude_unless:format,pushover', 'required', Rule::in(array_keys(WebhookEndpoint::PUSHOVER_REPEATS))],
             // ntfy: the topic characters and length its server accepts. The token ends
-            // up in a header, so nothing but token characters gets in.
-            'ntfy_topic' => ['exclude_unless:format,ntfy', 'required', 'string', 'regex:/^[-_A-Za-z0-9]{1,64}$/'],
-            'ntfy_token' => ['exclude_unless:format,ntfy', 'nullable', 'string', 'max:200', 'regex:/^[A-Za-z0-9_.~+\/=-]+$/'],
+            // up in a header, so nothing but token characters gets in, and \z instead
+            // of $ because a dollar also matches before a final line break.
+            'ntfy_topic' => ['exclude_unless:format,ntfy', 'required', 'string', 'regex:/\\A[-_A-Za-z0-9]{1,64}\\z/'],
+            'ntfy_token' => ['exclude_unless:format,ntfy', 'nullable', 'string', 'max:200', 'regex:/\\A[A-Za-z0-9_.~+\/=-]+\\z/'],
             'ntfy_priority' => ['exclude_unless:format,ntfy', 'required', Rule::in(array_keys(WebhookEndpoint::NTFY_PRIORITIES))],
             // The form marks that it offered a choice; a client that never knew
             // about events keeps the old meaning of "everything".

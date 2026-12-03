@@ -157,6 +157,27 @@ class PushDestinationsTest extends TestCase
         $this->assertSame(0, $slow['body']['priority']);
     }
 
+    public function test_a_slow_incident_is_never_loud_even_when_it_shows_a_partial_outage(): void
+    {
+        $this->pushover();
+        $incident = $this->incident(3);
+        $incident->update(['impact' => 'minor', 'grouping_key' => 'slow:'.$incident->components->first()->id]);
+
+        $request = $this->sent($incident->fresh('components'), 'incident.created');
+
+        $this->assertSame(0, $request['body']['priority']);
+    }
+
+    public function test_a_line_break_behind_a_token_never_reaches_the_header(): void
+    {
+        $this->actingAs($this->admin)->call('POST', '/admin/integrations/notifications', [], [], [], ['CONTENT_TYPE' => 'application/json'], (string) json_encode([
+            'label' => 'On call phones', 'format' => 'ntfy', 'url' => 'https://ntfy.example.net', 'ntfy_topic' => 'ops', 'ntfy_token' => "tk_abc\n", 'ntfy_priority' => 'high',
+        ]));
+
+        // Trimmed on the way in, or refused: either way no line break is stored.
+        $this->assertSame(['tk_abc'], WebhookEndpoint::all()->map(fn (WebhookEndpoint $e) => $e->options['token'])->all());
+    }
+
     public function test_the_test_message_is_never_an_emergency(): void
     {
         Http::fake(['*' => Http::response(['status' => 1, 'request' => 'x'])]);

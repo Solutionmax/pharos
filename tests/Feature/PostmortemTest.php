@@ -238,6 +238,21 @@ class PostmortemTest extends TestCase
         $this->assertSame(0, PostmortemNotification::count());
     }
 
+    public function test_a_mail_that_could_not_be_queued_can_still_be_asked_for_later(): void
+    {
+        $incident = $this->incident();
+        $this->subscriber();
+        Subscriptions::set(false);
+        $this->save($incident, ['published' => 1, 'mail' => 1])->assertSessionHasNoErrors();
+
+        // Nothing went out, so the tick stays on offer for when subscriptions are back on.
+        $this->assertNull($incident->fresh()->postmortem_mailed_at);
+        Subscriptions::set(true);
+        $this->save($incident, ['published' => 1, 'mail' => 1]);
+        $this->assertNotNull($incident->fresh()->postmortem_mailed_at);
+        $this->assertSame(1, PostmortemNotification::count());
+    }
+
     public function test_only_subscribers_of_the_affected_service_get_it(): void
     {
         $incident = $this->incident();

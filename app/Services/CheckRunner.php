@@ -176,7 +176,8 @@ class CheckRunner
         if (! in_array($component->status, [$status, ComponentStatus::UnderMaintenance], true)) {
             $component->update(['status' => $status]);
         }
-        if ($status !== ComponentStatus::Operational) {
+        // Planned work colours no day, however slow it makes the answers.
+        if ($status !== ComponentStatus::Operational && $component->status !== ComponentStatus::UnderMaintenance) {
             $this->markDay($check, $status, $now);
         }
 
@@ -261,7 +262,7 @@ class CheckRunner
     protected function resolveIncident(Check $check, \DateTimeInterface $now): void
     {
         $streak = $this->recoveryStreak($check);
-        $this->closeIncident('check:'.$check->component_id, $this->streakStart($check, true, $streak, $now), CheckMessages::resolved($check, $streak), $now);
+        $this->closeIncident('check:'.$check->component_id, fn () => $this->streakStart($check, true, $streak, $now), fn () => CheckMessages::resolved($check, $streak), $now);
     }
 
     /**
@@ -285,7 +286,7 @@ class CheckRunner
             if ($fast === null) {
                 return $check->slow_status;
             }
-            $this->closeIncident($key, $fast->first()->checked_at, CheckMessages::fastAgain($check, self::RECOVERY_STREAK), $now);
+            $this->closeIncident($key, fn () => $fast->first()->checked_at, fn () => CheckMessages::fastAgain($check, self::RECOVERY_STREAK), $now);
 
             return null;
         }
@@ -358,7 +359,15 @@ class CheckRunner
         }
     }
 
-    protected function closeIncident(string $key, CarbonInterface $until, string $message, \DateTimeInterface $now): void
+    /**
+     * Closes the open automatic incident with this key, when there is one. This runs
+     * on every healthy check, so when it ends and what it says are only worked out
+     * once there is an incident to close.
+     *
+     * @param  \Closure(): CarbonInterface  $ended
+     * @param  \Closure(): string  $words
+     */
+    protected function closeIncident(string $key, \Closure $ended, \Closure $words, \DateTimeInterface $now): void
     {
         $incident = Incident::where('grouping_key', $key)
             ->where('auto_resolve', true)
@@ -370,6 +379,8 @@ class CheckRunner
             return;
         }
 
+        $until = $ended();
+        $message = $words();
         // Someone still wrote about it after the first good check, or it would end before
         // it began: then it ends now, so "resolved" never sits before what came after it.
         $lastWord = $incident->updates()->max('created_at');

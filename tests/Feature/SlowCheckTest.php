@@ -17,6 +17,7 @@ use App\Services\Probe;
 use App\Services\ProbeResult;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /** Probe stub that answers with the next response time from a list; null is a failed attempt. */
@@ -223,6 +224,34 @@ class SlowCheckTest extends TestCase
         }
         $this->assertSame(ComponentStatus::Operational, $check->component->fresh()->status);
         $this->assertSame(0, Incident::whereNull('resolved_at')->count());
+    }
+
+    public function test_a_healthy_check_reads_no_history_when_nothing_is_open(): void
+    {
+        $check = $this->makeCheck(['slow_ms' => null]);
+        $this->runMinutes($check, [200, 200, 200, 200]);
+
+        DB::enableQueryLog();
+        $this->runMinutes($check, [200]);
+        $history = collect(DB::getQueryLog())->pluck('query')->filter(fn (string $sql) => str_contains($sql, 'from "check_results"') && str_contains($sql, 'order by'));
+        DB::disableQueryLog();
+
+        // The streak is only worked out once there is an incident to close.
+        $this->assertCount(0, $history);
+    }
+
+    public function test_planned_maintenance_does_not_colour_the_day_while_a_slow_incident_is_open(): void
+    {
+        $check = $this->makeCheck();
+        $this->runMinutes($check, [1800, 1900, 1820]);
+        $tomorrow = Carbon::now()->addDay()->startOfDay()->addHours(3);
+        Carbon::setTestNow($tomorrow);
+        $check->component->update(['status' => ComponentStatus::UnderMaintenance]);
+        UptimeDay::create(['component_id' => $check->component_id, 'day' => $tomorrow->copy()->utc()->startOfDay(), 'up_seconds' => 60, 'down_seconds' => 0, 'worst_status' => ComponentStatus::Operational->value]);
+
+        (new CheckRunner(new TimedProbe([1850]), app(OutgoingWebhook::class)))->runOne($check->fresh());
+
+        $this->assertSame(ComponentStatus::Operational, UptimeDay::where('component_id', $check->component_id)->orderByDesc('day')->first()->worst_status);
     }
 }
 

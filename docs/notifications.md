@@ -327,7 +327,7 @@ There is no address field; Pharos sends to the Pushover API itself. Press **Save
 
 ### What is loud and what is not
 
-Only a **new incident with a partial or major outage** uses the priority you chose. Everything else arrives as a normal message: updates, resolutions, an incident that only degrades a service (a slow one, for example), maintenance and certificate warnings. A phone that rings for every update gets muted, and then it is silent for the outage too.
+Only a **new incident with a partial or major outage** uses the priority you chose. Everything else arrives as a normal message: updates, resolutions, an incident that only degrades a service, maintenance and certificate warnings. An incident opened by a [slow limit](monitoring.md#slow-limit) is never loud, also when that limit is set to show a partial outage: slow is not an alarm. A phone that rings for every update gets muted, and then it is silent for the outage too.
 
 | Choice | On the phone |
 |---|---|

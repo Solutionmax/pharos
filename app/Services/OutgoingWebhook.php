@@ -206,8 +206,11 @@ class OutgoingWebhook
                 implode(' · ', array_filter([$this->componentLine($incident), ucfirst($incident->impact->value).' impact', Setting::get('brand.name', 'Pharos')])),
                 // The incident itself where a visitor can open it too, the page otherwise.
                 $incident->id && $incident->visibility === 'public' ? PageUrls::route('public.incident', $incident) : PageUrls::route('status'),
-                // Loud only when an outage begins: the phone that rings for every update gets muted.
-                $event === 'incident.created' && (int) $incident->components->max('pivot.status') >= ComponentStatus::PartialOutage->value,
+                // Loud only when an outage begins: the phone that rings for every update gets
+                // muted. A service that is merely slow is never an alarm, whatever status
+                // its limit was told to show.
+                $event === 'incident.created' && ! str_starts_with((string) $incident->grouping_key, 'slow:')
+                    && (int) $incident->components->max('pivot.status') >= ComponentStatus::PartialOutage->value,
             ),
             default => $this->generic($incident, $event),
         };
