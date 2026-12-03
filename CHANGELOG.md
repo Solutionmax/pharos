@@ -6,6 +6,15 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 
 ## [Unreleased]
 
+## [1.4.1] — 2026-12-03
+
+### Security
+- Laravel moves to 12.75.0, past two advisories published on 3 December 2026: a denial of service through a crafted JSON request body (CVE-2026-142612, high) and a validation bypass with an empty array key (CVE-2026-142611, medium). A status page answers requests from the internet, so update soon.
+
+### Changed
+- Symfony, Guzzle, Monolog and the other libraries Laravel builds on move to their current patch releases.
+- The `ws` package in the development tooling moves to 8.23.1 (CVE-2026-140009). It was never part of an install.
+
 ## [1.4.0] — 2026-12-03
 
 ### Added
