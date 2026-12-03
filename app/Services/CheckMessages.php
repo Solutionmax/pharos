@@ -51,6 +51,17 @@ class CheckMessages
             : self::say(':service is working again.', $replace);
     }
 
+    /** The answers kept coming, only later than the limit allows. */
+    public static function slow(Check $check, int $ms, int $checks): string
+    {
+        return self::say(':service answers slowly: :ms ms on the last :n checks, where :limit ms is the limit.', ['service' => $check->component->name, 'ms' => $ms, 'n' => $checks, 'limit' => $check->slow_ms]);
+    }
+
+    public static function fastAgain(Check $check, int $streak): string
+    {
+        return self::say(':service answers within :limit ms again and has stayed fast for :n checks in a row.', ['service' => $check->component->name, 'limit' => $check->slow_ms, 'n' => $streak]);
+    }
+
     /** @param  array<string, mixed>  $replace */
     private static function say(string $key, array $replace = []): string
     {

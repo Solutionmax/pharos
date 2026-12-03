@@ -148,6 +148,11 @@
         <div class="field"><label for="dns_type">{{ __('DNS record type') }}</label><select id="dns_type" name="dns_type">@foreach (['A','AAAA','CNAME','MX','TXT'] as $type)<option @selected(old('dns_type',$check?->dns_type)===$type)>{{ $type }}</option>@endforeach</select></div>
         <div class="field"><label for="dns_expected">{{ __('Expected DNS value') }}</label><input id="dns_expected" name="dns_expected" maxlength="1000" value="{{ old('dns_expected',$check?->dns_expected) }}"><span class="help">{{ __('For MX use priority and hostname, for example 10 mail.example.net.') }}</span></div>
       </div>
+      <div class="fields">
+        <div class="field"><label for="slow_ms">{{ __('Slow above (ms)') }}</label><input id="slow_ms" name="slow_ms" type="number" min="1" max="{{ \App\Http\Controllers\Admin\ComponentController::slowLimitMax($check) }}" value="{{ old('slow_ms', $check?->slow_ms) }}"><span class="help">{{ __('Optional, for HTTP and TCP. An answer slower than this counts as slow, not as down.') }}</span></div>
+        <div class="field"><label for="slow_runs">{{ __('Slow checks in a row') }}</label><input id="slow_runs" name="slow_runs" type="number" min="1" max="20" value="{{ old('slow_runs', $check?->slow_runs ?? 3) }}"><span class="help">{{ __('One slow answer changes nothing. This many in a row does.') }}</span></div>
+        <div class="field"><label for="slow_status">{{ __('Then show') }}</label><select id="slow_status" name="slow_status">@foreach ([\App\Enums\ComponentStatus::PerformanceIssues, \App\Enums\ComponentStatus::PartialOutage] as $slowStatus)<option value="{{ $slowStatus->value }}" @selected((int) old('slow_status', $check?->slow_status?->value ?? 2) === $slowStatus->value)>{{ __($slowStatus->label()) }}</option>@endforeach</select><span class="help">{{ __('Opens a Slow incident by itself and closes it after 3 fast checks. It costs the service no extra requests.') }}</span></div>
+      </div>
       @if ($check?->tls_expires_at)<p>{{ __('TLS certificate expires') }}: {{ $check->tls_expires_at->toDateString() }} @if ($check->tls_warning)<strong>{{ __('Certificate renewal needed') }}</strong>@endif</p>@endif
       <label class="check"><input type="checkbox" name="show_latency" value="1" @checked(old('show_latency',$component->show_latency))> {{ __('Show response time on the public page') }}</label>
       @if ($check && $check->type === \App\Enums\CheckType::Heartbeat)
@@ -175,7 +180,7 @@
 </form>
 
 @if ($component->exists && $check)
-@include('partials.latency-chart', ['component' => $component])
+@include('partials.latency-chart', ['component' => $component, 'limit' => $check->slow_ms])
 @endif
 
 @if ($component->exists && ($recent ?? null) !== null)

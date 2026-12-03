@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\CheckType;
 use App\Enums\ComponentStatus;
+use App\Enums\Impact;
 use App\Enums\IncidentStatus;
 use App\Models\Check;
 use App\Models\CheckResult;
@@ -12,6 +13,7 @@ use App\Models\IncidentUpdate;
 use App\Models\Maintenance;
 use App\Models\UptimeDay;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -168,13 +170,14 @@ class CheckRunner
 
         // A passing check owns the status — including a hand-set "Degraded", which
         // the form says it will overwrite. Under maintenance is the one deliberate
-        // state a probe cannot judge, so that stays until someone clears it.
-        if (! in_array($component->status, [ComponentStatus::Operational, ComponentStatus::UnderMaintenance], true)) {
-            $component->update(['status' => $result->degraded ? ComponentStatus::PerformanceIssues : ComponentStatus::Operational]);
+        // state a probe cannot judge, so that stays until someone clears it. An
+        // answer that came too slowly is not healthy either: see slowStatus().
+        $status = $this->slowStatus($check, $result, $now) ?? ($result->degraded ? ComponentStatus::PerformanceIssues : ComponentStatus::Operational);
+        if (! in_array($component->status, [$status, ComponentStatus::UnderMaintenance], true)) {
+            $component->update(['status' => $status]);
         }
-
-        if ($result->degraded && $component->status === ComponentStatus::Operational) {
-            $component->update(['status' => ComponentStatus::PerformanceIssues]);
+        if ($status !== ComponentStatus::Operational) {
+            $this->markDay($check, $status, $now);
         }
 
         // Checked independently of the component status: the first healthy result
@@ -257,7 +260,107 @@ class CheckRunner
 
     protected function resolveIncident(Check $check, \DateTimeInterface $now): void
     {
-        $incident = Incident::where('grouping_key', 'check:'.$check->component_id)
+        $streak = $this->recoveryStreak($check);
+        $this->closeIncident('check:'.$check->component_id, $this->streakStart($check, true, $streak, $now), CheckMessages::resolved($check, $streak), $now);
+    }
+
+    /**
+     * The status a too slow answer holds the component at, or null when speed has
+     * nothing to say. Judged on the response times this check stored anyway: a slow
+     * answer never costs the service a second request. Enough slow answers in a row
+     * open a Slow incident, RECOVERY_STREAK fast ones close it, and in between the
+     * component stays where the limit put it, so one quick answer does not flip the
+     * page to green and back.
+     */
+    protected function slowStatus(Check $check, ProbeResult $result, \DateTimeInterface $now): ?ComponentStatus
+    {
+        if ($check->slow_ms === null || ! in_array($check->type, [CheckType::Http, CheckType::Tcp], true)) {
+            return null;
+        }
+        $key = 'slow:'.$check->component_id;
+        $open = Incident::where('grouping_key', $key)->where('auto_resolve', true)->whereNull('resolved_at')->exists();
+
+        if ($open) {
+            $fast = $this->speedStreak($check, false, self::RECOVERY_STREAK, $now);
+            if ($fast === null) {
+                return $check->slow_status;
+            }
+            $this->closeIncident($key, $fast->first()->checked_at, CheckMessages::fastAgain($check, self::RECOVERY_STREAK), $now);
+
+            return null;
+        }
+        // Planned work is expected to be slow, and nobody opens an incident for it.
+        if ($result->latencyMs <= $check->slow_ms || $check->component->status === ComponentStatus::UnderMaintenance) {
+            return null;
+        }
+        $slow = $this->speedStreak($check, true, max(1, $check->slow_runs), $now);
+        if ($slow === null) {
+            return null;
+        }
+        $this->openSlowIncident($check, $slow);
+
+        return $check->slow_status;
+    }
+
+    /**
+     * The last $length results when every one of them answered and was slow (or
+     * fast), oldest first; null otherwise. A result from before a pause belongs to
+     * another story, as in streakStart().
+     *
+     * @return Collection<int, CheckResult>|null
+     */
+    protected function speedStreak(Check $check, bool $slow, int $length, \DateTimeInterface $now): ?Collection
+    {
+        $recent = CheckResult::recentFor($check->component_id, $length);
+        $after = Carbon::instance($now)->subSeconds(3 * $check->interval_seconds * $length);
+
+        return $recent->count() === $length && $recent->every(fn (CheckResult $r) => $r->ok && $r->latency_ms !== null
+            && ($r->latency_ms > $check->slow_ms) === $slow && $r->checked_at >= $after) ? $recent : null;
+    }
+
+    /** @param  Collection<int, CheckResult>  $streak the slow answers that made Pharos sure */
+    protected function openSlowIncident(Check $check, Collection $streak): void
+    {
+        $since = $streak->first()->checked_at;
+
+        $incident = DB::transaction(function () use ($check, $streak, $since) {
+            $incident = Incident::create([
+                'name' => __(':component is responding slowly', ['component' => $check->component->name], Localization::page()),
+                'status' => IncidentStatus::Investigating,
+                'impact' => Impact::Minor->value,
+                'source' => 'check',
+                'visibility' => PublicComponents::automaticVisibility([$check->component_id]),
+                'auto_resolve' => true,
+                'grouping_key' => 'slow:'.$check->component_id,
+                'occurred_at' => $since,
+            ]);
+            $incident->components()->attach($check->component_id, ['status' => $check->slow_status->value]);
+            IncidentUpdate::create([
+                'incident_id' => $incident->id,
+                'status' => IncidentStatus::Investigating,
+                'message' => CheckMessages::slow($check, (int) round($streak->avg('latency_ms')), $streak->count()),
+                'automatic' => true,
+                'created_at' => $since,
+            ]);
+
+            return $incident;
+        });
+
+        $this->webhook->incidentChanged($incident->fresh('components'), 'incident.created');
+    }
+
+    /** A slow spell colours its day in the uptime bar, and costs no uptime: the service answered. */
+    protected function markDay(Check $check, ComponentStatus $status, \DateTimeInterface $now): void
+    {
+        $day = UptimeDay::where('component_id', $check->component_id)->where('day', Carbon::instance($now)->utc()->startOfDay())->first();
+        if ($day && $day->worst_status->value < $status->value) {
+            $day->update(['worst_status' => $status]);
+        }
+    }
+
+    protected function closeIncident(string $key, CarbonInterface $until, string $message, \DateTimeInterface $now): void
+    {
+        $incident = Incident::where('grouping_key', $key)
             ->where('auto_resolve', true)
             ->whereNull('resolved_at')
             ->latest('occurred_at')
@@ -267,7 +370,6 @@ class CheckRunner
             return;
         }
 
-        $until = $this->streakStart($check, true, $this->recoveryStreak($check), $now);
         // Someone still wrote about it after the first good check, or it would end before
         // it began: then it ends now, so "resolved" never sits before what came after it.
         $lastWord = $incident->updates()->max('created_at');
@@ -275,13 +377,13 @@ class CheckRunner
             $until = Carbon::instance($now);
         }
 
-        DB::transaction(function () use ($incident, $until, $check) {
+        DB::transaction(function () use ($incident, $until, $message) {
             $incident->update(['status' => IncidentStatus::Resolved, 'resolved_at' => $until]);
 
             IncidentUpdate::create([
                 'incident_id' => $incident->id,
                 'status' => IncidentStatus::Resolved,
-                'message' => CheckMessages::resolved($check, $this->recoveryStreak($check)),
+                'message' => $message,
                 'automatic' => true,
                 'created_at' => $until,
             ]);

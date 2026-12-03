@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Casts\LocalTime;
 use App\Enums\CheckType;
+use App\Enums\ComponentStatus;
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\LocalTimestamps;
 use Illuminate\Database\Eloquent\Model;
@@ -26,12 +27,15 @@ class Check extends Model
         'consecutive_failures' => 0,
         'consecutive_successes' => 0,
         'enabled' => true,
+        'slow_runs' => 3,
+        'slow_status' => ComponentStatus::PerformanceIssues,
     ];
 
     protected $casts = [
         'type' => CheckType::class,
         'tls_expires_at' => LocalTime::class,
         'enabled' => 'boolean',
+        'slow_status' => ComponentStatus::class,
         // Saved by an installation administrator: may reach private networks.
         'allow_private' => 'boolean',
         'last_run_at' => LocalTime::class,

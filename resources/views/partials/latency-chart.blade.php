@@ -1,7 +1,12 @@
 @php
 $points = app(\App\Services\LatencyHistory::class)->for($component);
 $values = array_filter(array_column($points, 'ms'), fn ($v) => $v !== null);
-$max = max(1, $values ? max($values) : 1);
+// Only the admin passes a limit: where slow begins is the operator's business, not the visitor's.
+$limit = $limit ?? null;
+// The limit sits inside the chart even when every answer stayed far below it.
+$max = max(1, $values ? max($values) : 1, (int) $limit);
+$limitY = $limit ? round(90 - $limit * 80 / $max, 2) : null;
+$clip = 'latency-'.$component->id;
 $segments = []; $segment = [];
 foreach ($points as $i => $point) {
     if ($point['ms'] === null) {
@@ -27,13 +32,24 @@ if ($segment !== []) $segments[] = $segment;
 @if (!$values)<p>{{ __('No measured response times yet.') }}</p>@else
 <svg viewBox="0 0 600 105" role="img" aria-label="{{ __('Response time in milliseconds. Gaps mean no measurements.') }}" style="width:100%;height:130px">
   <line x1="0" y1="90" x2="600" y2="90" stroke="currentColor" opacity=".2"/>
+  @if ($limitY !== null)
+    <defs>
+      <clipPath id="{{ $clip }}-slow"><rect x="0" y="0" width="600" height="{{ $limitY }}"/></clipPath>
+      <clipPath id="{{ $clip }}-fast"><rect x="0" y="{{ $limitY }}" width="600" height="{{ 105 - $limitY }}"/></clipPath>
+    </defs>
+    <line x1="0" y1="{{ $limitY }}" x2="600" y2="{{ $limitY }}" stroke="var(--amber)" stroke-width="1" stroke-dasharray="4 4"/>
+    <text x="0" y="{{ max(8, $limitY - 5) }}" font-family="var(--mono)" font-size="7.5" fill="var(--amber-ink)">{{ mb_strtoupper(__('Slow above :ms ms', ['ms' => $limit])) }}</text>
+  @endif
+  {{-- With a limit every line is drawn twice, each clipped to its side of it: the part above turns amber. --}}
+  @foreach ($limitY === null ? [['currentColor', '']] : [['currentColor', ' clip-path="url(#'.$clip.'-fast)"'], ['var(--amber)', ' clip-path="url(#'.$clip.'-slow)"']] as [$colour, $clipped])
   @foreach ($segments as $segment)
     @if (count($segment) === 1)
-      <circle cx="{{ $segment[0]['x'] }}" cy="{{ $segment[0]['y'] }}" r="3" fill="currentColor"/>
+      <circle cx="{{ $segment[0]['x'] }}" cy="{{ $segment[0]['y'] }}" r="3" fill="{{ $colour }}"{!! $clipped !!}/>
     @else
-      <path d="@foreach ($segment as $i => $point){{ $i === 0 ? 'M' : 'L' }}{{ $point['x'] }},{{ $point['y'] }} @endforeach" fill="none" stroke="currentColor" stroke-width="2"/>
+      <path d="@foreach ($segment as $i => $point){{ $i === 0 ? 'M' : 'L' }}{{ $point['x'] }},{{ $point['y'] }} @endforeach" fill="none" stroke="{{ $colour }}" stroke-width="2"{!! $clipped !!}/>
     @endif
   @endforeach
+  @endforeach
 </svg>
-<p class="hint">{{ __('Maximum') }}: {{ round($max) }} {{ __('ms ·') }} {{ __('Average') }}: {{ round(array_sum($values)/count($values)) }} {{ __('ms ·') }} {{ __('Gaps mean no measurements.') }}</p>
+<p class="hint">{{ __('Maximum') }}: {{ round($values ? max($values) : 0) }} {{ __('ms ·') }} {{ __('Average') }}: {{ round(array_sum($values)/count($values)) }} {{ __('ms ·') }} @if ($limit){{ __('Slow limit') }}: {{ $limit }} {{ __('ms ·') }} @endif{{ __('Gaps mean no measurements.') }}</p>
 @endif</div></div>

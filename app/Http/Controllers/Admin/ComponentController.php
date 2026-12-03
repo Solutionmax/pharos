@@ -139,6 +139,10 @@ class ComponentController extends Controller
         DB::transaction(function () use ($component, $data, $savedByAdmin) {
             $component->update($this->componentAttributes($data));
             $this->syncCheck($component, $data, $savedByAdmin);
+            // Without a limit nothing judges the speed any more, so nothing would ever close it.
+            if ($component->check()->value('slow_ms') === null) {
+                $this->closeAutoIncidents($component, ['slow:'], 'Closed because the slow limit was removed. This incident could not resolve itself any more.');
+            }
         });
 
         return redirect()->to(PageUrls::route('admin.components'))
@@ -204,6 +208,10 @@ class ComponentController extends Controller
             'dns_type' => ['nullable', Rule::in(['A', 'AAAA', 'CNAME', 'MX', 'TXT'])],
             'dns_expected' => ['nullable', 'string', 'max:1000'],
             'show_latency' => ['sometimes', 'boolean'],
+            // Below the timeout, or a slow answer could only ever arrive as a failed one.
+            'slow_ms' => ['nullable', 'integer', 'min:1', 'max:'.$this->slowLimitMax($component?->check)],
+            'slow_runs' => ['nullable', 'integer', 'min:1', 'max:20'],
+            'slow_status' => ['nullable', Rule::in([ComponentStatus::PerformanceIssues->value, ComponentStatus::PartialOutage->value])],
         ];
 
         if ($request->input('source') === 'check') {
@@ -221,6 +229,12 @@ class ComponentController extends Controller
         }
 
         return $rules;
+    }
+
+    /** The highest slow limit in milliseconds that the check's timeout still lets through. */
+    public static function slowLimitMax(?Check $check): int
+    {
+        return ($check ?? new Check)->timeout_seconds * 1000 - 1;
     }
 
     /**
@@ -301,6 +315,10 @@ class ComponentController extends Controller
                 'expected_keyword' => ($data['check_type'] ?? '') === 'http' ? ($data['expected_keyword'] ?? null) : null,
                 'dns_type' => ($data['check_type'] ?? '') === 'dns' ? ($data['dns_type'] ?? null) : null,
                 'dns_expected' => ($data['check_type'] ?? '') === 'dns' ? ($data['dns_expected'] ?? null) : null,
+                // A DNS lookup and a heartbeat have no response time worth a limit.
+                'slow_ms' => in_array($type, [CheckType::Http, CheckType::Tcp], true) ? ($data['slow_ms'] ?? null) : null,
+                'slow_runs' => $data['slow_runs'] ?? 3,
+                'slow_status' => (int) ($data['slow_status'] ?? ComponentStatus::PerformanceIssues->value),
                 'enabled' => true,
             ],
         );
@@ -311,10 +329,12 @@ class ComponentController extends Controller
      * Delete the component and there is nothing left to recover, so the incident
      * would sit on the public page as "Investigating" forever. Close it with a
      * reason rather than leaving it, or deleting history nobody asked to lose.
+     *
+     * @param  list<string>  $kinds
      */
-    protected function closeAutoIncidents(Component $component): void
+    protected function closeAutoIncidents(Component $component, array $kinds = ['check:', 'slow:'], string $message = 'Closed because the component was removed. This incident could not resolve itself any more.'): void
     {
-        $open = Incident::where('grouping_key', 'check:'.$component->id)
+        $open = Incident::whereIn('grouping_key', array_map(fn (string $kind) => $kind.$component->id, $kinds))
             ->where('auto_resolve', true)
             ->whereNull('resolved_at')
             ->get();
@@ -325,7 +345,7 @@ class ComponentController extends Controller
             IncidentUpdate::create([
                 'incident_id' => $incident->id,
                 'status' => IncidentStatus::Resolved,
-                'message' => 'Closed because the component was removed. This incident could not resolve itself any more.',
+                'message' => $message,
                 'automatic' => true,
             ]);
         }
