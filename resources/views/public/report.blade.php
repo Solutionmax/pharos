@@ -50,6 +50,16 @@
       </tbody>
     </table>
   </div>
+  @if ($notes['postmortems']->isNotEmpty())
+    <section class="report-postmortems" aria-labelledby="report-postmortems-title">
+      <h2 id="report-postmortems-title">{{ __('Postmortems') }}</h2>
+      <ul>
+        @foreach ($notes['postmortems'] as $incident)
+          <li><a href="{{ \App\Services\PageUrls::route('public.incident', $incident) }}#postmortem">{{ $incident->name }}</a> <span>{{ $incident->occurred_at->translatedFormat('j M') }}</span></li>
+        @endforeach
+      </ul>
+    </section>
+  @endif
 </div>
 <script @nonce defer src="{{ asset('assets/pharos-month-picker.js') }}?v={{ filemtime(public_path('assets/pharos-month-picker.js')) }}"></script>
 @endsection

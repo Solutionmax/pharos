@@ -77,6 +77,22 @@ class MailTemplates
             'subject' => '[{brand}] {incident}: {status}',
             'body' => self::INCIDENT_BODY,
         ],
+        'incident_postmortem' => [
+            'label' => 'Postmortem',
+            'tags' => ['brand', 'incident', 'message', 'components', 'link', 'unsubscribe', 'preferences', 'when', 'name'],
+            'subject' => '[{brand}] Postmortem: {incident}',
+            'body' => <<<'MD'
+            Postmortem
+
+            # {incident}
+
+            Affected **{components}**
+
+            {message}
+
+            [Read it on the status page]({link})
+            MD,
+        ],
         'maintenance_scheduled' => [
             'label' => 'Maintenance scheduled',
             'tags' => ['brand', 'maintenance', 'message', 'components', 'starts', 'ends', 'link', 'unsubscribe', 'preferences', 'name'],
@@ -278,6 +294,20 @@ class MailTemplates
                 'unsubscribe' => PageUrls::onPage('unsubscribe/preview'),
                 'name' => $name,
                 'tone' => 'w',
+            ];
+        }
+
+        if ($key === 'incident_postmortem') {
+            return [
+                'brand' => self::frame()['brand'],
+                'incident' => 'Outbound email delayed',
+                'message' => "### What happened\n\nOutbound mail was delayed by up to 20 minutes for an hour.\n\n### Root cause\n\nA full disk on the queue server.\n\n### What we change\n\n- Disk use is watched, with a warning at 80 percent\n- Old queue logs are removed every night",
+                'components' => 'Mail, Outbound queue',
+                'link' => PageUrls::route('status'),
+                'unsubscribe' => PageUrls::onPage('unsubscribe/preview'),
+                'when' => Clock::now()->translatedFormat('j F Y, H:i'),
+                'name' => $name,
+                'tone' => 'ok',
             ];
         }
 

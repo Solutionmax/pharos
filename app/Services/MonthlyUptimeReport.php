@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Component;
+use App\Models\Incident;
 use App\Models\Maintenance;
 use App\Models\UptimeDay;
 use Carbon\CarbonImmutable;
@@ -77,6 +78,10 @@ class MonthlyUptimeReport
             'incidents' => Component::whereKey($ids)
                 ->withCount(['incidents' => fn ($q) => $q->public()->where('occurred_at', '>=', $start)->where('occurred_at', '<', $start->addMonth())])
                 ->pluck('incidents_count', 'id')->all(),
+            // Incidents of this month whose postmortem is out, for the links under the table.
+            'postmortems' => Incident::public()->whereNotNull('postmortem_published_at')
+                ->where('occurred_at', '>=', $start)->where('occurred_at', '<', $start->addMonth())
+                ->oldest('occurred_at')->limit(100)->get()->filter->postmortemPublished()->values(),
         ];
     }
 

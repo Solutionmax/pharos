@@ -10,3 +10,14 @@
 .incident-page .msgs .md{color:var(--ink)}
 @media(max-width:720px){.incident-page .msgs li{grid-template-columns:auto 1fr}}
 @media(prefers-reduced-motion:reduce){.incident-page .msgs li:target{animation:none}}
+
+/* The postmortem under the messages: what happened, why, and what changes. */
+.pm{margin-top:40px;padding-top:26px;border-top:1px solid var(--line)}
+.pm-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.pm-head h2{font-size:19px;font-weight:750;letter-spacing:-.02em;margin:0}
+.pm-head span{font-family:var(--mono);font-size:11px;color:var(--ink-3)}
+.pm h3{font-family:var(--mono);font-size:10px;font-weight:500;letter-spacing:.15em;text-transform:uppercase;color:var(--ink-3);margin:22px 0 6px}
+.pm p,.pm li{font-size:14.5px;line-height:1.65;color:var(--ink-2);margin:0}
+.pm p+p{margin-top:10px}
+.pm ul{margin:0;padding-left:18px}
+.pm li+li{margin-top:4px}

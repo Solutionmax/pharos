@@ -269,6 +269,13 @@ class IncidentController extends Controller
             'source' => $i->source,
             'occurred_at' => $i->occurred_at?->toIso8601String(),
             'resolved_at' => $i->resolved_at?->toIso8601String(),
+            // A draft is the operator's alone: only a published postmortem leaves the admin.
+            'postmortem' => $i->postmortemPublished() ? [
+                'published_at' => $i->postmortem_published_at->toIso8601String(),
+                'what_happened' => $i->postmortem()['happened'] ?? null,
+                'root_cause' => $i->postmortem()['cause'] ?? null,
+                'what_we_change' => $i->postmortem()['changes'] ?? [],
+            ] : null,
             'components' => $i->components->map(fn ($c) => [
                 'id' => $c->id,
                 'name' => $c->name,

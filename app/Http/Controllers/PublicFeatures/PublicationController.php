@@ -70,6 +70,11 @@ class PublicationController extends Controller
         foreach ($incidents as $incident) {
             $this->feedItem($xml, $incident->name, $incident->updates->first()->message ?? '', PageUrls::route('public.incident', $incident), $incident->updated_at ?? $incident->occurred_at);
         }
+        foreach (Incident::public()->whereNotNull('postmortem_published_at')->latest('postmortem_published_at')->limit(50)->get() as $incident) {
+            if ($incident->postmortemPublished()) {
+                $this->feedItem($xml, __('Postmortem: :incident', ['incident' => $incident->name]), $incident->postmortemMarkdown(), PageUrls::route('public.incident', $incident).'#postmortem', $incident->postmortem_published_at);
+            }
+        }
         foreach (Maintenance::whereNull('cancelled_at')->latest('starts_at')->limit(50)->get() as $maintenance) {
             $this->feedItem($xml, $maintenance->title, $maintenance->message ?? '', PageUrls::route('status').'#maintenance-'.$maintenance->id, $maintenance->updated_at);
         }

@@ -63,3 +63,10 @@
 .report-visitor .report-table td.quiet{color:var(--ink-3)}
 .report-visitor .btn{align-self:auto}
 @media(max-width:650px){.report-visitor .report-toolbar{padding:0 0 18px}.report-visitor .report-table{min-width:0;font-size:13px}.report-visitor .report-table th{letter-spacing:.04em;padding:0 6px 10px}.report-visitor .report-table td{padding:12px 6px}.report-visitor .report-table th:first-child,.report-visitor .report-table td:first-child{min-width:0}}
+
+/* Under the table: the incidents of the month that have a postmortem to read. */
+.report-postmortems{margin-top:28px}
+.report-postmortems h2{font-family:var(--mono);font-size:10.5px;font-weight:500;letter-spacing:.15em;text-transform:uppercase;color:var(--ink-3);margin:0 0 8px}
+.report-postmortems ul{list-style:none;margin:0;padding:0}
+.report-postmortems li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+.report-postmortems span{font-family:var(--mono);font-size:11.5px;color:var(--ink-3);white-space:nowrap}

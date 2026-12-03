@@ -12,9 +12,11 @@ use App\Models\IncidentUpdate;
 use App\Services\OutgoingWebhook;
 use App\Services\PageContext;
 use App\Services\PageUrls;
+use App\Services\PostmortemNotifier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class IncidentController extends Controller
 {
@@ -164,6 +166,48 @@ class IncidentController extends Controller
 
         return redirect()->to(PageUrls::route('admin.incidents'))
             ->with('status', "Incident \"{$incident->name}\" resolved. Its components are operational again.");
+    }
+
+    /**
+     * What happened, why, and what changes. Saved as a draft until it is published;
+     * the mail to subscribers goes out once, and only when asked for.
+     */
+    public function postmortem(Request $request, Incident $incident, PostmortemNotifier $notifier)
+    {
+        $data = $request->validate([
+            'happened' => ['nullable', 'string', 'max:20000'],
+            'cause' => ['nullable', 'string', 'max:20000'],
+            'changes' => ['nullable', 'string', 'max:20000'],
+            'published' => ['sometimes', 'boolean'],
+            'mail' => ['sometimes', 'boolean'],
+        ]);
+        if ($incident->isOpen()) {
+            throw ValidationException::withMessages(['happened' => __('A postmortem is written once the incident is resolved.')]);
+        }
+        $publish = (bool) ($data['published'] ?? false);
+        $incident->fill([
+            'postmortem_happened' => $data['happened'] ?? null,
+            'postmortem_cause' => $data['cause'] ?? null,
+            'postmortem_changes' => $data['changes'] ?? null,
+        ]);
+        if ($publish && $incident->postmortem() === []) {
+            throw ValidationException::withMessages(['happened' => __('Write at least one part before you publish.')]);
+        }
+        // The day it first went public stays, however often the text is polished.
+        $incident->postmortem_published_at = $publish ? ($incident->postmortem_published_at ?? now()) : null;
+        $incident->save();
+
+        $queued = null;
+        if ($publish && ($data['mail'] ?? false) && $incident->postmortem_mailed_at === null && $incident->visibility === 'public') {
+            $queued = $notifier->queue($incident);
+            $incident->update(['postmortem_mailed_at' => now()]);
+        }
+
+        return redirect()->to(PageUrls::route('admin.incidents.update-form', $incident))->with('status', match (true) {
+            $queued !== null => "Postmortem published and queued for {$queued} subscribers.",
+            $publish => 'Postmortem published.',
+            default => 'Postmortem saved as a draft.',
+        });
     }
 
     /**

@@ -8,6 +8,7 @@
 ])
 
 <div class="op-cols">
+ <div class="op-stack">
   <div class="op-card composer-panel">
     <header class="panel-hd"><h3>{{ __('Post an update') }}</h3><span class="hint">{{ __('Mailed to subscribers when the incident is public') }}</span></header>
     <div class="bd">
@@ -29,6 +30,31 @@
       </form>
     </div>
   </div>
+  @if (! $incident->isOpen())
+  @php $written = $incident->postmortem() !== []; $names = $incident->components->pluck('name')->join(', ', __(' and ')); @endphp
+  <div class="op-card" id="postmortem">
+    <header class="panel-hd"><h3>{{ __('Postmortem') }}</h3><span class="hint">{{ $incident->postmortem_published_at ? __('Published :date', ['date' => $incident->postmortem_published_at->translatedFormat('j M')]) : ($written ? __('Draft, only shown here') : __('Shown under the incident once you publish it')) }}</span></header>
+    <div class="bd">
+      <form method="POST" action="{{ \App\Services\PageUrls::route('admin.incidents.postmortem', $incident) }}" style="display:flex;flex-direction:column;gap:16px">
+        @csrf
+        <div class="field"><label for="pm-happened">{{ __('What happened') }}</label><textarea id="pm-happened" name="happened" rows="3">{{ old('happened', $incident->postmortem_happened) }}</textarea>@error('happened')<span class="help err" role="alert">{{ $message }}</span>@enderror</div>
+        <div class="field"><label for="pm-cause">{{ __('Root cause') }}</label><textarea id="pm-cause" name="cause" rows="2">{{ old('cause', $incident->postmortem_cause) }}</textarea></div>
+        <div class="field"><label for="pm-changes">{{ __('What we change') }}</label><textarea id="pm-changes" name="changes" rows="3">{{ old('changes', $incident->postmortem_changes) }}</textarea><span class="help">{{ __('One per line. Leave a part empty and it is left out.') }}</span></div>
+        <div class="switchrow">
+          <span class="t"><strong>{{ __('Publish on the incident page') }}</strong><span class="s">{{ __('Also in the RSS feed, the monthly report and the API.') }}</span></span>
+          <label class="check"><input type="checkbox" name="published" value="1" @checked(old('published', $incident->postmortem_published_at !== null))> {{ __('Published') }}</label>
+        </div>
+        @if ($incident->postmortem_mailed_at)
+          <p class="help">{{ __('Mailed to subscribers on :date.', ['date' => $incident->postmortem_mailed_at->translatedFormat('j M Y')]) }}</p>
+        @elseif ($incident->visibility === 'public')
+          <label class="check"><input type="checkbox" name="mail" value="1" @checked(old('mail'))> {{ $names !== '' ? __('Mail it once to subscribers of :services', ['services' => $names]) : __('Mail it once to subscribers') }}</label>
+        @endif
+        <div class="actions"><button class="btn" type="submit">{{ __('Save postmortem') }}</button></div>
+      </form>
+    </div>
+  </div>
+  @endif
+ </div>
 
   <div class="op-side">
     <section class="op-card" aria-labelledby="timeline-title">

@@ -126,6 +126,7 @@ Route::prefix('admin')->name('admin.')->middleware(NoStore::class)->group(functi
             'incident' => $incident->load('updates'),
         ]))->name('incidents.update-form');
         Route::post('incidents/{incident}/update', [IncidentController::class, 'addUpdate'])->name('incidents.update');
+        Route::post('incidents/{incident}/postmortem', [IncidentController::class, 'postmortem'])->name('incidents.postmortem');
         Route::post('incidents/{incident}/resolve', [IncidentController::class, 'resolve'])->name('incidents.resolve');
         Route::post('incidents/{incident}/pin', [IncidentController::class, 'pin'])->name('incidents.pin');
         Route::delete('incidents/{incident}', [IncidentController::class, 'destroy'])->name('incidents.destroy');

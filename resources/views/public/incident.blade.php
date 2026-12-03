@@ -67,4 +67,10 @@
     @endforeach
   </ol>
 @endif
+@if ($incident->postmortemPublished())
+  <section class="pm" id="postmortem" aria-labelledby="postmortem-title">
+    <div class="pm-head"><h2 id="postmortem-title">{{ __('Postmortem') }}</h2><span>{{ __('Published :date', ['date' => $incident->postmortem_published_at->translatedFormat('j M')]) }}</span></div>
+    <div class="md">{!! $incident->postmortemHtml() !!}</div>
+  </section>
+@endif
 @endsection

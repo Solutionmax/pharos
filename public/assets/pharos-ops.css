@@ -47,6 +47,8 @@
 .op-card > .bd,.ix-card > .bd{padding:18px 20px}
 .op-card + .op-card,.op-section + .op-card,.op-card + .op-section{margin-top:18px}
 .op-cols,.ix-cols{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:18px;align-items:start}
+/* Cards on top of each other inside one column of .op-cols. */
+.op-stack{display:flex;flex-direction:column;gap:18px;min-width:0}
 .op-side,.ix-side{display:flex;flex-direction:column;gap:18px;min-width:0}
 .op-section{display:flex;flex-direction:column;gap:12px}
 .op-section-hd{display:flex;align-items:baseline;gap:10px;margin:2px 0 2px}
