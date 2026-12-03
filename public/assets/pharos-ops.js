@@ -50,7 +50,7 @@
   if (destination && profilesNode) {
     const profiles = JSON.parse(profilesNode.textContent);
     const drafts = {};
-    const draftFields = ['label', 'url', 'telegram_token', 'telegram_chat_id', 'signal_number', 'signal_recipient', 'signal_token'];
+    const draftFields = ['label', 'url', 'telegram_token', 'telegram_chat_id', 'signal_number', 'signal_recipient', 'signal_token', 'pushover_token', 'pushover_user', 'ntfy_topic', 'ntfy_token'];
     const radios = $$('input[name="format"]', destination);
     let current = (radios.find((r) => r.checked) || radios[0]).value;
     const paint = (announce) => {
@@ -59,13 +59,13 @@
       if (!profile) return;
       $('#label').placeholder = profile.name;
       const address = $('#webhook-address'), url = $('#url');
-      address.hidden = format === 'telegram'; url.disabled = address.hidden; url.required = !address.hidden; url.placeholder = profile.placeholder;
+      address.hidden = format === 'telegram' || format === 'pushover'; url.disabled = address.hidden; url.required = !address.hidden; url.placeholder = profile.placeholder;
       $('#destination-address-label').textContent = profile.address;
       $('#destination-address-help').textContent = profile.help;
-      ['telegram', 'signal'].forEach((name) => {
+      ['telegram', 'signal', 'pushover', 'ntfy'].forEach((name) => {
         const fields = $('#' + name + '-fields');
         fields.hidden = format !== name; fields.disabled = fields.hidden;
-        $$('input', fields).forEach((input) => { input.required = !fields.hidden; });
+        $$('input', fields).forEach((input) => { input.required = !fields.hidden && !input.hasAttribute('data-optional'); });
       });
       const tile = radios.find((r) => r.checked)?.closest('[data-help]');
       if (tile) $('#destination-help').textContent = tile.dataset.help;

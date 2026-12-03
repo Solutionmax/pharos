@@ -16,7 +16,7 @@
 @php
   $status = $deliveryFilters['delivery_status'] ?? '';
   $keep = array_filter(['delivery_endpoint' => $deliveryFilters['delivery_endpoint'] ?? null, 'delivery_channel' => $deliveryFilters['delivery_channel'] ?? null]);
-  $channels = ['generic' => 'Generic JSON', 'slack' => 'Slack', 'teams' => 'Microsoft Teams', 'discord' => 'Discord', 'telegram' => 'Telegram', 'signal' => 'Signal'];
+  $channels = ['generic' => 'Generic JSON', 'slack' => 'Slack', 'teams' => 'Microsoft Teams', 'discord' => 'Discord', 'telegram' => 'Telegram', 'signal' => 'Signal', 'pushover' => 'Pushover', 'ntfy' => 'ntfy'];
 @endphp
 
 <section class="ix-card" id="delivery-history" aria-labelledby="log-title">

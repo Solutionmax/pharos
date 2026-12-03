@@ -75,7 +75,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
         $middleware->appendToPriorityList(ResolveStatusPage::class, EnsurePageCapability::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->dontFlash(['setup_key', 'signal_token', 'telegram_token', 'url']);
+        $exceptions->dontFlash(['setup_key', 'signal_token', 'telegram_token', 'pushover_token', 'pushover_user', 'ntfy_topic', 'ntfy_token', 'url']);
         // A form posted after the session expired used to end on a bare "419 Page
         // Expired". Say what happened and put the person back at the door.
         // A visitor whose sign-up form went stale gets the 419 page instead

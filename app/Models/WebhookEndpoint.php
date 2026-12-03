@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Crypt;
 
 /**
  * @property string $url
- * @property array{number?: string, recipient?: string, token?: string, chat_id?: string}|null $options
+ * @property array{number?: string, recipient?: string, token?: string, chat_id?: string, user?: string, topic?: string, priority?: string, repeat?: string}|null $options
  * @property int $status_page_id
  * @property list<string>|null $events
  */
@@ -49,7 +49,22 @@ class WebhookEndpoint extends Model
         'discord' => 'Discord',
         'telegram' => 'Telegram',
         'signal' => 'Signal (own bridge)',
+        'pushover' => 'Pushover',
+        'ntfy' => 'ntfy',
     ];
+
+    /** What a new outage arrives as on Pushover: the name in the form and the API's number. */
+    public const PUSHOVER_PRIORITIES = ['emergency' => 2, 'high' => 1, 'normal' => 0];
+
+    /**
+     * How an emergency repeats until someone acknowledges it: seconds between
+     * repeats and seconds until it gives up. Pushover stops after 50 repeats
+     * whatever is asked, so every minute lasts 50 minutes and not an hour.
+     */
+    public const PUSHOVER_REPEATS = ['1m' => [60, 3000], '5m' => [300, 10800]];
+
+    /** The same choice for ntfy, where 3 is the default priority. */
+    public const NTFY_PRIORITIES = ['urgent' => 5, 'high' => 4, 'default' => 3];
 
     /**
      * The moments a destination can be told about. Resolution arrives as an
@@ -106,6 +121,13 @@ class WebhookEndpoint extends Model
     {
         if ($this->format === 'telegram') {
             return 'https://api.telegram.org/bot…/sendMessage';
+        }
+        if ($this->format === 'pushover') {
+            return 'https://api.pushover.net/…';
+        }
+        // Without a login the topic name is all that protects an ntfy topic.
+        if ($this->format === 'ntfy') {
+            return rtrim($this->url, '/').'/'.mb_substr((string) ($this->options['topic'] ?? ''), 0, 3).'…';
         }
         $parts = parse_url($this->url);
         $host = ($parts['host'] ?? $this->url).(isset($parts['port']) ? ':'.$parts['port'] : ''); // :8799 is half the address on a LAN

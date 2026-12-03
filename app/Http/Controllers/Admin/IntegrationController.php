@@ -181,7 +181,7 @@ class IntegrationController extends Controller
             // http allowed on purpose: an n8n on the same LAN is the common case.
             // This machine and link-local are not: 169.254.169.254 hands out cloud
             // credentials to whoever asks, and a webhook must never be the one asking.
-            'url' => ['bail', 'exclude_if:format,telegram', 'required', 'url:http,https', 'max:255', function (string $attribute, mixed $value, \Closure $fail) use ($safe, $mayUsePrivate) {
+            'url' => ['bail', 'exclude_if:format,telegram,pushover', 'required', 'url:http,https', 'max:255', function (string $attribute, mixed $value, \Closure $fail) use ($safe, $mayUsePrivate) {
                 if (($ip = $safe->forbiddenAddress($value)) !== null) {
                     $fail("That address resolves to {$ip}, which Pharos will never send to.");
                 } elseif (! $mayUsePrivate && ($host = PrivateTargets::host('http', $value)) !== null && ($problem = PrivateTargets::problem($host)) !== null) {
@@ -196,6 +196,16 @@ class IntegrationController extends Controller
             'signal_number' => ['exclude_unless:format,signal', 'required', 'regex:/^\+[1-9][0-9]{6,14}$/'],
             'signal_recipient' => ['exclude_unless:format,signal', 'required', 'regex:/^(\+[1-9][0-9]{6,14}|group\.[A-Za-z0-9+\/_=-]{1,200})$/'],
             'signal_token' => ['exclude_unless:format,signal', 'required', 'string', 'min:16', 'max:512', 'regex:/^[A-Za-z0-9._~+\/-]+={0,2}$/'],
+            // Pushover: 30 letters and digits each, as its API documents them.
+            'pushover_token' => ['exclude_unless:format,pushover', 'required', 'string', 'regex:/^[A-Za-z0-9]{30}$/'],
+            'pushover_user' => ['exclude_unless:format,pushover', 'required', 'string', 'regex:/^[A-Za-z0-9]{30}$/'],
+            'pushover_priority' => ['exclude_unless:format,pushover', 'required', Rule::in(array_keys(WebhookEndpoint::PUSHOVER_PRIORITIES))],
+            'pushover_repeat' => ['exclude_unless:format,pushover', 'required', Rule::in(array_keys(WebhookEndpoint::PUSHOVER_REPEATS))],
+            // ntfy: the topic characters and length its server accepts. The token ends
+            // up in a header, so nothing but token characters gets in.
+            'ntfy_topic' => ['exclude_unless:format,ntfy', 'required', 'string', 'regex:/^[-_A-Za-z0-9]{1,64}$/'],
+            'ntfy_token' => ['exclude_unless:format,ntfy', 'nullable', 'string', 'max:200', 'regex:/^[A-Za-z0-9_.~+\/=-]+$/'],
+            'ntfy_priority' => ['exclude_unless:format,ntfy', 'required', Rule::in(array_keys(WebhookEndpoint::NTFY_PRIORITIES))],
             // The form marks that it offered a choice; a client that never knew
             // about events keeps the old meaning of "everything".
             'events' => ['exclude_unless:events_set,1', 'required', 'array', 'min:1'],
@@ -205,8 +215,18 @@ class IntegrationController extends Controller
         if ($data['format'] === 'telegram') {
             $data['url'] = 'https://api.telegram.org/bot'.$data['telegram_token'].'/sendMessage';
         }
+        if ($data['format'] === 'pushover') {
+            $data['url'] = 'https://api.pushover.net/1/messages.json';
+        }
         $parts = parse_url($data['url']);
         $errors = [];
+        // ntfy takes a JSON message at the server's own address; the topic goes in the message.
+        if ($data['format'] === 'ntfy') {
+            if (! in_array($parts['path'] ?? '', ['', '/'], true) || isset($parts['query']) || isset($parts['fragment'])) {
+                $errors['url'] = 'Use the address of the ntfy server itself, without a topic or a path.';
+            }
+            $data['url'] = rtrim($data['url'], '/').'/';
+        }
         if (isset($parts['user']) || isset($parts['pass'])) {
             $errors['url'] = 'Put credentials in the dedicated field, not in the address.';
         }
@@ -224,6 +244,12 @@ class IntegrationController extends Controller
             ? ['number' => $data['signal_number'], 'recipient' => $data['signal_recipient'], 'token' => $data['signal_token']] : null;
         if ($data['format'] === 'telegram') {
             $options = ['chat_id' => $data['telegram_chat_id']];
+        }
+        if ($data['format'] === 'pushover') {
+            $options = ['token' => $data['pushover_token'], 'user' => $data['pushover_user'], 'priority' => $data['pushover_priority'], 'repeat' => $data['pushover_repeat']];
+        }
+        if ($data['format'] === 'ntfy') {
+            $options = ['topic' => $data['ntfy_topic'], 'token' => (string) ($data['ntfy_token'] ?? ''), 'priority' => $data['ntfy_priority']];
         }
         $endpoint = WebhookEndpoint::create([
             'label' => $data['label'], 'url' => $data['url'], 'format' => $data['format'], 'enabled' => true, 'options' => $options,

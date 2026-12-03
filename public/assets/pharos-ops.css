@@ -313,6 +313,7 @@ a.ix-node:hover{border-color:color-mix(in srgb,var(--brand) 45%,var(--line));tra
 
 /* brand marks: real glyphs where the brand allows it, letters for the rest */
 .lg-slack{background:#4a154b}.lg-teams{background:#4b53bc}.lg-discord{background:#5865f2}.lg-telegram{background:#26a5e4}
+.lg-pushover{background:#249df1}.lg-ntfy{background:#317f6f}
 .lg-signal{background:#3b45fd}.lg-generic{background:#0f172a}.lg-n8n{background:#ea4b71}.lg-kuma{background:#1f9d57}
 .lg-api{background:#334155}.lg-hb{background:#f79009}.lg-check{background:var(--brand)}.lg-manual{background:var(--ink-3)}
 :root[data-theme="dark"] .lg-generic{background:#334155}

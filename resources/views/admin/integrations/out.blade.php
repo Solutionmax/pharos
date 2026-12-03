@@ -14,6 +14,8 @@
       'discord' => ['Discord', 'Server channel webhook', 'In Discord: channel settings, Integrations, Webhooks, New webhook, Copy URL.'],
       'telegram' => ['Telegram', 'Bot message to a chat', 'Create a bot with @BotFather, add it to the chat, then paste the bot token and the chat ID.'],
       'signal' => ['Signal', 'Through your own bridge', 'Point Pharos at your signal cli REST bridge; Pharos posts the message text.'],
+      'pushover' => ['Pushover', 'Push that repeats until seen', 'At pushover.net: create an application for Pharos, then copy its token and your user or group key.'],
+      'ntfy' => ['ntfy', 'Push through your own server', 'Pick the ntfy server and the topic your team follows in the ntfy app.'],
       'generic' => ['Generic JSON', 'n8n, Zapier, your own code', 'Use the Production URL of a POST webhook. In n8n that is the Webhook node, not HTTP Request.'],
   ];
   $destination = $destinationProfiles[$selectedFormat];
@@ -52,9 +54,9 @@
                 <label for="label">{{ __('Name in Pharos') }}</label>
                 <input id="label" name="label" type="text" maxlength="60" value="{{ old('label') }}" placeholder="{{ $destination['name'] }}" required>
               </div>
-              <div class="field" id="webhook-address" @if ($selectedFormat === 'telegram') hidden @endif>
+              <div class="field" id="webhook-address" @if (in_array($selectedFormat, ['telegram', 'pushover'], true)) hidden @endif>
                 <label for="url" id="destination-address-label">{{ $destination['address'] }}</label>
-                <input id="url" name="url" type="url" maxlength="255" autocomplete="off" value="" @disabled($selectedFormat === 'telegram') @required($selectedFormat !== 'telegram') placeholder="{{ $destination['placeholder'] }}" aria-describedby="destination-address-help">
+                <input id="url" name="url" type="url" maxlength="255" autocomplete="off" value="" @disabled(in_array($selectedFormat, ['telegram', 'pushover'], true)) @required(! in_array($selectedFormat, ['telegram', 'pushover'], true)) placeholder="{{ $destination['placeholder'] }}" aria-describedby="destination-address-help">
               </div>
             </div>
             <p class="help" id="destination-address-help" style="margin-top:8px">{{ $destination['help'] }}</p>
@@ -72,6 +74,27 @@
                 <div class="field"><label for="signal_recipient">{{ __('Recipient number or group ID') }}</label><input id="signal_recipient" name="signal_recipient" placeholder="{{ __('+34987654321 or group.YOUR_GROUP_ID') }}" value="{{ old('signal_recipient') }}" @required($selectedFormat === 'signal')></div>
               </div>
               <div class="field" style="margin-top:12px"><label for="signal_token">{{ __('Bridge bearer token') }}</label><input type="password" id="signal_token" name="signal_token" autocomplete="new-password" placeholder="{{ __('Token configured at your reverse proxy') }}" minlength="16" maxlength="512" @required($selectedFormat === 'signal')></div>
+            </fieldset>
+            <fieldset class="integration-extra" id="pushover-fields" @if ($selectedFormat !== 'pushover') hidden disabled @endif>
+              <legend>{{ __('Application and receiver') }}</legend>
+              <div class="ix-row">
+                <div class="field"><label for="pushover_token">{{ __('Application token') }}</label><input type="password" id="pushover_token" name="pushover_token" autocomplete="new-password" minlength="30" maxlength="30" @required($selectedFormat === 'pushover')></div>
+                <div class="field"><label for="pushover_user">{{ __('User or group key') }}</label><input type="password" id="pushover_user" name="pushover_user" autocomplete="new-password" minlength="30" maxlength="30" @required($selectedFormat === 'pushover')></div>
+              </div>
+              <div class="ix-row" style="margin-top:12px">
+                <div class="field"><label for="pushover_priority">{{ __('When an outage opens') }}</label><select id="pushover_priority" name="pushover_priority">@foreach (['emergency' => 'Emergency', 'high' => 'High', 'normal' => 'Normal'] as $value => $label)<option value="{{ $value }}" @selected(old('pushover_priority', 'emergency') === $value)>{{ __($label) }}</option>@endforeach</select></div>
+                <div class="field"><label for="pushover_repeat">{{ __('Repeat an emergency') }}</label><select id="pushover_repeat" name="pushover_repeat">@foreach (['5m' => 'Every 5 minutes, for up to 3 hours', '1m' => 'Every minute, for up to 50 minutes'] as $value => $label)<option value="{{ $value }}" @selected(old('pushover_repeat', '5m') === $value)>{{ __($label) }}</option>@endforeach</select></div>
+              </div>
+              <p class="help" style="margin-top:8px">{{ __('Emergency keeps sounding until someone acknowledges it. Only a new partial or major outage uses it; updates, resolved, maintenance and certificates arrive as a normal message. A group key reaches everyone in that Pushover group.') }}</p>
+            </fieldset>
+            <fieldset class="integration-extra" id="ntfy-fields" @if ($selectedFormat !== 'ntfy') hidden disabled @endif>
+              <legend>{{ __('Topic') }}</legend>
+              <div class="ix-row">
+                <div class="field"><label for="ntfy_topic">{{ __('Topic') }}</label><input type="password" id="ntfy_topic" name="ntfy_topic" autocomplete="new-password" maxlength="64" pattern="[-_A-Za-z0-9]{1,64}" @required($selectedFormat === 'ntfy')></div>
+                <div class="field"><label for="ntfy_token">{{ __('Access token (optional)') }}</label><input type="password" id="ntfy_token" name="ntfy_token" autocomplete="new-password" maxlength="200" data-optional></div>
+              </div>
+              <div class="field" style="margin-top:12px"><label for="ntfy_priority">{{ __('When an outage opens') }}</label><select id="ntfy_priority" name="ntfy_priority">@foreach (['urgent' => 'Urgent', 'high' => 'High', 'default' => 'Default'] as $value => $label)<option value="{{ $value }}" @selected(old('ntfy_priority', 'urgent') === $value)>{{ __($label) }}</option>@endforeach</select></div>
+              <p class="help" style="margin-top:8px">{{ __('Only a new partial or major outage uses the priority above; everything else arrives with the default priority. Without a login the topic name is the only lock: on the public ntfy.sh anyone who knows it can read the topic and post to it. Use your own server with a token, or a long random topic.') }}</p>
             </fieldset>
             @if ($errors->any())<p class="help">{{ __('Enter any webhook URL or token again before saving. Credentials are not kept after a validation error.') }}</p>@endif
             <details class="ix-more">

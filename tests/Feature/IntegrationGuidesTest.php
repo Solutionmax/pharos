@@ -32,7 +32,7 @@ class IntegrationGuidesTest extends TestCase
             $xpath = $this->document($html);
             $this->assertSame($profile['name'], $xpath->evaluate('string(//input[@id="label"]/@placeholder)'));
             $this->assertSame($profile['title'], $xpath->evaluate('string(//*[@id="destination-title"])'));
-            $this->assertSame($format === 'telegram', $xpath->query('//input[@id="url"]/@disabled')->length > 0);
+            $this->assertSame(in_array($format, ['telegram', 'pushover'], true), $xpath->query('//input[@id="url"]/@disabled')->length > 0);
             $this->assertSame($format !== 'signal', $xpath->query('//fieldset[@id="signal-fields"]/@disabled')->length > 0);
         }
     }

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\ComponentStatus;
 use App\Enums\IncidentStatus;
 use App\Models\Check;
 use App\Models\Incident;
@@ -153,7 +154,9 @@ class OutgoingWebhook
                     $delivery->increment('attempts');
                     $ok = $this->deliver($endpoint, $delivery->payload);
                     $status = $endpoint->last_status;
-                    $permanent = $status >= 400 && $status < 500 && ! in_array($status, [408, 429], true);
+                    // Pushover answers 429 when the month's messages are used up: asking again
+                    // does not lift that, and many refusals in a row get this server's address blocked.
+                    $permanent = $status >= 400 && $status < 500 && (! in_array($status, [408, 429], true) || ($status === 429 && $endpoint->format === 'pushover'));
                     $delivery->update([
                         'sent_at' => $ok ? now() : null,
                         'attempts' => $permanent ? 6 : $delivery->attempts,
@@ -197,6 +200,15 @@ class OutgoingWebhook
             'discord' => ['content' => Str::limit(($incident->resolved_at ? 'Resolved: ' : 'Incident: ').$incident->name, 1800)."\n".PageUrls::route('status'), 'allowed_mentions' => ['parse' => []]],
             'telegram' => ['text' => Str::limit($incident->status->label().': '.$incident->name, 1800)."\n".PageUrls::route('status')],
             'signal' => ['message' => Str::limit(($incident->resolved_at ? 'Resolved: ' : 'Incident: ').$incident->name, 1800)."\n".PageUrls::route('status')],
+            'pushover', 'ntfy' => $this->push(
+                $format,
+                ($incident->resolved_at ? 'Resolved: ' : $incident->status->label().': ').$incident->name,
+                implode(' · ', array_filter([$this->componentLine($incident), ucfirst($incident->impact->value).' impact', Setting::get('brand.name', 'Pharos')])),
+                // The incident itself where a visitor can open it too, the page otherwise.
+                $incident->id && $incident->visibility === 'public' ? PageUrls::route('public.incident', $incident) : PageUrls::route('status'),
+                // Loud only when an outage begins: the phone that rings for every update gets muted.
+                $event === 'incident.created' && (int) $incident->components->max('pivot.status') >= ComponentStatus::PartialOutage->value,
+            ),
             default => $this->generic($incident, $event),
         };
     }
@@ -242,6 +254,7 @@ class OutgoingWebhook
             'discord' => ['content' => $line."\n".$when."\n".$link, 'allowed_mentions' => ['parse' => []]],
             'telegram' => ['text' => $line."\n".$when."\n".$link],
             'signal' => ['message' => $line."\n".$when."\n".$link],
+            'pushover', 'ntfy' => $this->push($format, $line, $when.($affects !== '' ? "\nAffects ".$affects : ''), $link),
             default => [
                 'event' => $event,
                 'maintenance' => [
@@ -306,6 +319,7 @@ class OutgoingWebhook
             'discord' => ['content' => $line."\n".$detail, 'allowed_mentions' => ['parse' => []]],
             'telegram' => ['text' => $line."\n".$detail],
             'signal' => ['message' => $line."\n".$detail],
+            'pushover', 'ntfy' => $this->push($format, $line, $detail, PageUrls::route('status')),
             default => [
                 'event' => 'certificate.expiring',
                 'certificate' => [
@@ -318,6 +332,22 @@ class OutgoingWebhook
                 ],
             ],
         };
+    }
+
+    /**
+     * A push message for Pushover or ntfy: a title, a line of text and a link to
+     * tap. "urgent" is ours, not theirs: deliver() turns it into the priority the
+     * destination chose, so a queued message carries no credentials and no choice
+     * that the operator may still change.
+     *
+     * @return array<string, mixed>
+     */
+    protected function push(string $format, string $title, string $message, string $link, bool $urgent = false): array
+    {
+        // Pushover takes a title of 250 and a message of 1024 characters; ntfy a message of 4096 bytes.
+        $text = ['title' => Str::limit($title, 240), 'message' => Str::limit($message, 1000)];
+
+        return $text + ($format === 'pushover' ? ['url' => $link, 'url_title' => 'Status page'] : ['click' => $link]) + ['urgent' => $urgent];
     }
 
     /** @return array<string, mixed> */
@@ -431,8 +461,25 @@ class OutgoingWebhook
         if ($endpoint->format === 'telegram') {
             $payload['chat_id'] = $endpoint->options['chat_id'];
         }
-        $body = json_encode($payload, JSON_UNESCAPED_SLASHES);
         $headers = ['Content-Type' => 'application/json'];
+        if (in_array($endpoint->format, ['pushover', 'ntfy'], true)) {
+            $urgent = (bool) ($payload['urgent'] ?? false);
+            unset($payload['urgent']);
+            $choice = $urgent ? (string) ($endpoint->options['priority'] ?? '') : '';
+            if ($endpoint->format === 'pushover') {
+                $payload += ['token' => $endpoint->options['token'], 'user' => $endpoint->options['user'], 'priority' => WebhookEndpoint::PUSHOVER_PRIORITIES[$choice] ?? 0];
+                if ($payload['priority'] === 2) {
+                    // An emergency without these two is refused by Pushover.
+                    [$payload['retry'], $payload['expire']] = WebhookEndpoint::PUSHOVER_REPEATS[$endpoint->options['repeat'] ?? ''] ?? WebhookEndpoint::PUSHOVER_REPEATS['5m'];
+                }
+            } else {
+                $payload += ['topic' => $endpoint->options['topic'], 'priority' => WebhookEndpoint::NTFY_PRIORITIES[$choice] ?? WebhookEndpoint::NTFY_PRIORITIES['default']];
+                if (($endpoint->options['token'] ?? '') !== '') {
+                    $headers['Authorization'] = 'Bearer '.$endpoint->options['token'];
+                }
+            }
+        }
+        $body = json_encode($payload, JSON_UNESCAPED_SLASHES);
 
         // Only the generic shape is signed. Slack and Teams drop unknown headers,
         // and their URL is the credential in the first place. Signed when sent,
@@ -454,7 +501,8 @@ class OutgoingWebhook
             $response = $request->timeout(5)->connectTimeout(5)->withHeaders($headers)
                 ->withBody($body, 'application/json')->post($endpoint->url);
 
-            $successful = $response->successful() && ($endpoint->format !== 'telegram' || $response->json('ok') === true);
+            $successful = $response->successful() && ($endpoint->format !== 'telegram' || $response->json('ok') === true)
+                && ($endpoint->format !== 'pushover' || $response->json('status') === 1);
             $retry = $endpoint->format === 'telegram'
                 ? ($response->json('parameters.retry_after') ?? $response->header('Retry-After'))
                 : $response->header('Retry-After');
@@ -466,7 +514,7 @@ class OutgoingWebhook
                 'last_status' => $response->status(),
                 // The status is what diagnoses it. The body is the receiver's,
                 // could be anything, and would be stored and shown in the admin.
-                'last_error' => $successful ? null : ($response->successful() ? 'Telegram rejected the message.' : "HTTP {$response->status()}"),
+                'last_error' => $successful ? null : ($response->successful() ? ($endpoint->format === 'pushover' ? 'Pushover rejected the message.' : 'Telegram rejected the message.') : "HTTP {$response->status()}"),
                 'last_attempt_at' => now(),
             ])->save();
 

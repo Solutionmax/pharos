@@ -56,5 +56,23 @@ return [
             'result' => 'Your bridge sends the incident title and status-page link to the chosen recipient. Pharos does not host or register a Signal account.',
             'docs' => 'https://github.com/bbernhard/signal-cli-rest-api',
         ],
+        'pushover' => [
+            'title' => 'Pushover', 'name' => 'On call phones',
+            'address' => '', 'placeholder' => '',
+            'help' => 'Pharos sends to the Pushover API itself. No webhook URL is needed.',
+            'summary' => 'Send incidents as a push message to the phones of your team.',
+            'steps' => ['Create an application for Pharos at pushover.net and copy its API token.', 'Copy your user key, or the key of a delivery group to reach several people.', 'Add this destination, then use Send test and check your phone.'],
+            'result' => 'A push message with the incident name, the affected components and a link. As an emergency, a new outage keeps sounding until someone taps Acknowledge.',
+            'docs' => 'https://pushover.net/api',
+        ],
+        'ntfy' => [
+            'title' => 'ntfy', 'name' => 'Ops topic on ntfy',
+            'address' => 'ntfy server', 'placeholder' => 'https://ntfy.example.net',
+            'help' => 'The address of the ntfy server itself, without the topic: your own server, or https://ntfy.sh.',
+            'summary' => 'Send incidents as a push message through ntfy, on your own server or on ntfy.sh.',
+            'steps' => ['Choose a topic name. On your own server, create an access token that may write to it.', 'Follow that topic in the ntfy app on your phone.', 'Add this destination, then use Send test and check your phone.'],
+            'result' => 'A push message with the incident name, the affected components and a link to tap.',
+            'docs' => 'https://docs.ntfy.sh/publish/',
+        ],
     ],
 ];
