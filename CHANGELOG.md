@@ -6,12 +6,14 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 
 ## [Unreleased]
 
+## [1.4.0] — 2026-12-03
+
 ### Added
 - A slow limit on HTTP and TCP checks. Under **How it is checked** a component gets three fields: **Slow above (ms)**, **Slow checks in a row** and **Then show**. Enough answers above the limit in a row put the component on Degraded performance (or Partial outage) and open an incident, "*name* is responding slowly", that closes by itself after three fast answers. It is judged on the response time every check stores already: a check still makes one request per interval and a slow answer is never asked again, so a server that limits connections per address sees no difference. Off until you fill in a limit. See [docs/monitoring.md](docs/monitoring.md#slow-limit).
 - The response time chart on the component's edit screen draws the slow limit as a dashed line and colours the part above it.
 - A postmortem under a resolved incident: **What happened**, **Root cause** and **What we change**, written on the incident in the admin. A draft until you publish it. Published, it shows under the messages on the public incident page, as its own item in the RSS feed, as a link on the public monthly report and as the `postmortem` object in the API. See [docs/public-features.md](docs/public-features.md#postmortems).
 - A published postmortem can be mailed once to the subscribers of the affected services. It is a sixth mail template (**Email → Templates → Postmortem**), editable like the other five, in all four languages.
-- Pushover as a destination under **Integrations & API → Send out**. A new partial or major outage can arrive as an emergency that keeps sounding until someone acknowledges it; updates, resolutions, maintenance and certificate warnings arrive as a normal message. See [docs/notifications.md](docs/notifications.md#pushover-notifications).
+- Pushover as a destination under **Integrations & API → Send out**. A new partial or major outage can arrive as an emergency that keeps sounding until someone acknowledges it; updates, resolutions, maintenance and certificate warnings arrive as a normal message, and so does an incident opened by a slow limit. See [docs/notifications.md](docs/notifications.md#pushover-notifications).
 - ntfy as a destination, on your own server or on ntfy.sh, with an optional access token and its own priority for a new outage. See [docs/notifications.md](docs/notifications.md#ntfy-notifications).
 - The demo shows a postmortem on the web-06 outage and a slow spell on web-03.
 
