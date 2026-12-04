@@ -587,6 +587,17 @@ class StatusPageTest extends TestCase
         $this->assertStringContainsString('@media (hover:none)', (string) file_get_contents(public_path('assets/pharos-status.css')));
     }
 
+    /** The day column (.cross) is drawn over the whole chart: a response time card in it lies on top, and covers its own margin below. */
+    public function test_the_day_column_runs_behind_a_response_time_card(): void
+    {
+        $status = (string) file_get_contents(public_path('assets/pharos-status.css'));
+        $this->assertStringContainsString('.chart .latency-chart{position:relative;z-index:1}', $status);
+        $this->assertStringContainsString('.chart .latency-chart::after{', $status);
+        // The cover is as tall as the margin under the card.
+        $this->assertStringContainsString('top:calc(100% + 1px);height:18px;', $status);
+        $this->assertStringContainsString('.panel.latency-chart{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-sm);margin:18px 0;', (string) file_get_contents(public_path('assets/pharos-chart.css')));
+    }
+
     /** Review U1: the legend names what the colours mean now. */
     public function test_the_legend_names_blips_slow_disruptions_and_outages(): void
     {

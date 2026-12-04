@@ -6,6 +6,9 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 
 ## [Unreleased]
 
+### Fixed
+- Status page: pointing at a day no longer draws the day column across a service's response time card.
+
 ## [1.4.2] — 2026-12-04
 
 ### Added
