@@ -102,7 +102,7 @@ class BrandingController extends Controller
 
         // The order window ends at Stripe's payment page, by a redirect that follows its
         // form. Only the page that shows the window may lead there.
-        return session()->has('order')
+        return request()->session()->has('order')
             ? response($view)->header('Content-Security-Policy', SecurityHeaders::policy(formAction: PortalOrders::CHECKOUT_ORIGIN))
             : $view;
     }
