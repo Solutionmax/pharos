@@ -153,7 +153,7 @@ a plain blue update.
 Everything in the block is shown as plain text, never as HTML or Markdown. The signing command
 refuses a block that breaks a rule above. An installation that receives one anyway ignores the
 whole block and treats the release as an ordinary update; the manifest itself stays valid.
-Installations on 1.4.1 and older do not know the field and show only the dot in the menu.
+Installations on 1.4.2 and older do not know the field and show only the dot in the menu.
 
 ## Issuing a key by hand
 

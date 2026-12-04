@@ -115,7 +115,7 @@ class StatusPageController extends Controller
     protected function render(array $modules, string $theme, int $days, bool $chrome, ?array $hiddenGroups = null, int $page = 1)
     {
         $groups = $modules['page.show_services']
-            ? ComponentGroup::with(['components' => fn ($q) => $q->where('enabled', true)])
+            ? ComponentGroup::with(['components' => fn ($q) => $q->where('enabled', true)->with('check')])
                 ->where('visible', true)
                 ->orderBy('position')->get()
             : collect();
@@ -130,7 +130,7 @@ class StatusPageController extends Controller
         // "Ungrouped" is the default on the component form, and deleting a
         // service drops its components here on purpose.
         $loose = $modules['page.show_services']
-            ? Component::whereNull('component_group_id')->where('enabled', true)
+            ? Component::with('check')->whereNull('component_group_id')->where('enabled', true)
                 ->orderBy('position')->get()
             : collect();
 

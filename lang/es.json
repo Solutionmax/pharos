@@ -2086,5 +2086,10 @@
     "Anything we should know": "Lo que debamos saber",
     "optional": "opcional",
     "Send request": "Enviar solicitud",
-    "Thanks, your request is with the Pharos team (ticket #:ticket). We answer at :email.": "Gracias, tu solicitud está con el equipo de Pharos (ticket #:ticket). Respondemos a :email."
+    "Thanks, your request is with the Pharos team (ticket #:ticket). We answer at :email.": "Gracias, tu solicitud está con el equipo de Pharos (ticket #:ticket). Respondemos a :email.",
+    "Always": "Siempre",
+    "One time": "Pago único",
+    "Yearly": "Anual",
+    "Payment received. Key activated for :to. Plan: :plan.": "Pago recibido. Clave activada para :to. Plan: :plan.",
+    "Payment received. Key activated. Plan: :plan.": "Pago recibido. Clave activada. Plan: :plan."
 }

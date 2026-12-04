@@ -56,7 +56,9 @@ class BrandingController extends Controller
             $to = $this->license->issuedTo();
 
             return redirect()->to(PageUrls::route('admin.branding'))
-                ->with('status', 'Payment received. Key activated'.($to ? ' for '.$to : '').'. Plan: '.LicencePlan::read($this->license)->name().'.');
+                ->with('status', $to
+                    ? __('Payment received. Key activated for :to. Plan: :plan.', ['to' => $to, 'plan' => LicencePlan::read($this->license)->name()])
+                    : __('Payment received. Key activated. Plan: :plan.', ['plan' => LicencePlan::read($this->license)->name()]));
         }
         if (is_string($collected)) {
             return redirect()->to(PageUrls::route('admin.branding'))->withErrors(['order' => $collected]);

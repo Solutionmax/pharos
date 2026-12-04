@@ -2086,5 +2086,10 @@
     "Anything we should know": "Wat we moeten weten",
     "optional": "optioneel",
     "Send request": "Aanvraag versturen",
-    "Thanks, your request is with the Pharos team (ticket #:ticket). We answer at :email.": "Bedankt, je aanvraag ligt bij het Pharos team (ticket #:ticket). We antwoorden op :email."
+    "Thanks, your request is with the Pharos team (ticket #:ticket). We answer at :email.": "Bedankt, je aanvraag ligt bij het Pharos team (ticket #:ticket). We antwoorden op :email.",
+    "Always": "Altijd",
+    "One time": "Eenmalig",
+    "Yearly": "Per jaar",
+    "Payment received. Key activated for :to. Plan: :plan.": "Betaling ontvangen. Sleutel geactiveerd voor :to. Pakket: :plan.",
+    "Payment received. Key activated. Plan: :plan.": "Betaling ontvangen. Sleutel geactiveerd. Pakket: :plan."
 }

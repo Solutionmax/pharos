@@ -48,7 +48,7 @@ class FeedbackController extends Controller
             'with_context' => ['sometimes', 'boolean'],
         ]);
 
-        $message = "Commercial licence: request for a quote\nOrganisation: {$data['organisation']}\nStatus pages: {$data['pages']}"
+        $message = "Commercial licence: request for a quote\nOrganisation: ".preg_replace('/\s+/', ' ', $data['organisation'])."\nStatus pages: {$data['pages']}"
             .(filled($data['message'] ?? null) ? "\n\n".$data['message'] : '');
         $ticket = $this->send($request, $license, 'quote', $message, $data['email']);
 

@@ -6,6 +6,8 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 
 ## [Unreleased]
 
+## [1.4.2] — 2026-12-04
+
 ### Added
 - An update notice at the top of every admin screen, for the people who may open **Updates**. It has three levels. Red, **Security update · required**: a release closes a high or critical issue that affects this installation; it cannot be closed and stays until the installation runs the fixed version. Amber, **Recommended update**: a release closes a medium or low issue. Blue, **Update available**: an ordinary new release. Amber and blue can be closed with the ×; that is remembered per person and per version, so it stays closed after a reload and after signing out and in, and comes back with the next release. The dot next to **Updates** in the menu takes the colour of the level and stays after closing. Visitors of the status page never see any of it. See [docs/licensing.md](docs/licensing.md#security-releases-and-the-update-notice).
 - **Updates** lists what a security release closes: per advisory its number, what it is, what it means for this installation and how severe it is. The information comes with the signed release manifest Pharos already fetches every hour, so nothing new is sent or asked.
@@ -29,6 +31,7 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 - **Appearance › Branding** shows the plans as one ladder under **Your plan**: Free, Brand pack, Supported and Commercial on a line that is blue up to the plan the installation has. A plan it has carries ticks and its state (for example "Active · no end date" or the end date with the pages in use); a plan above it shows what it adds and a button. The list of three rows above the four small cards is gone.
 
 ### Fixed
+- The terms of the plans under **Appearance › Branding** (Always, One time, Yearly) are translated in Dutch, German and Spanish. They stayed in English.
 - The services table on **Reports** ran up against both edges of its card.
 - On the **Overview** two hover texts showed at once on every day bar and on the ring: a dark one line bar and the block with a title. Only the block shows now. The bar still answers on the screens that use it, such as **Components** and **Services**.
 
