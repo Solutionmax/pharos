@@ -137,7 +137,7 @@ class AdminOrderTest extends TestCase
             'message' => 'We host pages for customers.', 'with_context' => '1'])
             ->assertSessionHas('status', 'Thanks, your request is with the Pharos team (ticket #41). We answer at buyer@example.com.');
 
-        Http::assertSent(fn (Request $request) => $request['kind'] === 'question' && $request['email'] === 'buyer@example.com'
+        Http::assertSent(fn (Request $request) => $request['kind'] === 'quote' && $request['email'] === 'buyer@example.com'
             && $request['message'] === "Commercial licence: request for a quote\nOrganisation: Acme B.V.\nStatus pages: 12\n\nWe host pages for customers."
             && is_array($request['context']));
     }

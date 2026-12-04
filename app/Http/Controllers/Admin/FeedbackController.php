@@ -36,7 +36,7 @@ class FeedbackController extends Controller
 
     /**
      * A request for a quote on a commercial licence, from the Branding screen. It
-     * travels the way feedback does and arrives as a question with the figures on top.
+     * travels the way feedback does and arrives at sales, not as feedback, with the figures on top.
      */
     public function quote(Request $request, License $license)
     {
@@ -50,7 +50,7 @@ class FeedbackController extends Controller
 
         $message = "Commercial licence: request for a quote\nOrganisation: {$data['organisation']}\nStatus pages: {$data['pages']}"
             .(filled($data['message'] ?? null) ? "\n\n".$data['message'] : '');
-        $ticket = $this->send($request, $license, 'question', $message, $data['email']);
+        $ticket = $this->send($request, $license, 'quote', $message, $data['email']);
 
         if ($ticket < 1) {
             return back()->withInput()->withErrors(['quote' => __('Could not reach Pharos support. Your text is kept: try again, or mail support@solutionmax.net.')]);
