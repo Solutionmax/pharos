@@ -18,6 +18,9 @@ class PortalOrders
     /** Plan as the app names it => plan as the shop sells it. A commercial licence is quoted by hand. */
     public const PLANS = ['brand_pack' => 'brand-pack', 'supported' => 'supported'];
 
+    /** Where Stripe hosts its payment page; the order window's policy allows exactly this. */
+    public const CHECKOUT_ORIGIN = 'https://checkout.stripe.com';
+
     /** The shop hands a key out for a day; after that the email is the way. */
     private const KEEP_HOURS = 24;
 
@@ -155,11 +158,9 @@ class PortalOrders
         return $response->successful() ? $response : null;
     }
 
-    /** The buyer is only ever sent on to Stripe, whatever the answer says. */
+    /** The buyer is only ever sent on to Stripe's payment page, whatever the answer says. */
     private static function isStripe(string $url): bool
     {
-        $host = (string) parse_url($url, PHP_URL_HOST);
-
-        return parse_url($url, PHP_URL_SCHEME) === 'https' && ($host === 'stripe.com' || str_ends_with($host, '.stripe.com'));
+        return str_starts_with($url, self::CHECKOUT_ORIGIN.'/');
     }
 }

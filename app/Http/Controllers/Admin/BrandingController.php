@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\SecurityHeaders;
 use App\Models\Setting;
 use App\Services\Branding;
 use App\Services\License;
@@ -63,7 +64,7 @@ class BrandingController extends Controller
 
         $plan = LicencePlan::read($this->license);
 
-        return view('admin.branding', [
+        $view = view('admin.branding', [
             'plan' => $plan,
             'canOrder' => auth()->user()->isAdmin() && PortalOrders::available(),
             'orderWaiting' => $collected === false && $orders->waiting(),
@@ -94,6 +95,12 @@ class BrandingController extends Controller
             'expiringSoon' => $this->license->expiringSoon(),
             'boundTo' => $this->license->payload() ? $this->license->boundTo($this->license->payload()) : null,
         ]);
+
+        // The order window ends at Stripe's payment page, by a redirect that follows its
+        // form. Only the page that shows the window may lead there.
+        return session()->has('order')
+            ? response($view)->header('Content-Security-Policy', SecurityHeaders::policy(formAction: PortalOrders::CHECKOUT_ORIGIN))
+            : $view;
     }
 
     public function update(Request $request)

@@ -54,9 +54,11 @@ class SecurityHeaders
 
     /**
      * The policy for a page. $frameAncestors is "'none'" for every page and
-     * "'self'" for the two previews the admin shows in an iframe.
+     * "'self'" for the two previews the admin shows in an iframe. $formAction
+     * names one more origin a form on the page may lead to: browsers apply the
+     * directive to the redirect after a form as well.
      */
-    public static function policy(string $frameAncestors = "'none'"): string
+    public static function policy(string $frameAncestors = "'none'", string $formAction = ''): string
     {
         $nonce = Vite::cspNonce();
         // Uploaded logos are linked on APP_URL, and the subscribe and preference
@@ -73,7 +75,7 @@ class SecurityHeaders
             "connect-src 'self'",
             "object-src 'none'",
             "base-uri 'self'",
-            trim("form-action 'self' {$installation}"),
+            trim("form-action 'self' {$installation}").($formAction !== '' ? ' '.$formAction : ''),
             "frame-ancestors {$frameAncestors}",
         ]);
     }

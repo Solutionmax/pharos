@@ -100,6 +100,21 @@ class AdminOrderTest extends TestCase
             ->assertSee('Continue to payment');
     }
 
+    public function test_the_order_window_may_send_the_browser_on_to_stripe(): void
+    {
+        // Chrome applies form-action to the redirect that follows a form too: without
+        // Stripe in it, Continue to payment does nothing at all.
+        Http::fake([self::SHOP.'/quote' => Http::response($this->quote())]);
+
+        $plain = $this->actingAs($this->user)->get('/admin/branding')->headers->get('Content-Security-Policy');
+        $this->assertDoesNotMatchRegularExpression('/form-action[^;]*stripe/', $plain);
+
+        $this->actingAs($this->user)->post('/admin/order/supported/quote');
+        $window = $this->actingAs($this->user)->get('/admin/branding')->headers->get('Content-Security-Policy');
+        $this->assertMatchesRegularExpression("/form-action 'self'[^;]* https:\/\/checkout\.stripe\.com(;|$)/", $window);
+        $this->assertMatchesRegularExpression("/script-src 'self' 'nonce-/", $window);
+    }
+
     public function test_without_a_key_only_the_address_is_sent(): void
     {
         Http::fake([self::SHOP.'/quote' => Http::response($this->quote(['plan' => 'brand-pack', 'name' => 'Brand pack', 'mode' => 'payment',
