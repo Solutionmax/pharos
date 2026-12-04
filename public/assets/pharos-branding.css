@@ -193,3 +193,29 @@
 .bx-licence:target,.bx-plan:target{animation:bx-flash 1.2s var(--ease)}
 @keyframes bx-flash{0%{box-shadow:0 0 0 3px var(--brand)}100%{box-shadow:var(--shadow-sm)}}
 @media(prefers-reduced-motion:reduce){.bx-licence:target,.bx-plan:target{animation:none}}
+
+/* ---------- ordering a plan ---------- */
+.bx-opt-order{margin-top:12px;display:flex}
+.bx-opt-order .bx-opt-buy{margin-top:0;flex:1;white-space:normal;line-height:1.3}
+.bx-own{margin-top:10px;font-size:11.5px;line-height:1.45;font-weight:600;color:var(--green-ink);background:var(--green-soft);border-radius:8px;padding:6px 9px}
+.bx-own+.bx-opt-order{margin-top:8px}
+.bx-waiting .btn{align-self:flex-start;margin-top:2px;padding:6px 12px;font-size:12.5px}
+dialog.bx-order{max-width:500px}
+.bx-order .modal-say{margin:0}
+.ord-lines{margin:16px 0 0;border:1px solid var(--line);border-radius:12px;background:var(--bg-tint);overflow:hidden}
+.ord-lines div{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:11px 14px;font-size:13.5px;color:var(--ink-2)}
+.ord-lines div+div{border-top:1px solid var(--line)}
+.ord-lines b{font:600 13px/1 var(--mono);font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
+.ord-lines .minus span{display:inline-flex;align-items:center;gap:8px;color:var(--green-ink);font-weight:600}
+.ord-lines .minus span::before{content:"";width:8px;height:4px;border:2px solid var(--green-ink);border-top:0;border-right:0;transform:translateY(-2px) rotate(-45deg);flex:none}
+.ord-lines .minus b{color:var(--green-ink)}
+.ord-lines .total{background:var(--card);padding:14px}
+.ord-lines .total span{font-weight:700;color:var(--ink);font-size:14px}
+.ord-lines .total b{font:700 20px/1 var(--sans);letter-spacing:-.025em}
+.ord-after{margin:9px 2px 0;font-size:12.5px;line-height:1.55;color:var(--ink-3)}
+.ord-meta{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:18px 0 0;font-size:13px}
+.ord-meta dt{font:600 10px/1.9 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.ord-meta dd{margin:0;color:var(--ink);font-weight:600;min-width:0;overflow-wrap:anywhere}
+.ord-meta dd small{display:block;font-weight:500;font-size:12px;color:var(--ink-3)}
+.ord-sent{margin:16px 0 18px;padding-top:14px;border-top:1px solid var(--line);font-size:12px;line-height:1.6;color:var(--ink-3)}
+.bx-order .modal-act{justify-content:flex-end}

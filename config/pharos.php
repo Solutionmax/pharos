@@ -69,6 +69,8 @@ return [
     // Portal checkout per plan: {portal_buy_url}/brand-pack, /supported.
     // Prices live in the shop, never in the app.
     'portal_buy_url' => env('PHAROS_PORTAL_BUY_URL', 'https://pharos.solutionmax.net/account/buy'),
+    // Ordering from Admin → Branding: {portal_order_url}/quote, /start and /claim. Empty turns it off.
+    'portal_order_url' => env('PHAROS_PORTAL_ORDER_URL', 'https://pharos.solutionmax.net/account/order'),
     // The commercial licence is quoted individually (see legal.html), not sold at checkout.
     'quote_url' => env('PHAROS_QUOTE_URL', 'mailto:mail@solutionmax.net?subject=Pharos%20commercial%20licence'),
     'docs_url' => env('PHAROS_DOCS_URL', 'https://pharos.solutionmax.net/docs'),

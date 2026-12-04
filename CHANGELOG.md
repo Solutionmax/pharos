@@ -15,6 +15,8 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 - ntfy destinations show the ntfy logo.
 - **Get this page ready** on the Overview has a cross. Closed stays closed for that person on that status page, also after signing in again; **Profile** lists it under the hidden notes and brings it back.
 
+- A plan can be ordered from **Appearance › Branding**. An installation administrator presses **Order Brand pack** or **Order Supported** and gets a window with the price, the address of the installation and who the key is for. Payment runs on Stripe's page; back in the admin the new key is fetched and activated by itself, and it still arrives by email. An installation that already has a Brand pack pays less for the first year of Supported: the Brand pack comes off, and the window shows that as its own line. Pharos sends the licence key and the address of the installation to pharos.solutionmax.net to work out the price, only when the button is pressed, and the window says so. An installation without a public address, or one that cannot reach the shop, keeps the link to the website.
+
 ### Changed
 - **Reports** in the admin follows the calm layout of the other screens. The table is aligned with the page, the figures above it are uptime, downtime, services and incidents of the month, and the columns read as time (`1 h 27 min`) instead of seconds. Hover a figure for the exact seconds; the CSV and PDF are unchanged.
 - The **Audit log** leaves the Change column empty for a line that has no fields, such as a sign-in or something created or deleted. It used to say "No field details" on each of them.

@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\IntegrationController;
 use App\Http\Controllers\Admin\InvitationController;
 use App\Http\Controllers\Admin\MailTemplateController;
 use App\Http\Controllers\Admin\MaintenanceController;
+use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\OverviewController;
 use App\Http\Controllers\Admin\PageMailController;
 use App\Http\Controllers\Admin\PagesController;
@@ -223,6 +224,12 @@ Route::prefix('admin')->name('admin.')->middleware(NoStore::class)->group(functi
             Route::put('branding', [BrandingController::class, 'update'])->name('branding.update');
             Route::post('branding/activate', [BrandingController::class, 'activate'])->name('branding.activate');
             Route::post('branding/deactivate', [BrandingController::class, 'deactivate'])->name('branding.deactivate');
+
+            // Ordering a plan: the price from the shop, on to the payment page, and back.
+            // Named outside "branding." so these stay with the installation administrator.
+            Route::post('order/{plan}/quote', [OrderController::class, 'quote'])->name('order.quote');
+            Route::post('order/{plan}', [OrderController::class, 'start'])->name('order.start');
+            Route::get('order/return', [OrderController::class, 'back'])->name('order.return');
 
             // Mail templates: the screen and the preview are for every admin; the
             // three writes are checked against the brand pack in the controller.

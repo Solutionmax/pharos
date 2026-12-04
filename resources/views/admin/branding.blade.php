@@ -190,6 +190,14 @@
           @endif
         </div>
 
+        @error('order')<p class="bx-term warn" role="alert">{{ __($message) }}</p>@enderror
+        @if ($orderWaiting)
+          <div class="bx-term bx-waiting" role="status">
+            <span><b>{{ __('Payment received.') }}</b> {{ __('Waiting for your new key; this usually takes a few seconds. It is sent to you by email as well.') }}</span>
+            <a class="btn ghost" href="{{ \App\Services\PageUrls::route('admin.branding') }}#plan">{{ __('Check again') }}</a>
+          </div>
+        @endif
+
         <div class="bx-plans" role="list" aria-label="{{ __('Plans') }}">
           @foreach (\App\Support\LicencePlan::PLANS as $key => $option)
             @php($isCurrent = $plan->current() === $key)
@@ -203,7 +211,17 @@
                 @foreach ($option['includes'] as $line)<li>{{ $line }}</li>@endforeach
               </ul>
               @if ($plan->isUpgrade($key) && ($url = \App\Support\LicencePlan::buyUrl($key)))
-                <a class="btn {{ $key === 'brand_pack' ? '' : 'ghost' }} bx-opt-buy" href="{{ $url }}" target="_blank" rel="noopener">{{ match ($key) { 'brand_pack' => __('Buy the brand pack'), 'commercial' => __('Request a quote'), default => __('Get ').$option['name'] } }}</a>
+                @if ($canOrder && isset(\App\Services\PortalOrders::PLANS[$key]))
+                  {{-- Ordered from here: the shop answers with the price, the key comes back by itself. --}}
+                  @if ($key === 'supported' && $plan->current() === 'brand_pack')
+                    <span class="bx-own">{{ __('Your Brand pack counts towards the first year') }}</span>
+                  @endif
+                  <form method="POST" action="{{ route('admin.order.quote', $key) }}" class="bx-opt-order">@csrf
+                    <button class="btn {{ $key === 'brand_pack' ? '' : 'ghost' }} bx-opt-buy" type="submit">{{ __('Order :plan', ['plan' => $option['name']]) }}</button>
+                  </form>
+                @else
+                  <a class="btn {{ $key === 'brand_pack' ? '' : 'ghost' }} bx-opt-buy" href="{{ $url }}" target="_blank" rel="noopener">{{ match ($key) { 'brand_pack' => __('Buy the brand pack'), 'commercial' => __('Request a quote'), default => __('Get ').$option['name'] } }}</a>
+                @endif
               @endif
             </div>
           @endforeach
@@ -394,6 +412,56 @@
     @endif
   </div>
 </div>
+
+{{-- ============ order window ============ --}}
+@if ($canOrder && is_array($order = session('order')) && isset(\App\Services\PortalOrders::PLANS[$order['key'] ?? '']))
+  {{-- Inline on purpose: a block @php after the inline ones above would be read as one long block. --}}
+  @php($ordered = \App\Support\LicencePlan::PLANS[$order['key']])
+  @php($currency = strtolower((string) $order['currency']))
+  @php($money = fn ($cents) => ($currency === 'eur' ? '€ ' : strtoupper($currency).' ').number_format(((int) $cents) / 100, 2))
+  @php($yearly = is_int($order['renews'] ?? null))
+  @php($shop = \App\Services\PortalOrders::shopHost())
+  <dialog class="modal bx-order" id="order-dialog" aria-labelledby="order-title">
+    <form class="panel" method="POST" action="{{ route('admin.order.start', $order['key']) }}">@csrf
+      <div class="panel-hd"><h3 id="order-title">{{ __('Order :plan', ['plan' => $ordered['name']]) }}</h3><span class="hint">{{ __($ordered['term']) }}</span></div>
+      <div class="panel-bd">
+        <p class="modal-say">{{ implode(', ', array_map(fn (string $line) => __($line), $ordered['includes'])) }}.</p>
+        <div class="ord-lines">
+          <div><span>{{ $yearly ? __(':plan, first year', ['plan' => $ordered['name']]) : $ordered['name'] }}</span><b>{{ $money($order['price']) }}</b></div>
+          @foreach ($order['deductions'] as $line)
+            <div class="minus"><span>{{ __(':plan you already own', ['plan' => (string) ($line['name'] ?? '')]) }}</span><b>− {{ $money($line['amount'] ?? 0) }}</b></div>
+          @endforeach
+          <div class="total"><span>{{ __('To pay today') }}</span><b>{{ $money($order['total']) }}</b></div>
+        </div>
+        <p class="ord-after">
+          {{ $yearly ? __('Renews at :price a year from :date, until you cancel.', ['price' => $money($order['renews']), 'date' => now()->addYear()->translatedFormat('j F Y')]) : __('One payment, no renewal.') }}
+          {{ __('Your total, with any VAT, is shown on the payment page before you pay.') }}
+        </p>
+        <dl class="ord-meta">
+          <dt>{{ __('Key for') }}</dt>
+          <dd>{{ \App\Services\License::thisHost() }}<small>{{ __('The address of this installation') }}</small></dd>
+          <dt>{{ __('Licensed to') }}</dt>
+          <dd>{{ is_string($order['issued_to'] ?? null) ? $order['issued_to'] : __('The email address you give on the payment page') }}</dd>
+        </dl>
+        <p class="ord-sent">
+          {{ $plan->hasKey ? __('To work out this price, Pharos sent your licence key and this address to :shop.', ['shop' => $shop]) : __('To prepare this order, Pharos sent this address to :shop.', ['shop' => $shop]) }}
+          {{ __('You pay on the payment page of Stripe. After payment the new key is activated here by itself, and you get it by email too.') }}
+        </p>
+        <div class="modal-act">
+          <button type="button" class="btn ghost" data-order-close>{{ __('Cancel') }}</button>
+          <button class="btn" type="submit">{{ __('Continue to payment') }}</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+  <script @nonce>
+  (function () {
+    var dialog = document.getElementById('order-dialog');
+    dialog.showModal();
+    dialog.querySelector('[data-order-close]').addEventListener('click', function () { dialog.close(); });
+  })();
+  </script>
+@endif
 
 <script @nonce defer src="{{ asset('assets/pharos-branding.js') }}?v={{ @filemtime(public_path('assets/pharos-branding.js')) }}"></script>
 @endsection

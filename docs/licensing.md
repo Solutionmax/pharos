@@ -186,6 +186,26 @@ Prices live in the portal's config as Stripe **price IDs**, not amounts. Changin
 in Stripe therefore does not require a code change, and the pricing table on the website
 never links to a Stripe URL that can go stale.
 
+## Ordering from the admin
+
+An installation administrator can also order from **Appearance › Branding**. Pharos then
+talks to the portal, never to Stripe, and every call goes out from the installation:
+
+1. **Order** on a plan card: Pharos posts the plan, the host from `APP_URL` and the current
+   licence key (if any) to `{PHAROS_PORTAL_ORDER_URL}/quote`. The portal answers with the
+   price. A one-time purchase for the same domain comes off the first year of a yearly plan.
+2. **Continue to payment**: Pharos posts the same to `/start`, with the SHA-256 of a secret
+   it keeps to itself and the address to return to. The portal opens Stripe Checkout and
+   answers with its address; Pharos only follows an `https` address on `stripe.com`.
+3. Back in the admin, Pharos posts the secret to `/claim`, gets the new key, verifies it
+   like a pasted key and activates it. Until the key is there the screen says so; an order
+   that was never paid is forgotten after a day.
+
+Nothing is sent before the button is pressed, and the order window names what was sent.
+The key is still emailed, and pasting it keeps working. An installation without a public
+host in `APP_URL`, or one that cannot reach the portal, keeps the link to the website.
+Set `PHAROS_PORTAL_ORDER_URL` to an empty value to turn ordering from the admin off.
+
 ## What the customer sees when it is wrong
 
 Every failure reads as *not licensed*, never as an error:
@@ -199,7 +219,8 @@ A status page must not go down because a licence check had a bad day. That rule 
 
 ## Offline operation and page licences
 
-No phone-home is required. Licence rights are verified locally. Keys may include
+No phone-home is required. Licence rights are verified locally; ordering from the admin
+is the administrator's own action and optional. Keys may include
 expiry and a central-installation domain binding; see the sections below.
 
 Multiple pages use the signed `multi_pages` feature and optional positive integer

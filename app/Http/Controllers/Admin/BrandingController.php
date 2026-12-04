@@ -8,6 +8,7 @@ use App\Services\Branding;
 use App\Services\License;
 use App\Services\PageContext;
 use App\Services\PageUrls;
+use App\Services\PortalOrders;
 use App\Support\LicencePlan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -46,12 +47,26 @@ class BrandingController extends Controller
         ];
     }
 
-    public function edit()
+    public function edit(PortalOrders $orders)
     {
+        // An order placed from this screen: fetch its key as soon as the shop has it.
+        $collected = auth()->user()->isAdmin() ? $orders->collect() : null;
+        if ($collected === true) {
+            $to = $this->license->issuedTo();
+
+            return redirect()->to(PageUrls::route('admin.branding'))
+                ->with('status', 'Payment received. Key activated'.($to ? ' for '.$to : '').'. Plan: '.LicencePlan::read($this->license)->name().'.');
+        }
+        if (is_string($collected)) {
+            return redirect()->to(PageUrls::route('admin.branding'))->withErrors(['order' => $collected]);
+        }
+
         $plan = LicencePlan::read($this->license);
 
         return view('admin.branding', [
             'plan' => $plan,
+            'canOrder' => auth()->user()->isAdmin() && PortalOrders::available(),
+            'orderWaiting' => $collected === false && $orders->waiting(),
             'uploads' => self::UPLOADS,
             // Kept on disk while no key is active, so a returning key restores them.
             'saved' => collect(self::PATHS)->map(fn (string $key) => (bool) Setting::get($key))->all(),
