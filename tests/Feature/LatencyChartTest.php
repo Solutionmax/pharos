@@ -104,7 +104,7 @@ class LatencyChartTest extends TestCase
     }
 
     #[DataProvider('ranges')]
-    public function test_a_bucket_holds_the_average_the_fastest_and_the_slowest_check_and_a_gap_is_null(string $range, int $buckets, int $step, string $start): void
+    public function test_a_bucket_holds_the_average_the_fastest_and_the_slowest_check_and_a_gap_is_null(string $range, int $buckets, int $step, string $start, string $end): void
     {
         $first = Carbon::parse($start, 'UTC');
         // Three checks in the first bucket, one in the third, none in the second.
