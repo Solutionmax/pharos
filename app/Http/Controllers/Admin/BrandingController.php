@@ -67,6 +67,8 @@ class BrandingController extends Controller
         $view = view('admin.branding', [
             'plan' => $plan,
             'canOrder' => auth()->user()->isAdmin() && PortalOrders::available(),
+            // A quote for a commercial licence travels the way feedback does.
+            'canQuote' => auth()->user()->isAdmin() && (string) config('pharos.feedback_url') !== '',
             'orderWaiting' => $collected === false && $orders->waiting(),
             'uploads' => self::UPLOADS,
             // Kept on disk while no key is active, so a returning key restores them.

@@ -16,6 +16,7 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 - **Get this page ready** on the Overview has a cross. Closed stays closed for that person on that status page, also after signing in again; **Profile** lists it under the hidden notes and brings it back.
 
 - A plan can be ordered from **Appearance › Branding**. An installation administrator presses **Order Brand pack** or **Order Supported** and gets a window with the price, the address of the installation and who the key is for. Payment runs on Stripe's page; back in the admin the new key is fetched and activated by itself, and it still arrives by email. An installation that already has a Brand pack pays less for the first year of Supported: the Brand pack comes off, and the window shows that as its own line. Pharos sends the licence key and the address of the installation to pharos.solutionmax.net to work out the price, only when the button is pressed, and the window says so. An installation without a public address, or one that cannot reach the shop, keeps the link to the website.
+- **Appearance › Branding** has **Request a quote** for a commercial licence as a window of its own: organisation, where we answer, the number of status pages and a note. It is sent the way **Feedback** is, only when **Send request** is pressed, and it used to open the mail program.
 
 ### Changed
 - **Reports** in the admin follows the calm layout of the other screens. The table is aligned with the page, the figures above it are uptime, downtime, services and incidents of the month, and the columns read as time (`1 h 27 min`) instead of seconds. Hover a figure for the exact seconds; the CSV and PDF are unchanged.
@@ -25,6 +26,8 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 - In the mails to subscribers the status is a label in the colour of the state, as on the status page: orange for an open incident, red for a major outage, green once resolved. It used to be a plain word. With your own wording (Brand pack) it works the same as long as `{status}` stands on a line of its own; the plain text version of the mail is unchanged.
 - The mail about scheduled maintenance is blue, the colour the status page gives maintenance. It was amber. A postmortem is grey, because it is not a state.
 - **Email › Templates**: each template has its own icon in the colour of what it reports.
+- **Appearance › Branding** shows the plans as one ladder under **Your plan**: Free, Brand pack, Supported and Commercial on a line that is blue up to the plan the installation has. A plan it has carries ticks and its state (for example "Active · no end date" or the end date with the pages in use); a plan above it shows what it adds and a button. The list of three rows above the four small cards is gone.
+- The order window on **Branding** has two halves: on the left the step from the current plan to the new one with what changes line by line, on the right the order with the old price struck through when something comes off.
 
 ### Fixed
 - The services table on **Reports** ran up against both edges of its card.

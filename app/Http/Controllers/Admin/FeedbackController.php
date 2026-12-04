@@ -24,26 +24,7 @@ class FeedbackController extends Controller
             'with_context' => ['sometimes', 'boolean'],
         ]);
 
-        $url = (string) config('pharos.feedback_url');
-        abort_if($url === '', 404);
-
-        $version = (string) config('pharos.version');
-        $body = [
-            'kind' => $data['kind'],
-            'message' => $data['message'],
-            'email' => $data['email'],
-            'name' => mb_substr((string) $request->user()->name, 0, 100),
-            // Only with the box ticked; the dialog shows exactly these three values.
-            'context' => $request->boolean('with_context') ? self::context($license, $version) : null,
-        ];
-
-        try {
-            $response = Http::timeout(10)->acceptJson()->withUserAgent('Pharos/'.$version)->post($url, $body);
-            $ticket = $response->status() === 201 ? (int) $response->json('ticket') : 0;
-        } catch (\Throwable $e) {
-            Log::warning('Feedback could not be sent: '.$e->getMessage());
-            $ticket = 0;
-        }
+        $ticket = $this->send($request, $license, $data['kind'], $data['message'], $data['email']);
 
         if ($ticket < 1) {
             // The text stays in the form: nothing typed is lost to a network hiccup.
@@ -51,6 +32,58 @@ class FeedbackController extends Controller
         }
 
         return back()->with('status', __('Thanks, your feedback is with the Pharos team (ticket #:ticket). We answer at :email.', ['ticket' => $ticket, 'email' => $data['email']]));
+    }
+
+    /**
+     * A request for a quote on a commercial licence, from the Branding screen. It
+     * travels the way feedback does and arrives as a question with the figures on top.
+     */
+    public function quote(Request $request, License $license)
+    {
+        $data = $request->validate([
+            'organisation' => ['required', 'string', 'max:120'],
+            'email' => ['required', 'email', 'max:190'],
+            'pages' => ['required', 'integer', 'min:1', 'max:9999'],
+            'message' => ['nullable', 'string', 'max:4000'],
+            'with_context' => ['sometimes', 'boolean'],
+        ]);
+
+        $message = "Commercial licence: request for a quote\nOrganisation: {$data['organisation']}\nStatus pages: {$data['pages']}"
+            .(filled($data['message'] ?? null) ? "\n\n".$data['message'] : '');
+        $ticket = $this->send($request, $license, 'question', $message, $data['email']);
+
+        if ($ticket < 1) {
+            return back()->withInput()->withErrors(['quote' => __('Could not reach Pharos support. Your text is kept: try again, or mail support@solutionmax.net.')]);
+        }
+
+        return back()->with('status', __('Thanks, your request is with the Pharos team (ticket #:ticket). We answer at :email.', ['ticket' => $ticket, 'email' => $data['email']]));
+    }
+
+    /** Posts to Pharos support; the ticket number, or 0 when it did not arrive. */
+    private function send(Request $request, License $license, string $kind, string $message, string $email): int
+    {
+        $url = (string) config('pharos.feedback_url');
+        abort_if($url === '', 404);
+
+        $version = (string) config('pharos.version');
+        $body = [
+            'kind' => $kind,
+            'message' => $message,
+            'email' => $email,
+            'name' => mb_substr((string) $request->user()->name, 0, 100),
+            // Only with the box ticked; the dialog shows exactly these three values.
+            'context' => $request->boolean('with_context') ? self::context($license, $version) : null,
+        ];
+
+        try {
+            $response = Http::timeout(10)->acceptJson()->withUserAgent('Pharos/'.$version)->post($url, $body);
+
+            return $response->status() === 201 ? (int) $response->json('ticket') : 0;
+        } catch (\Throwable $e) {
+            Log::warning('Feedback could not be sent: '.$e->getMessage());
+
+            return 0;
+        }
     }
 
     /** @return array{version: string, plan: string, address: string} */

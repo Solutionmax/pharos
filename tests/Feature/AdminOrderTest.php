@@ -100,6 +100,59 @@ class AdminOrderTest extends TestCase
             ->assertSee('Continue to payment');
     }
 
+    public function test_the_order_window_shows_what_changes_and_the_old_price(): void
+    {
+        $this->brandPack();
+        Http::fake([self::SHOP.'/quote' => Http::response($this->quote())]);
+        $this->actingAs($this->user)->post('/admin/order/supported/quote');
+
+        $this->actingAs($this->user)->get('/admin/branding')->assertOk()
+            ->assertSeeInOrder(['id="order-dialog"', 'Brand pack', 'Supported', 'Status pages', '1', 'Up to 5', 'Support', 'None',
+                'By email, within a working day', 'Branding', 'Yours', 'Stays yours, no end date', 'Your order', 'To pay today', '€ 70.00', 'class="was"', '€ 149.00'], false);
+    }
+
+    public function test_the_plans_are_one_ladder_with_the_next_step_marked(): void
+    {
+        $this->brandPack();
+
+        $html = $this->actingAs($this->user)->get('/admin/branding')->assertOk()
+            ->assertSeeInOrder(['Your plan', 'Free', 'Included', 'Brand pack', 'Active · no end date', 'Supported', 'Order Supported', 'Commercial', 'Request a quote'])
+            ->assertDontSee('Multi page')->getContent();
+
+        $this->assertMatchesRegularExpression('/class="pl-c has at" role="listitem" data-plan="brand_pack"/', $html);
+        $this->assertMatchesRegularExpression('/<button class="btn " type="submit">Order Supported/', $html);
+        $this->assertMatchesRegularExpression('/<button class="btn ghost" type="button" data-quote-open/', $html);
+    }
+
+    public function test_a_quote_for_a_commercial_licence_travels_like_feedback(): void
+    {
+        config(['pharos.feedback_url' => 'https://support.test/feedback']);
+        Http::fake(['https://support.test/feedback' => Http::response(['ticket' => 41], 201)]);
+
+        $this->actingAs($this->user)->get('/admin/branding')->assertOk()
+            ->assertSee('id="quote-dialog"', false)->assertSee('action="'.route('admin.quote').'"', false)
+            ->assertSeeInOrder(['Your own changes', 'Open licence', 'May stay private', 'Your request', 'Send request']);
+
+        $this->actingAs($this->user)->post('/admin/quote', ['organisation' => 'Acme B.V.', 'email' => 'buyer@example.com', 'pages' => 12,
+            'message' => 'We host pages for customers.', 'with_context' => '1'])
+            ->assertSessionHas('status', 'Thanks, your request is with the Pharos team (ticket #41). We answer at buyer@example.com.');
+
+        Http::assertSent(fn (Request $request) => $request['kind'] === 'question' && $request['email'] === 'buyer@example.com'
+            && $request['message'] === "Commercial licence: request for a quote\nOrganisation: Acme B.V.\nStatus pages: 12\n\nWe host pages for customers."
+            && is_array($request['context']));
+    }
+
+    public function test_a_quote_that_does_not_arrive_keeps_the_form_and_bad_input_is_refused(): void
+    {
+        config(['pharos.feedback_url' => 'https://support.test/feedback']);
+        Http::fake(['https://support.test/feedback' => Http::response('down', 503)]);
+
+        $this->actingAs($this->user)->post('/admin/quote', ['organisation' => 'Acme B.V.', 'email' => 'buyer@example.com', 'pages' => 3])
+            ->assertSessionHasErrors('quote')->assertSessionHasInput('organisation', 'Acme B.V.');
+        $this->actingAs($this->user)->post('/admin/quote', ['organisation' => '', 'email' => 'nope', 'pages' => 0])
+            ->assertSessionHasErrors(['organisation', 'email', 'pages']);
+    }
+
     public function test_the_order_window_may_send_the_browser_on_to_stripe(): void
     {
         // Chrome applies form-action to the redirect that follows a form too: without

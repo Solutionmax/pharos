@@ -20,11 +20,63 @@ final class LicencePlan
      * @var array<string, array{name: string, term: string, slug: ?string, includes: list<string>}>
      */
     public const PLANS = [
-        'free' => ['name' => 'Free', 'term' => 'Always', 'slug' => null, 'includes' => ['1 status page', 'Pharos branding']],
-        'brand_pack' => ['name' => 'Brand pack', 'term' => 'One time', 'slug' => 'brand-pack', 'includes' => ['Your own branding', '1 status page']],
-        'supported' => ['name' => 'Supported', 'term' => 'Yearly', 'slug' => 'supported', 'includes' => ['Brand pack', 'Support', 'Up to 5 status pages']],
-        'commercial' => ['name' => 'Commercial', 'term' => 'Yearly', 'slug' => 'commercial', 'includes' => ['Everything in Supported', 'Unlimited status pages']],
+        'free' => ['name' => 'Free', 'term' => 'Always', 'slug' => null, 'includes' => ['1 status page', 'Name and accent colour', 'Powered by Pharos in the footer']],
+        'brand_pack' => ['name' => 'Brand pack', 'term' => 'One time', 'slug' => 'brand-pack', 'includes' => ['Your logo for light and dark', 'Favicon, email header and wording', 'No footer credit']],
+        'supported' => ['name' => 'Supported', 'term' => 'Yearly', 'slug' => 'supported', 'includes' => ['Up to 5 status pages', 'Support by email, within a working day', 'Brand pack included, yours to keep']],
+        'commercial' => ['name' => 'Commercial', 'term' => 'Yearly · quoted', 'slug' => 'commercial', 'includes' => ['Unlimited status pages', 'Your own changes may stay private', 'Everything in Supported']],
     ];
+
+    /**
+     * What each plan means for the four things a buyer compares. Wording only,
+     * for the lines "from this to that" in the order and quote windows.
+     *
+     * @var array<string, array{pages: string, support: string, branded: bool, private: bool}>
+     */
+    private const MEANS = [
+        'free' => ['pages' => '1', 'support' => 'None', 'branded' => false, 'private' => false],
+        'brand_pack' => ['pages' => '1', 'support' => 'None', 'branded' => true, 'private' => false],
+        'supported' => ['pages' => 'Up to 5', 'support' => 'By email, within a working day', 'branded' => true, 'private' => false],
+        'commercial' => ['pages' => 'Unlimited', 'support' => 'By email, within a working day', 'branded' => true, 'private' => true],
+    ];
+
+    /**
+     * What changes when this installation moves to another plan, line by line.
+     *
+     * @return list<array{label: string, from: string, to: string}>
+     */
+    public function changes(string $to): array
+    {
+        $now = self::MEANS[$this->current()];
+        $then = self::MEANS[$to];
+
+        $rows = [
+            ['label' => 'Status pages', 'from' => $now['pages'], 'to' => $then['pages']],
+            ['label' => 'Support', 'from' => $now['support'], 'to' => $then['support']],
+            $now['branded']
+                ? ['label' => 'Branding', 'from' => 'Yours', 'to' => 'Stays yours, no end date']
+                : ['label' => 'Branding', 'from' => 'Pharos', 'to' => 'Your logo, favicon and email header'],
+        ];
+        if (! $now['branded']) {
+            $rows[] = ['label' => 'Footer credit', 'from' => 'Powered by Pharos', 'to' => 'Removed'];
+        }
+        if ($then['private']) {
+            $rows[] = ['label' => 'Your own changes', 'from' => 'Open licence', 'to' => 'May stay private'];
+        }
+
+        return $rows;
+    }
+
+    /** The first plan above the current one: the step the screen points at. */
+    public function next(): ?string
+    {
+        foreach (array_keys(self::PLANS) as $key) {
+            if ($this->isUpgrade($key)) {
+                return $key;
+            }
+        }
+
+        return null;
+    }
 
     /** @param list<string> $signedFeatures */
     private function __construct(

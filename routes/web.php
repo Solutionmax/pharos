@@ -182,6 +182,7 @@ Route::prefix('admin')->name('admin.')->middleware(NoStore::class)->group(functi
         Route::middleware(EnsureAdmin::class)->group(function () {
             // A message to Pharos support; throttled here too, so a stuck key cannot flood it.
             Route::post('feedback', [FeedbackController::class, 'store'])->middleware('throttle:5,10')->name('feedback');
+            Route::post('quote', [FeedbackController::class, 'quote'])->middleware('throttle:5,10')->name('quote');
             Route::get('users', [UserController::class, 'index'])->name('users');
             Route::post('users', [UserController::class, 'store'])->name('users.store');
             Route::get('users/{user}/pages', [UserController::class, 'editPages'])->name('users.pages.edit');

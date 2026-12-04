@@ -44,7 +44,7 @@ class BrandingScreenTest extends TestCase
     public function test_a_free_installation_explains_what_is_locked_and_what_unlocks_it(): void
     {
         $this->actingAs($this->admin)->get('/admin/branding')->assertOk()
-            ->assertSeeInOrder(['What this installation has', 'Free', 'Brand pack', 'Not included', 'Multi page', 'Not included'])
+            ->assertSeeInOrder(['Your plan', 'Free', 'Included', 'Brand pack', 'Supported', 'Commercial'])
             ->assertSee('No licence key yet.')
             ->assertSee('Unlocked by the <b>Brand pack</b>', false)
             ->assertSee('Enter a licence key')
@@ -99,9 +99,9 @@ class BrandingScreenTest extends TestCase
         $this->license([License::FEATURE_MULTI_PAGES], limit: 5);
         StatusPage::query()->create(['name' => 'Harbor', 'slug' => 'harbor']);
 
-        $this->actingAs($this->admin)->get('/admin/branding')->assertOk()
-            ->assertSee('2 of 5 pages in use')
-            ->assertSee('2 / 5');
+        $html = $this->actingAs($this->admin)->get('/admin/branding')->assertOk()
+            ->assertSee('2 of 5 pages in use')->getContent();
+        $this->assertMatchesRegularExpression('/data-plan="supported"\s+aria-current="true"/', $html);
     }
 
     public function test_the_four_plans_render_with_the_current_one_marked(): void
@@ -202,7 +202,7 @@ class BrandingScreenTest extends TestCase
         $member->statusPages()->attach($page->id, ['role' => 'admin']);
 
         $this->actingAs($member)->get('/admin/pages/'.$page->id.'/branding')->assertOk()
-            ->assertSee('What this installation has')
+            ->assertSee('Your plan')
             ->assertSee('Only an installation administrator can add or change the licence key.')
             ->assertDontSee('name="key"', false)
             ->assertDontSee('href="#licence"', false);

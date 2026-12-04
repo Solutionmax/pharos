@@ -27,6 +27,14 @@
       : $plan->activePages.' '.\App\Services\Localization::plural('page', $plan->activePages).' in use, no limit';
   $termEnds = $plan->expiresAt?->translatedFormat('j F Y');
   $keepsBrand = $plan->signed(\App\Services\License::FEATURE_BRAND_PACK);
+  // What stands under a plan this installation has.
+  $yearly = ($termEnds && ! $plan->expired ? __('Until').' '.$termEnds.' · ' : '').$multiUsed;
+  $owned = [
+      'free' => __('Included'),
+      'brand_pack' => $plan->expired ? __('Active, kept') : __('Active').' · '.__('no end date'),
+      'supported' => $yearly,
+      'commercial' => $yearly,
+  ];
 @endphp
 
 @include('partials.pagehead', [
@@ -107,61 +115,10 @@
     {{-- ============ plan ============ --}}
     <section class="panel bx-plan" id="plan" aria-labelledby="bx-plan-title">
       <div class="panel-hd">
-        <h3 id="bx-plan-title">{{ __('What this installation has') }}</h3>
+        <h3 id="bx-plan-title">{{ __('Your plan') }}</h3>
         <span class="bx-planname">{{ $plan->name() }}</span>
       </div>
       <div class="panel-bd">
-        <ul class="bx-tiers">
-          <li class="on">
-            <span class="bx-tick" aria-hidden="true"></span>
-            <div class="t"><strong>{{ __('Free') }}</strong><span>{{ __('Name and accent colour on every page. Pages show Powered by Pharos in the footer.') }}</span></div>
-            <span class="bx-state ok">{{ __('Included') }}</span>
-          </li>
-          <li class="{{ $plan->brandPack ? 'on' : 'off' }}">
-            <span class="bx-tick" aria-hidden="true"></span>
-            <div class="t">
-              <strong>{{ __('Brand pack') }}</strong>
-              <span>{{ __('Your logo for light and dark, favicon, email header and wording, no footer credit. Applies to every page.') }}</span>
-            </div>
-            @if ($plan->brandPack && $plan->expired)
-              <span class="bx-state ok">{{ __('Active, kept') }}</span>
-            @elseif ($plan->brandPack)
-              <span class="bx-state ok">{{ __('Active') }}</span>
-            @else
-              <span class="bx-state off">{{ __('Not included') }}</span>
-            @endif
-          </li>
-          <li class="{{ $plan->multiPage ? 'on' : ($plan->multiPageEnded() ? 'ended' : 'off') }}">
-            <span class="bx-tick" aria-hidden="true"></span>
-            <div class="t">
-              <strong>{{ __('Multi page') }}</strong>
-              <span>
-                @if ($plan->multiPage)
-                  {{ __('More than one status page.') }} {{ $multiUsed }}.
-                @elseif ($plan->multiPageEnded())
-                  {{ __('Ended with the term. Existing pages keep running (') }}{{ $plan->activePages }} {{ __('in use); new pages cannot be created and archived pages cannot be reactivated.') }}
-                @else
-                  @if ($plan->activePages > 1)
-                    {{ __('Without it this installation has one status page.') }} {{ $plan->activePages }} {{ __('are active and keep running, but no page can be added or reactivated.') }}
-                  @else
-                    {{ __('Without it this installation has one status page. 1 of 1 in use.') }}
-                  @endif
-                @endif
-              </span>
-              @if ($plan->multiPage && $plan->pageLimit)
-                <span class="bx-meter" role="img" aria-label="{{ $multiUsed }}"><i style="width:{{ min(100, round($plan->activePages / max(1, $plan->pageLimit) * 100)) }}%"></i></span>
-              @endif
-            </div>
-            @if ($plan->multiPage)
-              <span class="bx-state ok">{{ $plan->pageLimit ? $plan->activePages.' / '.$plan->pageLimit : __('Unlimited') }}</span>
-            @elseif ($plan->multiPageEnded())
-              <span class="bx-state warn">{{ __('Ended') }}</span>
-            @else
-              <span class="bx-state off">{{ __('Not included') }}</span>
-            @endif
-          </li>
-        </ul>
-
         <div class="bx-term {{ $plan->expired ? 'warn' : '' }}">
           @if (! $plan->hasKey)
             <p><b>{{ __('No licence key yet.') }}</b> {{ __('Everything on this screen marked Free works without one.') }}</p>
@@ -198,34 +155,46 @@
           </div>
         @endif
 
-        <div class="bx-plans" role="list" aria-label="{{ __('Plans') }}">
+        {{-- One ladder: what this installation has, where it stands, what the next step adds. --}}
+        <div class="pl" role="list" aria-label="{{ __('Plans') }}">
           @foreach (\App\Support\LicencePlan::PLANS as $key => $option)
             @php($isCurrent = $plan->current() === $key)
-            <div class="bx-opt {{ $isCurrent ? 'current' : '' }}" role="listitem" data-plan="{{ $key }}" @if ($isCurrent) aria-current="true" @endif>
-              <div class="bx-opt-hd">
-                <strong>{{ $option['name'] }}</strong>
-                @if ($isCurrent)<span class="bx-current">{{ __('Current') }}</span>@endif
-              </div>
-              <span class="bx-opt-term">{{ $option['term'] }}</span>
+            @php($has = ! $plan->isUpgrade($key))
+            <div class="pl-c {{ $has ? 'has' : '' }} {{ $isCurrent ? 'at' : '' }}" role="listitem" data-plan="{{ $key }}" @if ($isCurrent) aria-current="true" @endif>
+              @if ($isCurrent)<span class="pl-now">{{ __('Current') }}</span>@endif
+              <strong>{{ $option['name'] }}</strong>
+              <span class="pl-term">{{ __($option['term']) }}</span>
               <ul>
-                @foreach ($option['includes'] as $line)<li>{{ $line }}</li>@endforeach
+                @foreach ($option['includes'] as $line)<li>{{ __($line) }}</li>@endforeach
               </ul>
-              @if ($plan->isUpgrade($key) && ($url = \App\Support\LicencePlan::buyUrl($key)))
+              @if ($has)
+                <span class="pl-own">{{ $owned[$key] }}</span>
+              @else
+                @if ($key === 'supported' && $plan->multiPageEnded())
+                  <span class="pl-ended">{{ __('Ended') }}</span>
+                @endif
                 @if ($canOrder && isset(\App\Services\PortalOrders::PLANS[$key]))
                   {{-- Ordered from here: the shop answers with the price, the key comes back by itself. --}}
                   @if ($key === 'supported' && $plan->current() === 'brand_pack')
-                    <span class="bx-own">{{ __('Your Brand pack counts towards the first year') }}</span>
+                    <span class="pl-note">{{ __('Your Brand pack counts towards the first year') }}</span>
                   @endif
-                  <form method="POST" action="{{ route('admin.order.quote', $key) }}" class="bx-opt-order">@csrf
-                    <button class="btn {{ $key === 'brand_pack' ? '' : 'ghost' }} bx-opt-buy" type="submit">{{ __('Order :plan', ['plan' => $option['name']]) }}</button>
+                  <form method="POST" action="{{ route('admin.order.quote', $key) }}" class="pl-order">@csrf
+                    <button class="btn {{ $key === $plan->next() ? '' : 'ghost' }}" type="submit">{{ __('Order :plan', ['plan' => $option['name']]) }}</button>
                   </form>
-                @else
-                  <a class="btn {{ $key === 'brand_pack' ? '' : 'ghost' }} bx-opt-buy" href="{{ $url }}" target="_blank" rel="noopener">{{ match ($key) { 'brand_pack' => __('Buy the brand pack'), 'commercial' => __('Request a quote'), default => __('Get ').$option['name'] } }}</a>
+                @elseif ($key === 'commercial' && $canQuote)
+                  <button class="btn {{ $key === $plan->next() ? '' : 'ghost' }}" type="button" data-quote-open aria-haspopup="dialog" aria-controls="quote-dialog">{{ __('Request a quote') }}</button>
+                @elseif ($url = \App\Support\LicencePlan::buyUrl($key))
+                  <a class="btn {{ $key === $plan->next() ? '' : 'ghost' }}" href="{{ $url }}" target="_blank" rel="noopener">{{ match ($key) { 'brand_pack' => __('Buy the brand pack'), 'commercial' => __('Request a quote'), default => __('Get ').$option['name'] } }}</a>
                 @endif
               @endif
             </div>
           @endforeach
         </div>
+        @if ($plan->multiPageEnded())
+          <p class="bx-fine">{{ __('Ended with the term. Existing pages keep running (') }}{{ $plan->activePages }} {{ __('in use); new pages cannot be created and archived pages cannot be reactivated.') }}</p>
+        @elseif (! $plan->multiPage && $plan->activePages > 1)
+          <p class="bx-fine">{{ __('This installation has :n active status pages. They keep running, but without Supported no page can be added or reactivated.', ['n' => $plan->activePages]) }}</p>
+        @endif
 
         <div class="bx-plan-act">
           <a class="linkbtn" href="{{ $buyUrl }}" target="_blank" rel="noopener">{{ __('Compare plans') }}</a>
@@ -419,49 +388,113 @@
   @php($ordered = \App\Support\LicencePlan::PLANS[$order['key']])
   @php($currency = strtolower((string) $order['currency']))
   @php($money = fn ($cents) => ($currency === 'eur' ? '€ ' : strtoupper($currency).' ').number_format(((int) $cents) / 100, 2))
-  @php($yearly = is_int($order['renews'] ?? null))
+  @php($yearlyOrder = is_int($order['renews'] ?? null))
   @php($shop = \App\Services\PortalOrders::shopHost())
-  <dialog class="modal bx-order" id="order-dialog" aria-labelledby="order-title">
-    <form class="panel" method="POST" action="{{ route('admin.order.start', $order['key']) }}">@csrf
-      <div class="panel-hd"><h3 id="order-title">{{ __('Order :plan', ['plan' => $ordered['name']]) }}</h3><span class="hint">{{ __($ordered['term']) }}</span></div>
-      <div class="panel-bd">
-        <p class="modal-say">{{ implode(', ', array_map(fn (string $line) => __($line), $ordered['includes'])) }}.</p>
-        <div class="ord-lines">
-          <div><span>{{ $yearly ? __(':plan, first year', ['plan' => $ordered['name']]) : $ordered['name'] }}</span><b>{{ $money($order['price']) }}</b></div>
+  <dialog class="ow" id="order-dialog" aria-labelledby="order-title">
+    <form class="box" method="POST" action="{{ route('admin.order.start', $order['key']) }}">@csrf
+      <div class="get">
+        <span class="lbl">{{ __('Order') }} · {{ __($ordered['term']) }}</span>
+        <h3 class="route" id="order-title" aria-label="{{ __('Order :plan', ['plan' => $ordered['name']]) }}">
+          <span class="chip">{{ $plan->name() }}</span><span class="line" aria-hidden="true"></span><span class="chip to">{{ $ordered['name'] }}</span>
+        </h3>
+        @include('partials.plan-changes', ['rows' => $plan->changes($order['key'])])
+        <p class="for">{{ __('Key for') }}<b>{{ \App\Services\License::thisHost() }}</b>{{ __('Licensed to') }}<b>{{ is_string($order['issued_to'] ?? null) ? $order['issued_to'] : __('The email address you give on the payment page') }}</b></p>
+      </div>
+      <div class="pay">
+        <span class="lbl">{{ __('Your order') }}</span>
+        <button type="button" class="x" data-ow-close aria-label="{{ __('Close') }}">×</button>
+        <div class="rows">
+          <div><span>{{ $yearlyOrder ? __(':plan, first year', ['plan' => $ordered['name']]) : $ordered['name'] }}</span><b>{{ $money($order['price']) }}</b></div>
           @foreach ($order['deductions'] as $line)
-            <div class="minus"><span>{{ __(':plan you already own', ['plan' => (string) ($line['name'] ?? '')]) }}</span><b>− {{ $money($line['amount'] ?? 0) }}</b></div>
+            <div class="m"><span>{{ __(':plan you already own', ['plan' => (string) ($line['name'] ?? '')]) }}</span><b>− {{ $money($line['amount'] ?? 0) }}</b></div>
           @endforeach
-          <div class="total"><span>{{ __('To pay today') }}</span><b>{{ $money($order['total']) }}</b></div>
         </div>
-        <p class="ord-after">
-          {{ $yearly ? __('Renews at :price a year from :date, until you cancel.', ['price' => $money($order['renews']), 'date' => now()->addYear()->translatedFormat('j F Y')]) : __('One payment, no renewal.') }}
+        <div class="tot">
+          <span class="lbl">{{ __('To pay today') }}</span>
+          <div class="sum"><b>{{ $money($order['total']) }}</b>@if ($order['deductions'] !== [])<span class="was">{{ $money($order['price']) }}</span>@endif</div>
+        </div>
+        <p class="fine">
+          {{ $yearlyOrder ? __('Renews at :price a year from :date, until you cancel.', ['price' => $money($order['renews']), 'date' => now()->addYear()->translatedFormat('j F Y')]) : __('One payment, no renewal.') }}
           {{ __('Your total, with any VAT, is shown on the payment page before you pay.') }}
         </p>
-        <dl class="ord-meta">
-          <dt>{{ __('Key for') }}</dt>
-          <dd>{{ \App\Services\License::thisHost() }}<small>{{ __('The address of this installation') }}</small></dd>
-          <dt>{{ __('Licensed to') }}</dt>
-          <dd>{{ is_string($order['issued_to'] ?? null) ? $order['issued_to'] : __('The email address you give on the payment page') }}</dd>
-        </dl>
-        <p class="ord-sent">
+        <div class="act">
+          <button class="btn" type="submit" autofocus>{{ __('Continue to payment') }}</button>
+          <button type="button" class="btn ghost" data-ow-close>{{ __('Cancel') }}</button>
+        </div>
+        <p class="fine sent">
           {{ $plan->hasKey ? __('To work out this price, Pharos sent your licence key and this address to :shop.', ['shop' => $shop]) : __('To prepare this order, Pharos sent this address to :shop.', ['shop' => $shop]) }}
           {{ __('You pay on the payment page of Stripe. After payment the new key is activated here by itself, and you get it by email too.') }}
         </p>
-        <div class="modal-act">
-          <button type="button" class="btn ghost" data-order-close>{{ __('Cancel') }}</button>
-          <button class="btn" type="submit">{{ __('Continue to payment') }}</button>
-        </div>
       </div>
     </form>
   </dialog>
-  <script @nonce>
-  (function () {
-    var dialog = document.getElementById('order-dialog');
-    dialog.showModal();
-    dialog.querySelector('[data-order-close]').addEventListener('click', function () { dialog.close(); });
-  })();
-  </script>
 @endif
+
+{{-- ============ quote window ============ --}}
+@if ($canQuote && $plan->isUpgrade('commercial'))
+  @php($quoteContext = \App\Http\Controllers\Admin\FeedbackController::context(app(\App\Services\License::class), (string) config('pharos.version')))
+  <dialog class="ow" id="quote-dialog" aria-labelledby="quote-title" @if ($errors->has('quote') || old('organisation') !== null) data-open @endif>
+    <form class="box" method="POST" action="{{ route('admin.quote') }}">@csrf
+      <div class="get">
+        <span class="lbl">{{ __('Quote') }} · {{ __('Yearly') }}</span>
+        <h3 class="route" id="quote-title" aria-label="{{ __('Request a quote') }}">
+          <span class="chip">{{ $plan->name() }}</span><span class="line" aria-hidden="true"></span><span class="chip to">{{ \App\Support\LicencePlan::PLANS['commercial']['name'] }}</span>
+        </h3>
+        @include('partials.plan-changes', ['rows' => $plan->changes('commercial')])
+        <p class="note">{{ __('A commercial licence is quoted per organisation. We answer by email, usually within a working day.') }}</p>
+        <p class="for">{{ __('Quote for') }}<b>{{ $quoteContext['address'] }}</b></p>
+      </div>
+      <div class="pay">
+        <span class="lbl">{{ __('Your request') }}</span>
+        <button type="button" class="x" data-ow-close aria-label="{{ __('Close') }}">×</button>
+        @error('quote')<p class="fine" role="alert" style="color:var(--red-ink);margin-top:12px">{{ $message }}</p>@enderror
+        <div class="f">
+          <label for="quote-organisation">{{ __('Organisation') }}</label>
+          <input id="quote-organisation" name="organisation" type="text" maxlength="120" required value="{{ old('organisation', $brand['name']) }}">
+          @error('organisation')<span class="fine" style="color:var(--red-ink)">{{ $message }}</span>@enderror
+        </div>
+        <div class="two-f">
+          <div class="f">
+            <label for="quote-email">{{ __('We answer at') }}</label>
+            <input id="quote-email" name="email" type="email" maxlength="190" required value="{{ old('email', auth()->user()->email) }}">
+          </div>
+          <div class="f">
+            <label for="quote-pages">{{ __('Status pages') }}</label>
+            <input id="quote-pages" name="pages" type="number" min="1" max="9999" required value="{{ old('pages', max(1, $plan->activePages)) }}">
+          </div>
+        </div>
+        @error('email')<span class="fine" style="color:var(--red-ink)">{{ $message }}</span>@enderror
+        @error('pages')<span class="fine" style="color:var(--red-ink)">{{ $message }}</span>@enderror
+        <div class="f">
+          <label for="quote-message">{{ __('Anything we should know') }} <small>({{ __('optional') }})</small></label>
+          <textarea id="quote-message" name="message" rows="3" maxlength="4000">{{ old('message') }}</textarea>
+        </div>
+        <label class="ctx">
+          <input type="checkbox" name="with_context" value="1" @checked(old('organisation') === null || old('with_context'))>
+          <span><b>{{ __('Add version, plan and address') }}</b>Pharos {{ $quoteContext['version'] }}, {{ $quoteContext['plan'] }}, {{ $quoteContext['address'] }}. {{ __('Helps us find your licence and reproduce a problem.') }}</span>
+        </label>
+        <div class="act">
+          <button class="btn" type="submit">{{ __('Send request') }}</button>
+          <button type="button" class="btn ghost" data-ow-close>{{ __('Cancel') }}</button>
+        </div>
+        <p class="fine sent">{{ __('Only what you see here is sent, and only when you press Send.') }}</p>
+      </div>
+    </form>
+  </dialog>
+@endif
+
+<script @nonce>
+(function () {
+  var order = document.getElementById('order-dialog'), quote = document.getElementById('quote-dialog');
+  if (order) order.showModal();
+  if (quote && quote.hasAttribute('data-open') && !order) quote.showModal();
+  document.addEventListener('click', function (event) {
+    if (quote && event.target.closest('[data-quote-open]')) { quote.showModal(); quote.querySelector('input:not([type=hidden])').focus(); }
+    var close = event.target.closest('[data-ow-close]');
+    if (close) close.closest('dialog').close();
+  });
+})();
+</script>
 
 <script @nonce defer src="{{ asset('assets/pharos-branding.js') }}?v={{ @filemtime(public_path('assets/pharos-branding.js')) }}"></script>
 @endsection
