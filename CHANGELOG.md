@@ -6,6 +6,9 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 
 ## [Unreleased]
 
+### Changed
+- A new passkey carries the name from **Branding → Name**, so a password manager files it under your name instead of "Pharos". Passkeys added before keep their name and keep working.
+
 ### Fixed
 - Status page: pointing at a day no longer draws the day column across a service's response time card.
 

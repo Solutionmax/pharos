@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Passkey;
 use App\Models\PasskeyChallenge;
+use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -106,6 +107,19 @@ class PasskeysTest extends TestCase
         $user = User::factory()->create();
         $this->actingAs($user)->postJson('/admin/profile/passkeys/options', ['current_password' => 'wrong'])->assertStatus(422);
         $this->actingAs($user)->postJson('/admin/profile/passkeys/options', ['current_password' => 'password'])->assertOk()->assertJsonPath('publicKey.authenticatorSelection.userVerification', 'required');
+    }
+
+    /** A password manager files the passkey under this name: the page's own, not ours. */
+    public function test_a_new_passkey_carries_the_name_from_branding(): void
+    {
+        config(['monitoring.webauthn_origin' => 'https://localhost']);
+        $user = User::factory()->create();
+        $this->actingAs($user)->postJson('/admin/profile/passkeys/options', ['current_password' => 'password'])->assertOk()->assertJsonPath('publicKey.rp.name', 'Pharos');
+
+        Setting::put('brand.name', 'Northwind Hosting');
+        $this->actingAs($user)->postJson('/admin/profile/passkeys/options', ['current_password' => 'password'])->assertOk()
+            ->assertJsonPath('publicKey.rp.name', 'Northwind Hosting')
+            ->assertJsonPath('publicKey.rp.id', 'localhost');
     }
 
     public function test_password_registration_form_is_safe_without_javascript(): void

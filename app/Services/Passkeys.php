@@ -17,7 +17,8 @@ class Passkeys
     {
         $origin = $this->origin();
 
-        return new WebAuthn('Pharos', parse_url($origin, PHP_URL_HOST), ['none'], true);
+        // The name a password manager files the passkey under: the page's own (Branding → Name, free).
+        return new WebAuthn(app(Branding::class)->name(), parse_url($origin, PHP_URL_HOST), ['none'], true);
     }
 
     public function origin(): string
