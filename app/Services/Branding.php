@@ -105,6 +105,18 @@ class Branding
         return $this->licensed() ? $this->assetUrl('brand.logo_path') : null;
     }
 
+    /**
+     * The uploaded (light) logo as a file on this server, for a renderer that
+     * reads files rather than URLs: the monthly report PDF. Null without the
+     * Brand pack or when the file is gone, as for the URL.
+     */
+    public function logoPath(): ?string
+    {
+        $path = $this->licensed() ? Setting::get('brand.logo_path') : null;
+
+        return $path && Storage::disk('public')->exists($path) ? Storage::disk('public')->path($path) : null;
+    }
+
     /** Second logo for the dark theme; the light one is the fallback. */
     public function logoDarkUrl(): ?string
     {

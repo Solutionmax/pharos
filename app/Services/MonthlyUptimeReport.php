@@ -89,11 +89,12 @@ class MonthlyUptimeReport
     /**
      * What the admin reads around the rows: the month as one figure (the measured
      * seconds of every service together, the rule each row uses), the incidents
-     * that began in it, and per service one entry per day of the month.
+     * that began in it, and per service one entry per day of the month. The PDF
+     * shows the same; a visitor's copy counts only the public incidents.
      *
      * @return array{uptime: ?float, down_seconds: int, with_data: int, incidents: int, days: array<int, list<array{day: string, tone: string, pct: ?float}>>}
      */
-    public function adminNotes(array $report): array
+    public function adminNotes(array $report, bool $publicIncidents = false): array
     {
         $start = CarbonImmutable::createFromFormat('!Y-m', $report['month'], 'UTC');
         $up = (int) array_sum(array_column($report['rows'], 'up_seconds'));
@@ -103,8 +104,9 @@ class MonthlyUptimeReport
             'uptime' => $up + $down > 0 ? round($up / ($up + $down) * 100, 2) : null,
             'down_seconds' => $down,
             'with_data' => count(array_filter($report['rows'], fn (array $row) => $row['uptime'] !== null)),
-            // Every incident of this page, internal ones too: this is the admin.
-            'incidents' => Incident::query()->where('occurred_at', '>=', $start)->where('occurred_at', '<', $start->addMonth())->count(),
+            // Every incident of this page, internal ones too, unless a visitor reads it.
+            'incidents' => Incident::query()->when($publicIncidents, fn ($query) => $query->public())
+                ->where('occurred_at', '>=', $start)->where('occurred_at', '<', $start->addMonth())->count(),
             'days' => $this->days($report),
         ];
     }

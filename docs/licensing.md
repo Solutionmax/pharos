@@ -33,8 +33,8 @@ longer running your build.
 | Commercial licence | from € 599 per year, by quote | `brand_pack`, `multi_pages`, no page limit, `expires_at` one year out | unlimited |
 
 - **Free**: every feature of the core, 1 status page, the "Powered by Pharos" footer credit.
-- **Brand pack**: own logo (light and dark), favicon, logo in email and editable mail
-  templates, footer credit removed. Keeps working forever.
+- **Brand pack**: own logo (light and dark), favicon, logo in email and on the monthly
+  report PDF, editable mail templates, footer credit removed. Keeps working forever.
 - **Supported**: the Brand pack included and kept, email support, and up to 5 status pages, each with its own components, subscribers, branding, email,
   integrations and user roles per page.
 - **Commercial licence**: everything in Supported, unlimited status pages, and the AGPL

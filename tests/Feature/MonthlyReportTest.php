@@ -76,7 +76,7 @@ class MonthlyReportTest extends TestCase
             $process = new Process(['pdftotext', $path, '-']);
             $process->mustRun();
             $this->assertStringContainsString('Üptime', $process->getOutput());
-            $this->assertStringContainsString('2026-09', $process->getOutput());
+            $this->assertStringContainsString('September 2026', $process->getOutput());
         } finally {
             unlink($path);
         }

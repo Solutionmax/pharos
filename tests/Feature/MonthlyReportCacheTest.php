@@ -10,8 +10,12 @@ use App\Models\Setting;
 use App\Models\StatusPage;
 use App\Models\UptimeDay;
 use App\Models\User;
+use App\Services\License;
 use App\Services\PageContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
+use Tests\Support\GrantsBrandPack;
+use Tests\Support\ReadsPdfImages;
 use Tests\TestCase;
 
 /**
@@ -20,7 +24,7 @@ use Tests\TestCase;
  */
 class MonthlyReportCacheTest extends TestCase
 {
-    use RefreshDatabase;
+    use GrantsBrandPack, ReadsPdfImages, RefreshDatabase;
 
     private Component $api;
 
@@ -63,6 +67,27 @@ class MonthlyReportCacheTest extends TestCase
         $this->assertSame($first, $this->get('/reports.pdf?month=2026-09')->getContent());
         $this->travel(ReportController::FINISHED_MONTH_SECONDS + 60)->seconds();
         $this->assertNotSame($first, $this->get('/reports.pdf?month=2026-09')->getContent());
+    }
+
+    public function test_a_new_logo_or_a_lapsed_key_is_a_new_file(): void
+    {
+        $this->grantBrandPack();
+        Storage::fake('public');
+        Storage::disk('public')->put('brand/logo.png', $this->logoPng(120, 30));
+        Setting::put('brand.logo_path', 'brand/logo.png');
+        $this->day('2026-09-01', 100, 0);
+        $first = (string) $this->get('/reports.pdf?month=2026-09')->assertOk()->getContent();
+        $this->assertSame($first, $this->get('/reports.pdf?month=2026-09')->getContent());
+        $this->assertSame([[120, 30]], array_map(fn ($image) => [$image['width'], $image['height']], $this->pdfImages($first)));
+
+        // Another picture under the same name is drawn at once, not after a day.
+        Storage::disk('public')->put('brand/logo.png', $this->logoPng(150, 30));
+        $second = (string) $this->get('/reports.pdf?month=2026-09')->assertOk()->getContent();
+        $this->assertSame([[150, 30]], array_map(fn ($image) => [$image['width'], $image['height']], $this->pdfImages($second)));
+
+        // So is a key that goes: the page name takes the logo's place.
+        app(License::class)->forget();
+        $this->assertSame([], $this->pdfImages((string) $this->get('/reports.pdf?month=2026-09')->assertOk()->getContent()));
     }
 
     public function test_the_current_month_is_cached_for_minutes_only(): void

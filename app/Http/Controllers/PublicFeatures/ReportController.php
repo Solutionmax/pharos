@@ -8,11 +8,16 @@ use App\Services\MonthlyUptimeReport;
 use App\Services\PageContext;
 use App\Services\PublicComponents;
 use App\Support\Csv;
+use Carbon\CarbonImmutable;
 use Closure;
+use Dompdf\Canvas;
 use Dompdf\Dompdf;
+use Dompdf\FontMetrics;
 use Dompdf\Options;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class ReportController extends Controller
 {
@@ -21,6 +26,9 @@ class ReportController extends Controller
 
     /** The month under way changes with every check, so its file is kept briefly. */
     public const CURRENT_MONTH_SECONDS = 600;
+
+    /** The left and right page margin of the PDF in points, as in its @page rule. */
+    private const PDF_MARGIN = 40;
 
     public function show(Request $request, MonthlyUptimeReport $reports)
     {
@@ -43,7 +51,12 @@ class ReportController extends Controller
             return view('public.report', ['report' => $report, 'notes' => $reports->visitorNotes($report)]);
         }
 
-        $render = fn () => $format === 'csv' ? $this->csv($reports->build($month, ! $admin)) : $this->pdf($reports->build($month, ! $admin));
+        $render = function () use ($format, $month, $admin, $reports): string {
+            $report = $reports->build($month, ! $admin);
+
+            // The PDF has the admin's figures; a visitor's copy counts only the public incidents.
+            return $format === 'csv' ? $this->csv($report) : $this->pdf($report, $reports->adminNotes($report, publicIncidents: ! $admin));
+        };
         // A public PDF costs seconds of CPU; anyone can ask for it, so it is made
         // once per month, page, language and set of visible services. The admin
         // copy shows every service and is rendered fresh.
@@ -62,8 +75,12 @@ class ReportController extends Controller
         $visible = PublicComponents::query()->orderBy('position')->orderBy('id')->limit(501)->get(['id', 'name'])
             ->map(fn ($component) => [$component->id, $component->name])->all();
         // What the file shows besides the numbers: the services, the page name,
-        // the accent colour and the release that drew it.
-        $fingerprint = hash('sha256', (string) json_encode([$visible, $page->name, app(Branding::class)->accent(), config('pharos.version')]));
+        // the accent colour, the release that drew it and, with the Brand pack,
+        // the logo (by its content, so a new picture under the same name counts).
+        $branding = app(Branding::class);
+        $logo = $branding->logoPath();
+        $fingerprint = hash('sha256', (string) json_encode([$visible, $page->name, $branding->accent(), config('pharos.version'),
+            $branding->licensed(), $logo, $logo === null ? null : hash_file('xxh128', $logo)]));
         $key = implode(':', ['pharos', 'report', $page->id, $month, app()->getLocale(), $format, $fingerprint]);
         $seconds = $month === now('UTC')->format('Y-m') ? self::CURRENT_MONTH_SECONDS : self::FINISHED_MONTH_SECONDS;
 
@@ -85,19 +102,56 @@ class ReportController extends Controller
         return $csv;
     }
 
-    private function pdf(array $report): string
+    private function pdf(array $report, array $notes): string
     {
-        $options = new Options(['isRemoteEnabled' => false, 'isPhpEnabled' => false, 'isJavascriptEnabled' => false, 'defaultFont' => 'DejaVu Sans', 'chroot' => [storage_path('app'), public_path('fonts')], 'tempDir' => storage_path('app'), 'fontDir' => storage_path('app'), 'fontCache' => storage_path('app')]);
+        // The fonts, Dompdf's own files and the public disk, where an uploaded logo lives; nothing else.
+        $chroot = [storage_path('app'), public_path('fonts'), Storage::disk('public')->path('')];
+        $options = new Options(['isRemoteEnabled' => false, 'isPhpEnabled' => false, 'isJavascriptEnabled' => false, 'defaultFont' => 'DejaVu Sans', 'chroot' => $chroot, 'tempDir' => storage_path('app'), 'fontDir' => storage_path('app'), 'fontCache' => storage_path('app')]);
         $pdf = new Dompdf($options);
         $pageName = app(PageContext::class)->page()->name;
-        $pdf->loadHtml(view('public.report-pdf', compact('report', 'pageName'))->render());
+        $period = CarbonImmutable::createFromFormat('!Y-m', $report['month'], 'UTC')->translatedFormat('F Y');
+        $logo = $this->logo();
+        $pdf->loadHtml(view('public.report-pdf', compact('report', 'notes', 'pageName', 'period', 'logo'))->render());
         $pdf->setPaper('A4', 'landscape');
         $pdf->render();
-        $canvas = $pdf->getCanvas();
-        $font = $pdf->getFontMetrics()->getFont('Plus Jakarta Sans', 'normal');
-        $canvas->page_text(34, $canvas->get_height() - 27, __('Monthly uptime report').' · '.$report['month'].' · UTC', $font, 8, [0.40, 0.44, 0.52]);
-        $canvas->page_text($canvas->get_width() - 72, $canvas->get_height() - 27, '{PAGE_NUM} / {PAGE_COUNT}', $font, 8, [0.40, 0.44, 0.52]);
+        $this->footer($pdf, Str::limit($pageName, 80).' · '.__('Monthly uptime report').' · '.$period);
 
         return (string) $pdf->output();
+    }
+
+    /** Under every page: what the file is on the left, the page count on the right margin. */
+    private function footer(Dompdf $pdf, string $text): void
+    {
+        $canvas = $pdf->getCanvas();
+        $sans = $pdf->getFontMetrics()->getFont('Plus Jakarta Sans', 'normal');
+        $mono = $pdf->getFontMetrics()->getFont('JetBrains Mono', 'normal');
+        $grey = [0.40, 0.44, 0.52];
+        $y = $canvas->get_height() - 30;
+        $canvas->page_text(self::PDF_MARGIN, $y, $text, $sans, 7.5, $grey);
+        // Measured per page, so "12 / 12" ends on the margin where "1 / 2" does.
+        $canvas->page_script(function (int $page, int $pages, Canvas $canvas, FontMetrics $metrics) use ($mono, $grey, $y) {
+            $count = $page.' / '.$pages;
+            $canvas->text($canvas->get_width() - self::PDF_MARGIN - $metrics->getTextWidth($count, $mono, 7), $y, $count, $mono, 7, $grey);
+        });
+    }
+
+    /**
+     * The Brand pack logo, when Dompdf can draw it on this server. PNG and WebP
+     * go through GD, which not every PHP has (the Docker image does not); JPEG
+     * does not need it. Without it, or for a file that is no picture, the page
+     * name heads the PDF instead.
+     */
+    private function logo(): ?string
+    {
+        $path = app(Branding::class)->logoPath();
+        // A broken upload is no reason to refuse the report: it falls back to the name.
+        $size = $path === null ? false : @getimagesize($path);
+
+        return match ($size === false ? null : $size[2]) {
+            IMAGETYPE_JPEG => $path,
+            IMAGETYPE_PNG => function_exists('imagecreatefrompng') ? $path : null,
+            IMAGETYPE_WEBP => function_exists('imagecreatefromwebp') ? $path : null,
+            default => null,
+        };
     }
 }

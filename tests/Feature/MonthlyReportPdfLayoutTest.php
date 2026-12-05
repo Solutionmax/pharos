@@ -29,10 +29,12 @@ class MonthlyReportPdfLayoutTest extends TestCase
             $text->mustRun();
             $output = $text->getOutput();
             $this->assertStringContainsString('North Üptime', $output);
-            $this->assertStringContainsString('2026-09', $output);
+            $this->assertStringContainsString('September 2026', $output);
             $this->assertStringContainsString('95.00%', $output);
-            $this->assertStringContainsString('1,140', $output);
-            $this->assertStringContainsString('2,590,800', $output);
+            // Time is written as time; the exact seconds (1,140 and 2,590,800) are in the CSV.
+            $this->assertStringContainsString('19 min', $output);
+            $this->assertStringContainsString('29 d 23 h', $output);
+            $this->assertStringNotContainsString('2,590,800', $output);
             for ($i = 1; $i <= 80; $i++) {
                 $this->assertStringContainsString(sprintf('Service %03d — Réseau Ж', $i), $output);
             }
@@ -43,9 +45,10 @@ class MonthlyReportPdfLayoutTest extends TestCase
                 $this->assertStringContainsString('UTC', $page);
                 $this->assertStringContainsString('North Üptime', $page);
                 $this->assertMatchesRegularExpression('/\d+\s*\/\s*'.count($pages).'\b/', $page);
+                // The column heads repeat on every page, in capitals like the admin's.
                 if (preg_match('/Service \d{3}/', $page)) {
-                    $this->assertStringContainsString('Coverage', $page);
-                    $this->assertStringContainsString('Uptime', $page);
+                    $this->assertStringContainsString('COVERAGE', $page);
+                    $this->assertStringContainsString('UPTIME', $page);
                 }
             }
 
@@ -53,6 +56,8 @@ class MonthlyReportPdfLayoutTest extends TestCase
             $fonts->mustRun();
             $this->assertMatchesRegularExpression('/PlusJakartaSans-Regular\s+.*yes\s+yes\s+yes/', $fonts->getOutput());
             $this->assertMatchesRegularExpression('/PlusJakartaSans-Bold\s+.*yes\s+yes\s+yes/', $fonts->getOutput());
+            // The labels and the page count are in the mono face, embedded too.
+            $this->assertMatchesRegularExpression('/JetBrainsMono-Regular\s+.*yes\s+yes\s+yes/', $fonts->getOutput());
         } finally {
             unlink($path);
         }
