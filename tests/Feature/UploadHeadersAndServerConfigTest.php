@@ -70,6 +70,9 @@ class UploadHeadersAndServerConfigTest extends TestCase
         $this->assertStringContainsString('a2enmod rewrite headers', $dockerfile);
         $this->assertStringContainsString('COPY docker/apache-hardening.conf /etc/apache2/conf-available/zz-pharos-hardening.conf', $dockerfile);
         $this->assertStringContainsString('RUN a2enconf zz-pharos-hardening', $dockerfile);
+        // Dompdf draws a PNG or WebP logo on the monthly report PDF through GD.
+        $this->assertStringContainsString('docker-php-ext-configure gd --with-jpeg --with-webp', $dockerfile);
+        $this->assertStringContainsString('docker-php-ext-install -j"$(nproc)" pdo_mysql bcmath zip gd', $dockerfile);
 
         $this->assertStringContainsString('ServerTokens Prod', $apache);
         $this->assertStringContainsString('ServerSignature Off', $apache);

@@ -7,7 +7,7 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 ## [Unreleased]
 
 ### Added
-- With the Brand pack the monthly report PDF carries your logo at the top of every page, the light one from **Appearance › Branding**. Without a key, or without an uploaded logo, the name of the status page stands there. A PNG or WebP logo is drawn with PHP's GD extension; where PHP has no GD the name stands there too, a JPEG logo works everywhere.
+- With the Brand pack the monthly report PDF carries your logo at the top of every page, the light one from **Appearance › Branding**. Without a key, or without an uploaded logo, the name of the status page stands there. A PNG or WebP logo is drawn with PHP's GD extension, which the Docker image now includes. On a server whose PHP has no GD the name stands there instead; a JPEG logo works everywhere.
 
 ### Changed
 - A new passkey carries the name from **Branding → Name**, so a password manager files it under your name instead of "Pharos". Passkeys added before keep their name and keep working.

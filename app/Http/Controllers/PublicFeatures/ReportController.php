@@ -137,7 +137,7 @@ class ReportController extends Controller
 
     /**
      * The Brand pack logo, when Dompdf can draw it on this server. PNG and WebP
-     * go through GD, which not every PHP has (the Docker image does not); JPEG
+     * go through GD, which not every PHP has (the Docker image does); JPEG
      * does not need it. Without it, or for a file that is no picture, the page
      * name heads the PDF instead.
      */

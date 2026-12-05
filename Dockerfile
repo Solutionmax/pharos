@@ -8,11 +8,14 @@ ENV PHAROS_VERSION=${VERSION}
 
 # unzip is not in the base image, and without it composer cannot unpack a single
 # package from dist. OPcache is part of PHP itself since 8.5; the ini below tunes it.
+# GD with JPEG and WebP: Dompdf needs it to draw a PNG or WebP logo on the
+# monthly report PDF.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends unzip libzip-dev \
+ && apt-get install -y --no-install-recommends unzip libzip-dev libpng-dev libjpeg62-turbo-dev libwebp-dev \
  && rm -rf /var/lib/apt/lists/* \
  && a2enmod rewrite headers \
- && docker-php-ext-install -j"$(nproc)" pdo_mysql bcmath zip \
+ && docker-php-ext-configure gd --with-jpeg --with-webp \
+ && docker-php-ext-install -j"$(nproc)" pdo_mysql bcmath zip gd \
  && printf 'opcache.enable=1\nopcache.validate_timestamps=0\nopcache.memory_consumption=128\n' \
     > /usr/local/etc/php/conf.d/opcache.ini \
  && printf 'expose_php=Off\n' > /usr/local/etc/php/conf.d/hardening.ini
