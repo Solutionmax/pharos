@@ -11,6 +11,9 @@ use App\Models\CheckResult;
 use App\Models\Incident;
 use App\Models\IncidentUpdate;
 use App\Models\Maintenance;
+use App\Models\ServerAgent;
+use App\Models\ServerContainer;
+use App\Models\ServerSample;
 use App\Models\UptimeDay;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Collection;
@@ -54,7 +57,7 @@ class CheckRunner
         // drew a blip on the page. Only for a check that was healthy: one that is
         // already failing is not asked twice, or a round of checks would take twice
         // as long during an outage. A heartbeat either called in or it did not.
-        if (! $probe->ok && $check->consecutive_failures === 0 && $check->type !== CheckType::Heartbeat) {
+        if (! $probe->ok && $check->consecutive_failures === 0 && ! $check->type->isPushed()) {
             $probe = $this->probe->run($check);
         }
         $result = app(ProbeQuorum::class)->combine($check, $probe);
@@ -63,7 +66,7 @@ class CheckRunner
             if ($check->component->status !== ComponentStatus::UnderMaintenance) {
                 $check->component->update(['status' => ComponentStatus::PerformanceIssues]);
             }
-            if ($check->type !== CheckType::Heartbeat) {
+            if (! $check->type->isPushed()) {
                 $check->update(['last_run_at' => $now]);
             }
 
@@ -93,8 +96,8 @@ class CheckRunner
             $check->consecutive_failures++;
             $check->consecutive_successes = 0;
         }
-        // A heartbeat's last_run_at is owned by whoever pings in, not by the runner.
-        if ($check->type !== CheckType::Heartbeat) {
+        // A heartbeat's or an agent's last_run_at is owned by whoever reports in, not by the runner.
+        if (! $check->type->isPushed()) {
             $check->last_run_at = $now;
         }
         $check->save();
@@ -140,8 +143,11 @@ class CheckRunner
         $day->increment($column, $seconds);
 
         if (! $result->ok) {
-            $day->worst_status = ComponentStatus::MajorOutage;
-            $day->save();
+            $down = $this->downStatus($check);
+            if ($down === ComponentStatus::MajorOutage || $day->worst_status->value < $down->value) {
+                $day->worst_status = $down;
+                $day->save();
+            }
         }
     }
 
@@ -156,8 +162,9 @@ class CheckRunner
         }
 
         if (! $result->ok && $check->consecutive_failures >= $check->retries) {
-            if ($component->status !== ComponentStatus::MajorOutage) {
-                $component->update(['status' => ComponentStatus::MajorOutage]);
+            $down = $this->downStatus($check);
+            if ($component->status !== $down) {
+                $component->update(['status' => $down]);
                 $this->openIncident($check, $result, $now);
             }
 
@@ -172,7 +179,8 @@ class CheckRunner
         // the form says it will overwrite. Under maintenance is the one deliberate
         // state a probe cannot judge, so that stays until someone clears it. An
         // answer that came too slowly is not healthy either: see slowStatus().
-        $status = $this->slowStatus($check, $result, $now) ?? ($result->degraded ? ComponentStatus::PerformanceIssues : ComponentStatus::Operational);
+        $status = $this->slowStatus($check, $result, $now) ?? $this->limitStatus($check, $now)
+            ?? ($result->degraded ? ComponentStatus::PerformanceIssues : ComponentStatus::Operational);
         if (! in_array($component->status, [$status, ComponentStatus::UnderMaintenance], true)) {
             $component->update(['status' => $status]);
         }
@@ -196,7 +204,15 @@ class CheckRunner
      */
     protected function recoveryStreak(Check $check): int
     {
-        return $check->type === CheckType::Heartbeat ? 1 : self::RECOVERY_STREAK;
+        return in_array($check->type, [CheckType::Heartbeat, CheckType::Agent], true) ? 1 : self::RECOVERY_STREAK;
+    }
+
+    /** What a failed check shows: a major outage, or what the server chose for a stopped container. */
+    protected function downStatus(Check $check): ComponentStatus
+    {
+        return $check->type === CheckType::Container
+            ? ServerAgents::stoppedStatus(ServerContainer::with('agent')->where('component_id', $check->component_id)->first()?->agent)
+            : ComponentStatus::MajorOutage;
     }
 
     /**
@@ -224,12 +240,13 @@ class CheckRunner
     protected function openIncident(Check $check, ProbeResult $result, \DateTimeInterface $now): Incident
     {
         $since = $this->streakStart($check, false, $check->retries, $now);
+        $down = $this->downStatus($check);
 
-        $incident = DB::transaction(function () use ($check, $result, $since) {
+        $incident = DB::transaction(function () use ($check, $result, $since, $down) {
             $incident = Incident::create([
                 'name' => __(':component unreachable', ['component' => $check->component->name], Localization::page()),
                 'status' => IncidentStatus::Investigating,
-                'impact' => 'major',
+                'impact' => $down === ComponentStatus::MajorOutage ? Impact::Major->value : Impact::Minor->value,
                 'source' => 'check',
                 // A hidden or switched off service keeps its outage off the public page.
                 'visibility' => PublicComponents::automaticVisibility([$check->component_id]),
@@ -239,7 +256,7 @@ class CheckRunner
             ]);
 
             $incident->components()->attach($check->component_id, [
-                'status' => ComponentStatus::MajorOutage->value,
+                'status' => $down->value,
             ]);
 
             IncidentUpdate::create([
@@ -301,6 +318,83 @@ class CheckRunner
         $this->openSlowIncident($check, $slow);
 
         return $check->slow_status;
+    }
+
+    /**
+     * The status the limits of a server hold it at, or null when they have nothing to say.
+     * Like a slow check: a limit that held for "Too high for" minutes opens a Limit incident
+     * (unless the server only changes its status), RECOVERY_STREAK reports under every limit
+     * close it, and in between the server stays where the limit put it.
+     */
+    protected function limitStatus(Check $check, \DateTimeInterface $now): ?ComponentStatus
+    {
+        if ($check->type !== CheckType::Agent || ($agent = ServerAgent::where('component_id', $check->component_id)->first()) === null) {
+            return null;
+        }
+        $limits = app(ServerLimits::class);
+        $key = 'limit:'.$check->component_id;
+        $breach = $limits->breach($agent, $now);
+        $open = Incident::where('grouping_key', $key)->where('auto_resolve', true)->whereNull('resolved_at')->latest('occurred_at')->first();
+
+        if ($open !== null) {
+            if ($breach !== null) {
+                return $breach['status'];
+            }
+            if (! $limits->calm($agent, self::RECOVERY_STREAK)) {
+                return ComponentStatus::tryFrom((int) $open->components()->whereKey($check->component_id)->first()?->pivot?->getAttribute('status')) ?? ComponentStatus::PerformanceIssues;
+            }
+            $this->closeIncident($key, fn () => $this->calmSince($check, $now), fn () => CheckMessages::underLimits($check, self::RECOVERY_STREAK), $now);
+
+            return null;
+        }
+        if ($breach === null || $check->component->status === ComponentStatus::UnderMaintenance) {
+            return null;
+        }
+        if ($agent->too_high_incident) {
+            $this->openLimitIncident($check, $agent, $breach);
+        }
+
+        return $breach['status'];
+    }
+
+    /** When the run of reports under every limit began: the first of the last RECOVERY_STREAK. */
+    protected function calmSince(Check $check, \DateTimeInterface $now): CarbonInterface
+    {
+        $first = ServerSample::where('component_id', $check->component_id)
+            ->orderByDesc('reported_at')->orderByDesc('id')->offset(self::RECOVERY_STREAK - 1)->first();
+
+        return $first !== null ? $first->reported_at : Carbon::instance($now);
+    }
+
+    /** @param  array{measure: string, status: ComponentStatus, since: int, limit: int}  $breach */
+    protected function openLimitIncident(Check $check, ServerAgent $agent, array $breach): void
+    {
+        $since = Carbon::createFromTimestampUTC($breach['since']);
+
+        $incident = DB::transaction(function () use ($check, $agent, $breach, $since) {
+            $incident = Incident::create([
+                'name' => CheckMessages::limitTitle($check, $breach['measure'], $breach['limit']),
+                'status' => IncidentStatus::Investigating,
+                'impact' => $breach['status'] === ComponentStatus::PartialOutage ? Impact::Major->value : Impact::Minor->value,
+                'source' => 'check',
+                'visibility' => PublicComponents::automaticVisibility([$check->component_id]),
+                'auto_resolve' => true,
+                'grouping_key' => 'limit:'.$check->component_id,
+                'occurred_at' => $since,
+            ]);
+            $incident->components()->attach($check->component_id, ['status' => $breach['status']->value]);
+            IncidentUpdate::create([
+                'incident_id' => $incident->id,
+                'status' => IncidentStatus::Investigating,
+                'message' => CheckMessages::aboveLimit($check, $breach['measure'], $breach['limit'], (int) $agent->too_high_minutes, $agent->last[$breach['measure']] ?? null),
+                'automatic' => true,
+                'created_at' => $since,
+            ]);
+
+            return $incident;
+        });
+
+        $this->webhook->incidentChanged($incident->fresh('components'), 'incident.created');
     }
 
     /**

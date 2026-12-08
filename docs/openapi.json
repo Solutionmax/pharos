@@ -101,6 +101,10 @@
       "description": "Used by other Pharos installations that run this installation's checks."
     },
     {
+      "name": "Server agent",
+      "description": "Used by the agent on a server that reports its CPU, RAM, disks, temperature and Docker containers."
+    },
+    {
       "name": "Scheduler",
       "description": "Web cron fallback for hosting without cron. Outside /api/v1."
     },
@@ -3256,6 +3260,306 @@
         }
       }
     },
+    "/agent/report": {
+      "servers": [
+        {
+          "url": "https://{host}/api/v1",
+          "description": "The first status page of the installation.",
+          "variables": {
+            "host": {
+              "default": "status.example.com",
+              "description": "The main address of your Pharos installation, with its base folder if it has one. The API answers there only, not on the custom domain of a status page."
+            }
+          }
+        }
+      ],
+      "post": {
+        "operationId": "agentReport",
+        "tags": [
+          "Server agent"
+        ],
+        "summary": "Report the numbers of a server",
+        "description": "What the server agent sends once a minute; see docs/server-agent.md. Sizes in KiB. Body at most 128 KiB. Rate limit: 6 reports a minute per key, and 300 requests a minute per calling address. Nothing that was sent is ever echoed back.",
+        "security": [
+          {
+            "agentKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "v",
+                  "host",
+                  "cores",
+                  "cpu",
+                  "mem",
+                  "disks"
+                ],
+                "properties": {
+                  "v": {
+                    "type": "integer",
+                    "const": 1
+                  },
+                  "host": {
+                    "type": "string",
+                    "maxLength": 253,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9.-]*$"
+                  },
+                  "os": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 120,
+                    "pattern": "^[\\x20-\\x7e]*$"
+                  },
+                  "cores": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 4096
+                  },
+                  "uptime": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 3153600000,
+                    "description": "Seconds since the server started."
+                  },
+                  "cpu": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "description": "Percent of all cores together."
+                  },
+                  "mem": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "total",
+                      "used"
+                    ],
+                    "properties": {
+                      "total": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1125899906842624,
+                        "description": "Memory of the server, KiB."
+                      },
+                      "used": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1125899906842624,
+                        "description": "Memory in use (not available), KiB; at most total."
+                      }
+                    }
+                  },
+                  "disks": {
+                    "type": "array",
+                    "maxItems": 32,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "mount",
+                        "total",
+                        "used"
+                      ],
+                      "properties": {
+                        "mount": {
+                          "type": "string",
+                          "maxLength": 255,
+                          "pattern": "^/"
+                        },
+                        "total": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1125899906842624,
+                          "description": "Size, KiB."
+                        },
+                        "used": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1125899906842624,
+                          "description": "In use, KiB; at most total."
+                        }
+                      }
+                    }
+                  },
+                  "temp": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": -50,
+                    "maximum": 150,
+                    "description": "Hottest CPU sensor in °C. Left out where the server has none."
+                  },
+                  "containers": {
+                    "type": "array",
+                    "maxItems": 200,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "name",
+                        "image",
+                        "state",
+                        "health",
+                        "restarts"
+                      ],
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$"
+                        },
+                        "image": {
+                          "type": "string",
+                          "maxLength": 255,
+                          "pattern": "^[\\x21-\\x7e]+$"
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "created",
+                            "running",
+                            "paused",
+                            "restarting",
+                            "removing",
+                            "exited",
+                            "dead"
+                          ]
+                        },
+                        "health": {
+                          "type": "string",
+                          "enum": [
+                            "none",
+                            "starting",
+                            "healthy",
+                            "unhealthy"
+                          ]
+                        },
+                        "restarts": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 10000000,
+                          "description": "Docker restart count of the container."
+                        },
+                        "started": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0,
+                          "maximum": 4102444800,
+                          "description": "Unix time the container last started."
+                        },
+                        "cpu": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "minimum": 0,
+                          "description": "Percent as docker stats shows it: 100 is one core, at most 100 times cores."
+                        },
+                        "mem": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0,
+                          "maximum": 1125899906842624,
+                          "description": "Memory in use, KiB."
+                        },
+                        "mem_limit": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0,
+                          "maximum": 1125899906842624,
+                          "description": "Memory limit in KiB; 0 when the container has none."
+                        }
+                      }
+                    },
+                    "description": "Left out where there is no Docker."
+                  }
+                }
+              },
+              "example": {
+                "v": 1,
+                "host": "db-01",
+                "os": "Ubuntu 24.04.1 LTS",
+                "cores": 8,
+                "uptime": 864000,
+                "cpu": 23.4,
+                "mem": {
+                  "total": 33554432,
+                  "used": 20468203
+                },
+                "disks": [
+                  {
+                    "mount": "/",
+                    "total": 524288000,
+                    "used": 492830720
+                  }
+                ],
+                "temp": 54.0,
+                "containers": [
+                  {
+                    "name": "nginx",
+                    "image": "nginx:1.27",
+                    "state": "running",
+                    "health": "healthy",
+                    "restarts": 0,
+                    "started": 1764633600,
+                    "cpu": 2.1,
+                    "mem": 49152,
+                    "mem_limit": 262144
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Stored."
+          },
+          "401": {
+            "description": "No key, a key in the wrong shape, an unknown key or a key that was renewed. The body is empty."
+          },
+          "403": {
+            "description": "The status page of this server is archived. The body is empty."
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "422": {
+            "description": "The report was refused: a field is missing, out of bounds or unknown. Which one is not said.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                },
+                "example": {
+                  "message": "The report was refused. Update the agent from this status page and try again."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 6 reports in a minute with this key, or too many requests from this address."
+          }
+        }
+      }
+    },
     "/cron": {
       "servers": [
         {
@@ -3601,6 +3905,11 @@
         "type": "http",
         "scheme": "bearer",
         "description": "PHAROS_WEB_CRON_TOKEN from .env."
+      },
+      "agentKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "The key of one server component, pa_ followed by 32 letters and digits, from the install line on its edit screen. Not an API token."
       }
     },
     "schemas": {

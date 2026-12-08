@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\CheckType;
 use App\Http\Controllers\Controller;
 use App\Models\ProbeJob;
 use App\Models\ProbeLocation;
@@ -34,7 +35,7 @@ class ProbeController extends Controller
             // Serialize claims per credential. Issue only when a serial worker is ready.
             ProbeLocation::withoutGlobalScopes()->whereKey($location->id)->lockForUpdate()->firstOrFail();
             $last = ProbeJob::where('probe_location_id', $location->id)->select('check_id')->selectRaw('MAX(created_at) AS last_issued_at')->groupBy('check_id');
-            $checks = $location->checks()->where('checks.enabled', true)->whereHas('component', fn ($q) => $q->where('enabled', true))->where('type', '!=', 'heartbeat')
+            $checks = $location->checks()->where('checks.enabled', true)->whereHas('component', fn ($q) => $q->where('enabled', true))->whereNotIn('type', CheckType::pushedValues())
                 ->leftJoinSub($last, 'last_job', fn ($join) => $join->on('checks.id', '=', 'last_job.check_id'))
                 ->orderBy('last_job.last_issued_at')->orderBy('checks.id')->limit(100)->get(['checks.*']);
             foreach ($checks as $check) {

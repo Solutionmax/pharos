@@ -10,7 +10,7 @@ class MonitoringRequestLimits
 {
     public function handle(Request $request, Closure $next)
     {
-        if (RequestBodyLimits::limit($request) !== 16384) {
+        if (! in_array(RequestBodyLimits::limit($request), [16384, RequestBodyLimits::AGENT_REPORT], true)) {
             return $next($request);
         }
         abort_if(RequestBodyLimits::tooLarge($request), 413);

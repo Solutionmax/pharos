@@ -77,6 +77,18 @@ class Component extends Model
         return $this->belongsToMany(Incident::class)->withPivot('status');
     }
 
+    /** @return HasOne<ServerAgent, $this> */
+    public function serverAgent(): HasOne
+    {
+        return $this->hasOne(ServerAgent::class);
+    }
+
+    /** The container this component stands for, when it was ticked on a server. @return HasOne<ServerContainer, $this> */
+    public function container(): HasOne
+    {
+        return $this->hasOne(ServerContainer::class);
+    }
+
     /** @return BelongsTo<ApiToken, $this> */
     public function reportedBy(): BelongsTo
     {

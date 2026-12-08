@@ -34,6 +34,10 @@ class CheckMessages
             $reason === 'Response exceeds 1 MiB' => self::say(':service answered with far more data than expected. We are looking into it.', $replace),
             $reason === 'Expected DNS record is missing' => self::say('The DNS record of :service is not what it should be. We are looking into it.', $replace),
             $reason === 'Never reported in' || str_starts_with($reason, 'No heartbeat since') => self::say(':service did not check in on time. We are looking into it.', $replace),
+            $reason === 'No report from the agent' => self::say(':service has stopped reporting. We are looking into it.', $replace),
+            $reason === 'No report from the server' => self::say(':service could not be checked: its server has stopped reporting. We are looking into it.', $replace),
+            $reason === 'Container stopped' => self::say(':service is not running. We are looking into it.', $replace),
+            $reason === 'Container is gone' => self::say(':service is no longer on its server. We are looking into it.', $replace),
             $reason === 'Location quorum failed' => self::say(':service could not be reached from most of our check locations. We are looking into it.', $replace),
             // An HTTP error while the certificate is close to expiry carries the expiry, not the code.
             str_starts_with($reason, 'TLS certificate expires') => self::say(':service answered with an error. We are looking into it.', $replace),
@@ -60,6 +64,37 @@ class CheckMessages
     public static function fastAgain(Check $check, int $streak): string
     {
         return self::say(':service answers within :limit ms again and has stayed fast for :n checks in a row.', ['service' => $check->component->name, 'limit' => $check->slow_ms, 'n' => $streak]);
+    }
+
+    /** The title of the incident a server limit opens, as a visitor reads it. */
+    public static function limitTitle(Check $check, string $measure, int $limit): string
+    {
+        $replace = ['component' => $check->component->name, 'limit' => $limit];
+
+        return match ($measure) {
+            'cpu' => self::say(':component: CPU above :limit%', $replace),
+            'ram' => self::say(':component: RAM above :limit%', $replace),
+            'disk' => self::say(':component: disk almost full', $replace),
+            default => self::say(':component: temperature above :limit °C', $replace),
+        };
+    }
+
+    public static function aboveLimit(Check $check, string $measure, int $limit, int $minutes, ?float $value): string
+    {
+        $unit = $measure === 'temp' ? ' °C' : '%';
+
+        return self::say(':service has been above its :measure limit of :limit for :minutes minutes, now at :value. This closes by itself once it is back under the limit.', [
+            'service' => $check->component->name,
+            'measure' => self::say(['cpu' => 'CPU', 'ram' => 'RAM', 'disk' => 'disk', 'temp' => 'temperature'][$measure] ?? $measure),
+            'limit' => $limit.$unit,
+            'minutes' => $minutes,
+            'value' => $value === null ? '?' : rtrim(rtrim(number_format($value, 1, '.', ''), '0'), '.').$unit,
+        ]);
+    }
+
+    public static function underLimits(Check $check, int $reports): string
+    {
+        return self::say(':service is back under its limits and has stayed there for :n reports in a row.', ['service' => $check->component->name, 'n' => $reports]);
     }
 
     /** @param  array<string, mixed>  $replace */
