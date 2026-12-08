@@ -95,3 +95,13 @@ jobs:
           docker pull -q "$IMAGE"
           docker run --rm --entrypoint sh "$IMAGE" -c \
             "grep -q \"'version' => env('PHAROS_VERSION', '$VERSION')\" config/pharos.php && php -r 'echo \"stamped \" . getenv(\"PHAROS_VERSION\") . PHP_EOL;'"
+
+      # mysqldump comes from the mysql image of the same platform; a missing
+      # library would only show at the first MySQL backup of a customer.
+      - name: mysqldump runs on every platform
+        env:
+          IMAGE: ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.version }}
+        run: |
+          for platform in linux/amd64 linux/arm64; do
+            docker run --rm --platform "$platform" --entrypoint mysqldump "$IMAGE" --version
+          done

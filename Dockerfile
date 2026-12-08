@@ -1,3 +1,8 @@
+# mysqldump for remote backups of a MySQL database. Debian only ships MariaDB's
+# client, which refuses the self-signed certificate of a MySQL 8.4 server; this one is
+# the client of that MySQL release, taken from its official image for the same platform.
+FROM mysql:8.4 AS mysql-client
+
 # Apache with mod_php, not because it is fashionable but because it is the same
 # shape as the shared hosting this has to run on. One image, one process.
 FROM php:8.5-apache
@@ -29,6 +34,9 @@ RUN sed -ri 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' \
 COPY docker/apache-hardening.conf /etc/apache2/conf-available/zz-pharos-hardening.conf
 RUN a2enconf zz-pharos-hardening
 
+COPY --from=mysql-client /usr/bin/mysqldump /usr/local/bin/mysqldump
+COPY --from=mysql-client /usr/share/doc/mysql-community-server-minimal/LICENSE /usr/share/doc/mysqldump/LICENSE
+
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 WORKDIR /var/www/html
 
@@ -39,17 +47,22 @@ RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist --no-in
 COPY . .
 # The version travels with the code, as in the release zip: stamp the config so
 # the Updates screen shows the tag even when the environment is not passed on.
+# database/data takes the SQLite volume. The copy in /opt/pharos is what the
+# entrypoint puts back when an older compose.yaml mounts a volume over database/.
 RUN sed -i "s/'version' => env('PHAROS_VERSION', '[^']*')/'version' => env('PHAROS_VERSION', '${VERSION}')/" config/pharos.php \
  && grep -q "'${VERSION}'" config/pharos.php \
  && composer dump-autoload --optimize --no-interaction \
+ && mkdir -p database/data /opt/pharos/database \
+ && cp -R database/migrations database/seeders database/factories /opt/pharos/database/ \
  && chown -R www-data:www-data storage bootstrap/cache database
 
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint
-RUN chmod +x /usr/local/bin/entrypoint
+COPY docker/healthcheck.sh /usr/local/bin/pharos-healthcheck
+RUN chmod +x /usr/local/bin/entrypoint /usr/local/bin/pharos-healthcheck
 
 EXPOSE 80
-# The framework's health route; curl is not in the image, PHP is.
+# /up for the app; for the scheduler container, the time of its last check run.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-  CMD php -r 'exit(@file_get_contents("http://127.0.0.1/up") === false ? 1 : 0);'
+  CMD ["pharos-healthcheck"]
 ENTRYPOINT ["entrypoint"]
 CMD ["apache2-foreground"]
