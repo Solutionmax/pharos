@@ -17,7 +17,8 @@ class MakeLicense extends Command
         {--key= : Path to the Ed25519 secret key (hex), defaults to PHAROS_LICENSE_SECRET_FILE}
         {--months= : Term in months; leave off for a key that never expires}
         {--domain= : Status page domain the key is tied to; leave off for a key that works anywhere}
-        {--status-pages= : Positive maximum number of active status pages; leave off for unlimited}';
+        {--status-pages= : Positive maximum number of active status pages; leave off for unlimited}
+        {--extra-pages= : Pages from Pages packs (3 per pack), kept after the term ends}';
 
     protected $description = 'Sign a licence key (vendor side)';
 
@@ -46,6 +47,18 @@ class MakeLicense extends Command
             }
         }
 
+        $extraPages = $this->option('extra-pages');
+
+        if ($extraPages !== null) {
+            $extraPages = filter_var($extraPages, FILTER_VALIDATE_INT, ['options' => ['min_range' => License::PAGES_PER_PACK, 'max_range' => License::MAX_EXTRA_PAGES]]);
+
+            if ($extraPages === false || $extraPages % License::PAGES_PER_PACK !== 0) {
+                $this->error('--extra-pages must be a multiple of '.License::PAGES_PER_PACK.', at most '.License::MAX_EXTRA_PAGES.'.');
+
+                return self::FAILURE;
+            }
+        }
+
         $claims = [
             'product' => 'pharos',
             'issued_to' => $this->argument('email'),
@@ -53,8 +66,10 @@ class MakeLicense extends Command
             'issued_at' => now()->toDateString(),
         ];
 
-        if ($statusPages !== null) {
-            $claims['limits'] = ['status_pages' => $statusPages];
+        $limits = array_filter(['status_pages' => $statusPages, 'extra_pages' => $extraPages], fn ($v) => $v !== null);
+
+        if ($limits !== []) {
+            $claims['limits'] = $limits;
         }
 
         // A yearly subscription needs a key that stops; a perpetual one must not

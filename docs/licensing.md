@@ -53,6 +53,10 @@ php artisan pharos:license:sign customer@example.net \
 
 For a commercial key, leave `--status-pages` off (no limit means unlimited).
 
+Pages packs go in `--extra-pages`, three per pack (`--extra-pages=6` for two packs, at most 300).
+They count on top of the plan and stay after `--months` runs out. A new key for a customer who
+bought packs must carry the same `--extra-pages`, or they lose the pages they paid for.
+
 The portal plans (`/account/buy/brand-pack`, `/account/buy/supported`) must sign keys with
 these features and limits; prices stay as Stripe price IDs in the portal config. The
 commercial licence is quoted individually and its key is signed by hand.

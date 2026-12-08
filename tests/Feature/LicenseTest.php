@@ -497,6 +497,36 @@ class LicenseTest extends TestCase
         $this->assertSame(4, $payload['limits']['status_pages']);
     }
 
+    public function test_the_signing_command_can_add_pages_packs(): void
+    {
+        $keyFile = tempnam(sys_get_temp_dir(), 'phk');
+        file_put_contents($keyFile, sodium_bin2hex($this->secret));
+        $this->withoutMockingConsoleOutput();
+        $sign = function (array $options) use ($keyFile): array {
+            $exitCode = Artisan::call('pharos:license:sign', ['email' => 'klant@example.com', '--key' => $keyFile] + $options);
+
+            return [$exitCode, trim(Artisan::output())];
+        };
+
+        try {
+            [$exitCode, $key] = $sign(['--features' => 'brand_pack,multi_pages', '--status-pages' => 5, '--extra-pages' => 6]);
+            $this->assertSame(0, $exitCode);
+            $this->assertSame(['status_pages' => 5, 'extra_pages' => 6], (new License)->verify($key, ignoreExpiry: true)['limits']);
+
+            // A pack alone, without any plan.
+            [$exitCode, $key] = $sign(['--features' => '', '--extra-pages' => 3]);
+            $this->assertSame(0, $exitCode);
+            $this->assertSame(['extra_pages' => 3], (new License)->verify($key, ignoreExpiry: true)['limits']);
+
+            foreach (['4', '0', '303', 'six'] as $wrong) {
+                [$exitCode] = $sign(['--extra-pages' => $wrong]);
+                $this->assertSame(1, $exitCode, "--extra-pages=$wrong must be refused");
+            }
+        } finally {
+            unlink($keyFile);
+        }
+    }
+
     public function test_the_branding_screen_shows_when_a_licence_runs_out(): void
     {
         Setting::put('license.key', $this->sign([
