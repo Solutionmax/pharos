@@ -32,10 +32,16 @@ class StatusPage extends Model
 
     protected $guarded = [];
 
-    protected $attributes = ['is_published' => false];
+    protected $attributes = ['is_published' => false, 'is_private' => false, 'private_remember' => '30d'];
+
+    /** The lock of a private page: never in an array, a JSON answer or the audit log. */
+    protected $hidden = ['private_password', 'private_key'];
 
     protected $casts = [
         'is_published' => 'boolean',
+        'is_private' => 'boolean',
+        'private_password' => 'hashed',
+        'private_key' => 'encrypted',
         'archived_at' => LocalTime::class,
         'created_at' => LocalTime::class,
         'updated_at' => LocalTime::class,
