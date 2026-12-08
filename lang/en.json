@@ -2125,5 +2125,6 @@
     "Webhooks are off for :name: no new sign ups, nothing new posted. Existing addresses are kept, and unsubscribing still works.": "Webhooks are off for :name: no new sign ups, nothing new posted. Existing addresses are kept, and unsubscribing still works.",
     "Webhooks are on for :name: visitors can subscribe an address of their own system, and new updates are posted to it.": "Webhooks are on for :name: visitors can subscribe an address of their own system, and new updates are posted to it.",
     "Who hears it when an incident is reported or resolved, or maintenance is planned": "Who hears it when an incident is reported or resolved, or maintenance is planned",
-    ":email email · :webhook webhook": ":email email · :webhook webhook"
+    ":email email · :webhook webhook": ":email email · :webhook webhook",
+    "A webhook confirms by answering a signed test call with the code it carries. After :n failed calls in a row it is paused until you resume it. Its whole address is stored encrypted; this list shows only the host.": "A webhook confirms by answering a signed test call with the code it carries. After :n failed calls in a row it is paused until you resume it. Its whole address is stored encrypted; this list shows only the host."
 }

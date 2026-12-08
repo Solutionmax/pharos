@@ -37,7 +37,7 @@
   <div class="bd" style="display:grid;gap:10px">
     @foreach ($channels as $channel => $on)
       <div class="switchrow" id="channel-{{ $channel }}">
-        <span class="t">
+        <span class="t" style="flex:1 1 300px">
           <strong>{{ $channelCopy[$channel]['name'] }} <span class="ix-state {{ $on ? 'ok' : 'off' }}">{{ $on ? __('On for') : __('Off for') }} {{ $switchPage }}</span></strong>
           <span class="s">{{ $channelCopy[$channel][$on ? 'on' : 'off'] }}</span>
         </span>
@@ -154,5 +154,8 @@
   an SMTP server while you post an update.') }}</p>
   <p>{{ __('The CSV holds active addresses only. Deleting a row removes the address and everything sent
   to it: use it for a "forget me" request.') }}</p>
+  @if ($channels['webhook'] || $summary['active_webhooks'] > 0)
+    <p>{{ __('A webhook confirms by answering a signed test call with the code it carries. After :n failed calls in a row it is paused until you resume it. Its whole address is stored encrypted; this list shows only the host.', ['n' => \App\Services\WebhookSubscriberDelivery::PAUSE_AFTER]) }}</p>
+  @endif
 </x-note>
 @endsection

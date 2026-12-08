@@ -95,7 +95,8 @@
                 <p>{{ __('Have every incident update posted to your own system.') }}</p>
                 <label for="sub-url">{{ __('Webhook address') }}</label>
                 <span class="field">
-                  <input id="sub-url" name="url" type="url" value="{{ old('url') }}" required maxlength="{{ \App\Services\WebhookSubscribers::MAX_URL }}" placeholder="https://" autocomplete="url" spellcheck="false">
+                  {{-- Not refilled after a refusal: an address can carry a token, so "url" is never flashed (bootstrap/app.php). --}}
+                  <input id="sub-url" name="url" type="url" required maxlength="{{ \App\Services\WebhookSubscribers::MAX_URL }}" placeholder="https://" autocomplete="url" spellcheck="false">
                   <button class="go" type="submit">{{ __('Subscribe') }}</button>
                 </span>
                 <input class="hp" name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">

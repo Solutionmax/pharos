@@ -2125,5 +2125,6 @@
     "Webhooks are off for :name: no new sign ups, nothing new posted. Existing addresses are kept, and unsubscribing still works.": "Los webhooks están desactivados para :name: no hay altas nuevas ni envíos nuevos. Las direcciones existentes se conservan y darse de baja sigue funcionando.",
     "Webhooks are on for :name: visitors can subscribe an address of their own system, and new updates are posted to it.": "Los webhooks están activados para :name: los visitantes pueden suscribir una dirección de su propio sistema y las nuevas actualizaciones se envían allí.",
     "Who hears it when an incident is reported or resolved, or maintenance is planned": "Quién se entera cuando se notifica o resuelve un incidente o se programa mantenimiento",
-    ":email email · :webhook webhook": ":email correo · :webhook webhook"
+    ":email email · :webhook webhook": ":email correo · :webhook webhook",
+    "A webhook confirms by answering a signed test call with the code it carries. After :n failed calls in a row it is paused until you resume it. Its whole address is stored encrypted; this list shows only the host.": "Un webhook se confirma respondiendo a una llamada de prueba firmada con el código que contiene. Tras :n llamadas fallidas seguidas queda en pausa hasta que lo reanudes. Su dirección completa se guarda cifrada; esta lista solo muestra el host."
 }
