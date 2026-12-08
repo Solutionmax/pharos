@@ -24,6 +24,7 @@ use App\Services\Uptime;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -260,7 +261,8 @@ class PagesController extends Controller
         $page->is_private = $private;
 
         if (filled($data['private_password'] ?? null)) {
-            $page->private_password = $data['private_password'];
+            // Hashed here, not left to the cast: a password that happens to look like a hash stays a password.
+            $page->private_password = Hash::make($data['private_password']);
             $changes['password'] = 'changed';
         }
 

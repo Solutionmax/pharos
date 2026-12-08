@@ -91,6 +91,13 @@ class PrivatePageAdminTest extends TestCase
         $this->assertSame($key, PrivatePages::key($this->page->fresh()));
         $this->assertSame('session', $this->page->fresh()->private_remember);
 
+        // A password that looks like a hash is still hashed, so it opens the page.
+        $lookalike = '$2y$10$'.str_repeat('a', 53);
+        $this->save(['is_private' => '1', 'private_password' => substr($lookalike, 0, 64)])->assertSessionHasNoErrors();
+        $this->assertTrue(Hash::check(substr($lookalike, 0, 64), $this->page->fresh()->private_password));
+        $this->save(['is_private' => '1', 'private_password' => 'harbour lights 42'])->assertSessionHasNoErrors();
+        $hash = $this->page->fresh()->private_password;
+
         // Switched off, the page opens again; the password stays for next time.
         $this->save([])->assertSessionHasNoErrors();
         $this->assertFalse($this->page->fresh()->is_private);
