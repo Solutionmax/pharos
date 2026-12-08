@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Models\WebhookDelivery;
 use App\Models\WebhookEndpoint;
 use App\Services\PageContext;
+use App\Services\PrivatePages;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -70,6 +71,25 @@ class DemoSeederTest extends TestCase
         $this->assertSame([12, 4, 2], $onDefault);
         $this->assertSame([4, 1, 1], $onHarbor);
         $this->assertTrue($this->onPage($default, fn () => Incident::query()->whereNull('resolved_at')->exists()));
+    }
+
+    public function test_the_internal_demo_page_is_private_with_the_demo_password(): void
+    {
+        putenv('PHAROS_DEMO_PASSWORD=demo-password-1');
+        try {
+            $this->seed(DemoSeeder::class);
+            $hash = StatusPage::query()->where('slug', 'internal')->value('private_password');
+            $this->seed(DemoSeeder::class);
+        } finally {
+            putenv('PHAROS_DEMO_PASSWORD');
+        }
+
+        $internal = StatusPage::query()->where('slug', 'internal')->firstOrFail();
+        $this->assertTrue($internal->is_private && $internal->is_published);
+        $this->assertTrue(password_verify('demo-password-1', (string) $internal->private_password));
+        $this->assertSame($hash, $internal->private_password, 'Seeding again keeps the password.');
+        $this->assertNotNull(PrivatePages::key($internal));
+        $this->get('/status/internal')->assertRedirect();
     }
 
     public function test_demo_data_covers_the_screens_it_is_meant_to_show(): void

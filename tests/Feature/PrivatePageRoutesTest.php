@@ -48,6 +48,8 @@ class PrivatePageRoutesTest extends TestCase
         'POST api/cron' => 'Runs the scheduler; answers with timings only.',
         'GET api/v1/probe/jobs' => 'Probe locations, signed with their own credential.',
         'POST api/v1/probe/results' => 'Probe locations, signed with their own credential.',
+        'GET agent' => 'The server agent script: the same for every page, names none.',
+        'POST api/v1/agent/report' => 'Server agents, signed with their own key; answers a status code only.',
         'GET sanctum/csrf-cookie' => 'A CSRF cookie, no content.',
     ];
 

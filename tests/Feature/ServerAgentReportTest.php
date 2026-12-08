@@ -102,6 +102,17 @@ class ServerAgentReportTest extends TestCase
         $this->assertSame(1, ServerSample::count());
     }
 
+    public function test_a_private_default_page_still_serves_the_agent_and_takes_its_reports(): void
+    {
+        [, $key] = $this->server();
+        StatusPage::default()->forceFill(['is_private' => true, 'private_password' => 'correct horse battery'])->save();
+        auth()->logout();
+
+        $this->get('/agent')->assertOk()->assertHeader('Content-Type', 'text/plain; charset=utf-8');
+        $this->report($key)->assertNoContent();
+        $this->assertSame(1, ServerSample::count());
+    }
+
     public function test_a_renewed_key_stops_the_old_one(): void
     {
         [$server, $old] = $this->server();

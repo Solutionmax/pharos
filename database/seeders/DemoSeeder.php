@@ -8,12 +8,13 @@ use App\Models\AuditEntry;
 use App\Models\StatusPage;
 use App\Models\User;
 use App\Services\PageContext;
+use App\Services\PrivatePages;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
 /**
  * Demo data shaped like a real hosting company, so the screens are not a toy:
- * three status pages, a few people with page roles, API tokens and an audit
+ * three status pages (one of them private), a few people with page roles, API tokens and an audit
  * trail. What sits on each page (components, incidents, maintenance,
  * subscribers, destinations) lives in DemoPageContent.
  *
@@ -53,12 +54,21 @@ class DemoSeeder extends Seeder
             'tag_color' => 'teal',
         ]);
 
+        // A private page, so the demo shows the lock screen. Its password is the demo password.
         $internal = StatusPage::query()->updateOrCreate(['slug' => 'internal'], [
             'name' => 'Northwind Internal',
-            'is_published' => false,
+            'is_published' => true,
             'tag_label' => 'Internal',
             'tag_color' => 'violet',
         ]);
+        $internal->forceFill(['is_private' => true]);
+        if ($internal->private_password === null) {
+            $internal->forceFill(['private_password' => (string) (getenv('PHAROS_DEMO_PASSWORD') ?: Str::random(20))]);
+        }
+        $internal->save();
+        if (PrivatePages::key($internal) === null) {
+            PrivatePages::renewKey($internal);
+        }
 
         return ['northwind' => $default, 'harbor' => $harbor, 'internal' => $internal];
     }
