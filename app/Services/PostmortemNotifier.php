@@ -8,8 +8,8 @@ use App\Models\PostmortemNotification;
 use App\Models\Subscriber;
 
 /**
- * The postmortem mail, in the same two halves as incident mail: publishing with
- * the tick queues one row per subscriber, pharos:notify sends them.
+ * The postmortem to subscribers, mail or webhook, in the same two halves as incident
+ * mail: publishing with the tick queues one row per subscriber, pharos:notify sends them.
  */
 class PostmortemNotifier
 {
@@ -17,15 +17,15 @@ class PostmortemNotifier
     public function queue(Incident $incident): int
     {
         $page = app(PageContext::class)->page();
-        if (! Subscriptions::enabled() || ! $page->is_published || $page->archived_at !== null || ! $this->deliverable($incident)) {
+        $channels = Subscriptions::channelsOn();
+        if ($channels === [] || ! $page->is_published || $page->archived_at !== null || ! $this->deliverable($incident)) {
             return 0;
         }
         $queued = 0;
         $now = now();
         $pageId = app(PageContext::class)->id();
 
-        // Mail only: the generic webhook format has no postmortem.
-        Subscriber::active()->where('channel', 'email')->where(fn ($q) => $q->where('all_services', true)
+        Subscriber::active()->whereIn('channel', $channels)->where(fn ($q) => $q->where('all_services', true)
             ->orWhereHas('components', fn ($c) => $c->whereIn('components.id', $incident->components()->pluck('components.id')))
             ->when(! $incident->components()->exists(), fn ($q) => $q->orWhereRaw('1 = 1')))
             ->select('id')->chunkById(500, function ($subscribers) use ($incident, $now, $pageId, &$queued) {
@@ -78,7 +78,12 @@ class PostmortemNotifier
         }
 
         try {
-            app(MailConfig::class)->sendTo($row->subscriber->email, new PostmortemMail($row->incident, $row->subscriber));
+            if ($row->subscriber->isWebhook()) {
+                $webhooks = app(WebhookSubscriberDelivery::class);
+                $webhooks->send($row->subscriber, $webhooks->postmortemPayload($row->incident, $row->subscriber));
+            } else {
+                app(MailConfig::class)->sendTo($row->subscriber->email, new PostmortemMail($row->incident, $row->subscriber));
+            }
             $row->forceFill(['sent_at' => now(), 'error' => null, 'attempts' => $row->attempts + 1])->save();
 
             return true;

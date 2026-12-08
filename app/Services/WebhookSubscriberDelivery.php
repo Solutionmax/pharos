@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Incident;
 use App\Models\IncidentUpdate;
 use App\Models\Maintenance;
 use App\Models\Subscriber;
@@ -110,6 +111,31 @@ class WebhookSubscriberDelivery
                     'status' => $update->status->name,
                     'message' => (string) $update->message,
                     'created_at' => $update->created_at?->toIso8601String(),
+                ],
+                'subscription' => $this->links($subscriber),
+            ];
+        });
+    }
+
+    /**
+     * A published postmortem, in the fields the API gives it, with where to read it.
+     *
+     * @return array<string, mixed>
+     */
+    public function postmortemPayload(Incident $incident, Subscriber $subscriber): array
+    {
+        return Clock::withInstallationZone(function () use ($incident, $subscriber) {
+            $payload = app(OutgoingWebhook::class)->generic($incident, 'incident.postmortem');
+            $payload['incident']['components'] = $this->publicNames($incident->components->modelKeys());
+            $written = $incident->postmortem();
+
+            return $payload + [
+                'postmortem' => [
+                    'published_at' => $incident->postmortem_published_at?->toIso8601String(),
+                    'what_happened' => $written['happened'] ?? null,
+                    'root_cause' => $written['cause'] ?? null,
+                    'what_we_change' => $written['changes'] ?? [],
+                    'url' => PageUrls::route('public.incident', $incident).'#postmortem',
                 ],
                 'subscription' => $this->links($subscriber),
             ];

@@ -263,7 +263,10 @@ A maintenance announcement arrives as `maintenance.scheduled` with a
 `maintenance` object (`id`, `title`, `message`, `starts_at`, `ends_at`,
 `components`) and the same `subscription` links. Only services the public page
 shows are named; the subscriber's service preferences apply as they do for email.
-Postmortems are mailed only: the Generic JSON format has no postmortem event.
+A published postmortem that the operator sends arrives as `incident.postmortem`,
+with the `incident` object and a `postmortem` object (`published_at`,
+`what_happened`, `root_cause`, `what_we_change` as a list, and `url`, the
+postmortem on the incident page), plus the `subscription` links.
 Times are in the install's time zone.
 
 ### Checking the signature
@@ -303,7 +306,7 @@ if ($confirming) {
     echo $call['code'];
     exit;
 }
-// incident.created, incident.updated or maintenance.scheduled: handle $call.
+// incident.created, incident.updated, incident.postmortem or maintenance.scheduled: handle $call.
 ```
 
 On the test call the signature only shows the body arrived whole; it is the code

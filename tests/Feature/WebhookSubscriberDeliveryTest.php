@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\IncidentStatus;
 use App\Mail\IncidentNoticeMail;
+use App\Mail\PostmortemMail;
 use App\Models\Component;
 use App\Models\ComponentGroup;
 use App\Models\Incident;
@@ -163,11 +164,47 @@ class WebhookSubscriberDeliveryTest extends TestCase
         $this->assertTrue($hook->fresh()->isActive(), 'The subscriber was kept.');
     }
 
-    public function test_maintenance_is_announced_and_a_postmortem_is_for_email_only(): void
+    public function test_a_published_postmortem_is_posted_as_incident_postmortem(): void
     {
         Http::fake(['*' => Http::response('', 200)]);
         $hook = $this->hook();
         $mailbox = $this->mailbox();
+        $incident = $this->incident(IncidentStatus::Resolved);
+        $incident->forceFill([
+            'resolved_at' => now(),
+            'postmortem_happened' => 'A disk filled up.',
+            'postmortem_cause' => 'Logs were never rotated.',
+            'postmortem_changes' => "Rotate logs daily\nAlert at 80% disk",
+            'postmortem_published_at' => now()->subMinute(),
+        ])->save();
+
+        $this->assertSame(2, app(PostmortemNotifier::class)->queue($incident->fresh()));
+        $this->artisan('pharos:notify')->assertSuccessful();
+
+        $payload = $this->sentPayload();
+        $this->assertSame('incident.postmortem', $payload['event']);
+        $this->assertSame(['web-01'], $payload['incident']['components'], 'A service the page hides stays hidden.');
+        $this->assertSame('A disk filled up.', $payload['postmortem']['what_happened']);
+        $this->assertSame('Logs were never rotated.', $payload['postmortem']['root_cause']);
+        $this->assertSame(['Rotate logs daily', 'Alert at 80% disk'], $payload['postmortem']['what_we_change']);
+        $this->assertStringEndsWith('/incidents/'.$incident->id.'#postmortem', $payload['postmortem']['url']);
+        $this->assertStringContainsString('/unsubscribe/'.$hook->id, $payload['subscription']['unsubscribe_url']);
+        $this->assertSame(2, PostmortemNotification::whereNotNull('sent_at')->count());
+        Http::assertSentCount(1);
+        Mail::assertSent(PostmortemMail::class, fn ($mail) => $mail->hasTo($mailbox->email));
+
+        // A webhook channel switched off hears no postmortem either.
+        PostmortemNotification::query()->delete();
+        Subscriptions::set(false, 'webhook');
+        $this->assertSame(1, app(PostmortemNotifier::class)->queue($incident->fresh()));
+        $this->assertSame([$mailbox->id], PostmortemNotification::pluck('subscriber_id')->all());
+    }
+
+    public function test_maintenance_is_announced_to_a_webhook(): void
+    {
+        Http::fake(['*' => Http::response('', 200)]);
+        $this->hook();
+        $this->mailbox();
         $maintenance = Maintenance::create(['title' => 'Database upgrade', 'message' => 'Planned work.', 'starts_at' => now()->addDay(), 'ends_at' => now()->addDay()->addHours(2), 'announce_minutes' => 1440]);
 
         app(MaintenanceNotifier::class)->queue($maintenance);
@@ -178,13 +215,6 @@ class WebhookSubscriberDeliveryTest extends TestCase
         $this->assertSame('Database upgrade', $payload['maintenance']['title']);
         $this->assertArrayHasKey('unsubscribe_url', $payload['subscription']);
         $this->assertSame(2, MaintenanceNotification::whereNotNull('sent_at')->count());
-
-        $incident = $this->incident(IncidentStatus::Resolved);
-        $incident->forceFill(['resolved_at' => now(), 'postmortem_happened' => 'A disk filled up.', 'postmortem_published_at' => now()->subMinute()])->save();
-        app(PostmortemNotifier::class)->queue($incident->fresh());
-
-        $this->assertSame([$mailbox->id], PostmortemNotification::pluck('subscriber_id')->all());
-        $this->assertNotContains($hook->id, PostmortemNotification::pluck('subscriber_id')->all());
     }
 
     public function test_a_webhook_on_one_page_hears_only_that_page(): void
