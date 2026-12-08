@@ -15,8 +15,10 @@ use App\Services\License;
 use App\Services\PageContext;
 use App\Services\PageDeletion;
 use App\Services\PageStatus;
+use App\Services\PortalOrders;
 use App\Services\Subscriptions;
 use App\Services\Uptime;
+use App\Support\LicencePlan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -25,12 +27,15 @@ use Illuminate\View\View;
 
 class PagesController extends Controller
 {
-    public function index(Uptime $uptime, License $license, PageDeletion $deletion): View
+    public function index(Uptime $uptime, License $license, PageDeletion $deletion, PortalOrders $orders): View
     {
         $pages = StatusPage::query()->withCount('users')->orderBy('name')->get();
 
         return view('admin.pages.index', [
             'pageLimit' => $license->statusPageLimit(),
+            'pagesSplit' => LicencePlan::read($license)->pagesSplit(),
+            // At the limit a Pages pack is ordered from here; the window itself opens on Branding.
+            'canOrder' => $orders->orderable('pages_pack'),
             'activePages' => $pages->whereNull('archived_at')->count(),
             'pages' => $pages,
             'states' => PageStatus::worstByPage(),

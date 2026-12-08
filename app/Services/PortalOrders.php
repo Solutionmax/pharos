@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Http;
 class PortalOrders
 {
     /** Plan as the app names it => plan as the shop sells it. A commercial licence is quoted by hand. */
-    public const PLANS = ['brand_pack' => 'brand-pack', 'supported' => 'supported'];
+    public const PLANS = ['brand_pack' => 'brand-pack', 'supported' => 'supported', 'pages_pack' => 'pages-pack'];
 
     /** Where Stripe hosts its payment page; the order window's policy allows exactly this. */
     public const CHECKOUT_ORIGIN = 'https://checkout.stripe.com';
@@ -35,6 +35,13 @@ class PortalOrders
     public static function available(): bool
     {
         return str_contains((string) License::thisHost(), '.') && (string) config('pharos.portal_order_url') !== '';
+    }
+
+    /** Something this installation can order here. A Pages pack adds nothing to an unlimited plan. */
+    public function orderable(string $plan): bool
+    {
+        return isset(self::PLANS[$plan]) && self::available()
+            && ($plan !== 'pages_pack' || $this->license->statusPageLimit() !== null);
     }
 
     /** The host of the shop, for the line that says where the key went. */
