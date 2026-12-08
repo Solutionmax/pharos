@@ -156,6 +156,24 @@ class ApiTest extends TestCase
             ->assertJsonPath('data.updates.0.message', 'We identified an outage on web-06.example.net, starting at 16:50.');
     }
 
+    public function test_an_incident_cannot_start_in_the_future(): void
+    {
+        $post = fn (string $startedAt) => $this->withHeader('Authorization', "Bearer {$this->token}")->postJson('/api/v1/incidents', [
+            'name' => 'Planned work', 'status' => 'investigating', 'message' => 'Later on.', 'occurred_at' => $startedAt,
+        ]);
+
+        $post(now()->addDays(12)->toIso8601String())
+            ->assertStatus(422)
+            ->assertJsonPath('errors.occurred_at.0', 'An incident cannot start in the future: it goes live and reaches subscribers at once. For planned work, schedule maintenance instead.');
+        $post(now()->addMinutes(30)->toIso8601String())->assertStatus(422);
+        $this->assertSame(0, Incident::count());
+
+        $post(now()->addMinutes(2)->toIso8601String())->assertCreated();
+        // Now, written in a zone ahead of UTC: the offset counts, not the wall clock.
+        $post(now()->setTimezone('Asia/Tokyo')->toIso8601String())->assertCreated();
+        $post(now()->subDay()->toIso8601String())->assertCreated();
+    }
+
     public function test_an_unknown_status_is_refused_with_a_helpful_message(): void
     {
         $this->withHeader('Authorization', "Bearer {$this->token}")

@@ -2306,5 +2306,6 @@
     "Incident \":name\" resolved.": "Incident \":name\" opgelost.",
     "Its components are operational again.": "De componenten zijn weer operationeel.",
     "Another open incident still affects :components.": "Een ander open incident raakt nog :components.",
-    "Maintenance is still under way on :components.": "Aan :components loopt nog onderhoud."
+    "Maintenance is still under way on :components.": "Aan :components loopt nog onderhoud.",
+    "An incident cannot start in the future: it goes live and reaches subscribers at once. For planned work, schedule maintenance instead.": "Een incident kan niet in de toekomst beginnen: het staat meteen live en gaat meteen naar abonnees. Plan werk dat nog moet komen als onderhoud."
 }

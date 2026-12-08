@@ -2306,5 +2306,6 @@
     "Incident \":name\" resolved.": "Incident \":name\" resolved.",
     "Its components are operational again.": "Its components are operational again.",
     "Another open incident still affects :components.": "Another open incident still affects :components.",
-    "Maintenance is still under way on :components.": "Maintenance is still under way on :components."
+    "Maintenance is still under way on :components.": "Maintenance is still under way on :components.",
+    "An incident cannot start in the future: it goes live and reaches subscribers at once. For planned work, schedule maintenance instead.": "An incident cannot start in the future: it goes live and reaches subscribers at once. For planned work, schedule maintenance instead."
 }

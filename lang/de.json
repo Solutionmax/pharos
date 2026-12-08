@@ -2306,5 +2306,6 @@
     "Incident \":name\" resolved.": "Vorfall \":name\" behoben.",
     "Its components are operational again.": "Seine Komponenten sind wieder betriebsbereit.",
     "Another open incident still affects :components.": "Ein anderer offener Vorfall betrifft noch :components.",
-    "Maintenance is still under way on :components.": "An :components laufen noch Wartungsarbeiten."
+    "Maintenance is still under way on :components.": "An :components laufen noch Wartungsarbeiten.",
+    "An incident cannot start in the future: it goes live and reaches subscribers at once. For planned work, schedule maintenance instead.": "Ein Vorfall kann nicht in der Zukunft beginnen: Er ist sofort sichtbar und geht sofort an die Abonnenten. Plane Arbeiten, die noch anstehen, stattdessen als Wartung."
 }

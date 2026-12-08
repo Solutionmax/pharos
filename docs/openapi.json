@@ -1079,7 +1079,7 @@
                   },
                   "occurred_at": {
                     "type": "string",
-                    "description": "Any date PHP can read. Defaults to now."
+                    "description": "Any date PHP can read. Defaults to now. Now or earlier: a start more than 5 minutes ahead is refused with 422, because the incident goes live and reaches subscribers at once. Use scheduled maintenance for planned work."
                   }
                 }
               },

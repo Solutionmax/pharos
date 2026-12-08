@@ -6,6 +6,7 @@ use App\Models\Component;
 use App\Models\Incident;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -117,4 +118,27 @@ class IncidentFormTest extends TestCase
 
         $this->assertSame(0, Incident::count());
     }
+
+    /**
+     * An incident goes live and is mailed the moment it is saved. One dated 12 days
+     * ahead was published at once and the page read "12 d so far"; planned work is
+     * what maintenance is for.
+     */
+    public function test_an_incident_cannot_start_in_the_future(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-08 12:00:00', 'UTC'));
+        $post = fn (string $startedAt) => $this->actingAs($this->user)->post('/admin/incidents', [
+            'name' => 'Planned work', 'message' => 'Later on.', 'status' => 1, 'impact' => 'minor', 'visibility' => 'public', 'occurred_at' => $startedAt,
+        ]);
+
+        $post('2026-12-20T10:00')->assertSessionHasErrors(['occurred_at' => self::FUTURE]);
+        $post('2026-12-08T12:10')->assertSessionHasErrors(['occurred_at' => self::FUTURE]);
+        $this->assertSame(0, Incident::count());
+
+        $post('2026-12-08T12:04')->assertSessionHasNoErrors();
+        $post('2026-12-08T09:30')->assertSessionHasNoErrors();
+        $this->assertSame(2, Incident::count(), 'A clock a few minutes ahead and a backdated start are fine.');
+    }
+
+    private const FUTURE = 'An incident cannot start in the future: it goes live and reaches subscribers at once. For planned work, schedule maintenance instead.';
 }

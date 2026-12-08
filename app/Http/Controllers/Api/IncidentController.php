@@ -10,6 +10,7 @@ use App\Models\Component;
 use App\Models\Incident;
 use App\Models\IncidentTemplate;
 use App\Models\IncidentUpdate;
+use App\Rules\StartedAlready;
 use App\Services\ComponentRecovery;
 use App\Services\OutgoingWebhook;
 use App\Services\PageContext;
@@ -64,7 +65,7 @@ class IncidentController extends Controller
             'components' => ['sometimes', 'array', 'max:500'],
             'auto_resolve' => ['sometimes', 'boolean'],
             'notify' => ['sometimes', 'boolean'],
-            'occurred_at' => ['sometimes', 'date'],
+            'occurred_at' => ['sometimes', 'date', new StartedAlready],
         ]);
 
         $status = $this->parseStatus($data['status']);

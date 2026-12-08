@@ -9,6 +9,7 @@ use App\Models\Component;
 use App\Models\Incident;
 use App\Models\IncidentTemplate;
 use App\Models\IncidentUpdate;
+use App\Rules\StartedAlready;
 use App\Services\ComponentRecovery;
 use App\Services\OutgoingWebhook;
 use App\Services\PageContext;
@@ -98,7 +99,7 @@ class IncidentController extends Controller
             'visibility' => ['required', Rule::in(['public', 'authenticated', 'internal'])],
             'pinned' => ['sometimes', 'boolean'],
             'auto_resolve' => ['sometimes', 'boolean'],
-            'occurred_at' => ['nullable', 'date'],
+            'occurred_at' => ['nullable', 'date', new StartedAlready],
             'components' => ['sometimes', 'array'],
             'components.*' => ['integer', 'min:1', 'max:5'],
         ]);

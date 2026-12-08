@@ -29,6 +29,7 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 - Status page: pointing at a day no longer draws the day column across a service's response time card.
 - Server agent: on Debian and Ubuntu the CPU read 0.0 or 100.0 once a server had been up for a few weeks, which could open a false "CPU above" incident, and a disk or memory above 2 TiB read as full. Large numbers now arrive exactly, also on Alpine. A server keeps the agent it installed: make a new key on the component and run the new line to get the fixed one.
 - Resolving an incident no longer sets a component to Operational while another open incident still affects it, so the status page cannot say Operational during an ongoing outage. The component takes the worst status of the incidents still open, and stays Under maintenance while a maintenance window runs. The same goes for a resolving update through the API. The message after **Resolve** names the components that stay affected.
+- An incident can no longer start in the future, in the admin form or through the API. It went live and was mailed to every subscriber at once, and the page counted the days to the start as "so far". The form and the API now refuse a start more than a few minutes ahead and point to scheduled maintenance for planned work.
 
 ## [1.4.2] — 2026-12-04
 
