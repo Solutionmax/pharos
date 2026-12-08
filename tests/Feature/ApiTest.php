@@ -174,6 +174,32 @@ class ApiTest extends TestCase
         $post(now()->subDay()->toIso8601String())->assertCreated();
     }
 
+    /** A variable left out published "SMTP is down for {{ who }}" and mailed it to every subscriber. */
+    public function test_a_template_with_a_variable_left_out_is_refused_and_names_it(): void
+    {
+        IncidentTemplate::create([
+            'name' => 'Mail down', 'slug' => 'mail-down',
+            'title_template' => '{{ component }} is down for {{ who }}',
+            'body_template' => 'Mail on {{component}} waits for {{ who }} until {{ until }}.',
+        ]);
+        $post = fn (array $body) => $this->withHeader('Authorization', "Bearer {$this->token}")
+            ->postJson('/api/v1/incidents', $body + ['template' => 'mail-down', 'status' => 'investigating']);
+
+        $post(['vars' => ['component' => 'SMTP']])
+            ->assertStatus(422)
+            ->assertJsonPath('errors.vars.0', 'The template still needs values in vars for: who, until.');
+        // A title of its own leaves only the message to the template.
+        $post(['name' => 'SMTP is down', 'vars' => ['component' => 'SMTP', 'who' => 'everyone']])
+            ->assertStatus(422)
+            ->assertJsonPath('errors.vars.0', 'The template still needs values in vars for: until.');
+        $this->assertSame(0, Incident::count());
+
+        $post(['vars' => ['component' => 'SMTP', 'who' => 'everyone', 'until' => '18:00']])
+            ->assertCreated()
+            ->assertJsonPath('data.name', 'SMTP is down for everyone')
+            ->assertJsonPath('data.updates.0.message', 'Mail on SMTP waits for everyone until 18:00.');
+    }
+
     public function test_an_unknown_status_is_refused_with_a_helpful_message(): void
     {
         $this->withHeader('Authorization', "Bearer {$this->token}")

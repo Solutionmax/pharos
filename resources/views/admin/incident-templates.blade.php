@@ -49,7 +49,15 @@
       <header><h3>{{ __('Placeholders') }}</h3></header>
       <div class="bd" style="display:flex;flex-direction:column;gap:10px;font-size:13px;color:var(--ink-2)">
         <p>{{ __('Write') }} <code class="mono">@{{ component }}</code> {{ __('or any other word in double braces. The API fills them from') }} <code class="mono">vars</code>{{ __('; in Report an incident you replace them by hand.') }}</p>
-        <div class="ix-code"><pre id="template-api">{"template": "{{ $templates->first()?->slug ?? 'mail-down' }}", "vars": {"component": "SMTP"}, "status": "investigating"}</pre><button type="button" class="ix-copy" data-copy-target="template-api">{{ __('Copy') }}</button></div>
+        @php
+          // Every placeholder of the template needs a value, or the API refuses the call.
+          $exampleTemplate = $templates->first();
+          $exampleValues = $exampleTemplate
+            ? array_fill_keys(\App\Models\IncidentTemplate::placeholders($exampleTemplate->title_template."\n".$exampleTemplate->body_template), '…')
+            : ['component' => 'SMTP'];
+          $exampleVars = implode(', ', array_map(fn ($name, $value) => '"'.e($name).'": "'.e($value).'"', array_keys($exampleValues), $exampleValues));
+        @endphp
+        <div class="ix-code"><pre id="template-api">{"template": "{{ $exampleTemplate?->slug ?? 'mail-down' }}", "vars": {!! '{'.$exampleVars.'}' !!}, "status": "investigating"}</pre><button type="button" class="ix-copy" data-copy-target="template-api">{{ __('Copy') }}</button></div>
         <p class="op-dim">{{ __('POST that to') }} <code class="mono">{{ \App\Services\PageUrls::api('incidents') }}</code> {{ __('with a write token.') }}</p>
       </div>
     </section>

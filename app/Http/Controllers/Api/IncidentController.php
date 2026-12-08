@@ -82,8 +82,18 @@ class IncidentController extends Controller
         if (isset($data['template'])) {
             $template = IncidentTemplate::where('slug', $data['template'])->firstOrFail();
             $vars = $data['vars'] ?? [];
-            $name ??= $template->render('title_template', $vars);
-            $message ??= $template->render('body_template', $vars);
+            $filled = [];
+            if ($name === null) {
+                $name = $filled[] = $template->render('title_template', $vars);
+            }
+            if ($message === null) {
+                $message = $filled[] = $template->render('body_template', $vars);
+            }
+            // A variable left out would go public and to every subscriber as "{{ who }}".
+            $missing = IncidentTemplate::placeholders(implode("\n", $filled));
+            if ($missing !== []) {
+                throw ValidationException::withMessages(['vars' => __('The template still needs values in vars for: :names.', ['names' => implode(', ', $missing)])]);
+            }
         }
 
         $components = $this->componentMap($data);

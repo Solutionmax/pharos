@@ -9,6 +9,7 @@ use App\Models\Component;
 use App\Models\Incident;
 use App\Models\IncidentTemplate;
 use App\Models\IncidentUpdate;
+use App\Rules\NoTemplatePlaceholders;
 use App\Rules\StartedAlready;
 use App\Services\ComponentRecovery;
 use App\Services\OutgoingWebhook;
@@ -92,8 +93,8 @@ class IncidentController extends Controller
         ]);
 
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'message' => ['required', 'string', 'max:20000'],
+            'name' => ['required', 'string', 'max:255', new NoTemplatePlaceholders],
+            'message' => ['required', 'string', 'max:20000', new NoTemplatePlaceholders],
             'status' => ['required', 'integer', 'min:1', 'max:4'],
             'impact' => ['required', Rule::in(['minor', 'major', 'critical'])],
             'visibility' => ['required', Rule::in(['public', 'authenticated', 'internal'])],

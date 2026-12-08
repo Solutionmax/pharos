@@ -140,5 +140,27 @@ class IncidentFormTest extends TestCase
         $this->assertSame(2, Incident::count(), 'A clock a few minutes ahead and a backdated start are fine.');
     }
 
+    /**
+     * A template fills the form with its placeholders; one left in was published as
+     * "SMTP is down for {{ who }}" and mailed.
+     */
+    public function test_a_placeholder_left_from_a_template_is_refused_and_named(): void
+    {
+        $this->actingAs($this->user)->post('/admin/incidents', [
+            'name' => '{{ component }} is down for {{who}}', 'message' => 'Mail waits for {{ who }}.',
+            'status' => 1, 'impact' => 'minor', 'visibility' => 'public',
+        ])->assertSessionHasErrors([
+            'name' => 'Fill in what the template left open before publishing: {{ component }}, {{ who }}.',
+            'message' => 'Fill in what the template left open before publishing: {{ who }}.',
+        ]);
+        $this->assertSame(0, Incident::count());
+
+        $this->post('/admin/incidents', [
+            'name' => 'SMTP is down for everyone', 'message' => 'Braces alone are fine: {x} and {{ }}.',
+            'status' => 1, 'impact' => 'minor', 'visibility' => 'public',
+        ])->assertSessionHasNoErrors();
+        $this->assertSame(1, Incident::count());
+    }
+
     private const FUTURE = 'An incident cannot start in the future: it goes live and reaches subscribers at once. For planned work, schedule maintenance instead.';
 }

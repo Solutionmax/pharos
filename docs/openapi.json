@@ -1032,7 +1032,7 @@
                       "type": "string",
                       "maxLength": 255
                     },
-                    "description": "Values for the {{variables}} of the template."
+                    "description": "Values for the {{variables}} of the template. Every variable the template uses in the title or message it fills needs a value: a missing one is refused with 422 and named, instead of going out as {{name}}."
                   },
                   "status": {
                     "$ref": "#/components/schemas/IncidentStatusInput"
@@ -1086,7 +1086,8 @@
               "example": {
                 "template": "server-unreachable",
                 "vars": {
-                  "server": "web-06.example.net"
+                  "server": "web-06.example.net",
+                  "started_at": "16:50"
                 },
                 "status": "investigating",
                 "impact": "major",

@@ -2307,5 +2307,7 @@
     "Its components are operational again.": "Sus componentes vuelven a estar operativos.",
     "Another open incident still affects :components.": "Otro incidente abierto todavía afecta a :components.",
     "Maintenance is still under way on :components.": "Todavía hay un mantenimiento en curso en :components.",
-    "An incident cannot start in the future: it goes live and reaches subscribers at once. For planned work, schedule maintenance instead.": "Un incidente no puede empezar en el futuro: se publica y llega a los suscriptores al instante. Para trabajos planificados, programa un mantenimiento."
+    "An incident cannot start in the future: it goes live and reaches subscribers at once. For planned work, schedule maintenance instead.": "Un incidente no puede empezar en el futuro: se publica y llega a los suscriptores al instante. Para trabajos planificados, programa un mantenimiento.",
+    "The template still needs values in vars for: :names.": "La plantilla todavía necesita valores en vars para: :names.",
+    "Fill in what the template left open before publishing: :names.": "Completa antes de publicar lo que la plantilla dejó pendiente: :names."
 }

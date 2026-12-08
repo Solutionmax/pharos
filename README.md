@@ -422,7 +422,7 @@ curl -X POST https://status.example.com/api/v1/incidents \
   -H "Content-Type: application/json" \
   -d '{
         "template":   "server-unreachable",
-        "vars":       { "server": "web-06.example.net" },
+        "vars":       { "server": "web-06.example.net", "started_at": "16:50" },
         "status":     "investigating",
         "components": { "7": "major_outage" }
       }'

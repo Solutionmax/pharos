@@ -176,6 +176,8 @@ class IncidentOperationsTest extends TestCase
         IncidentTemplate::create(['name' => 'Mail down', 'slug' => 'mail-down', 'title_template' => '{{component}} delayed', 'body_template' => 'Mail on {{component}} is delayed.']);
         $this->actingAs($this->admin)->get('/admin/incidents/create')->assertOk()
             ->assertSee('Use a template')->assertSee('data-template', false)->assertSee('Mail down');
+        // The call to copy carries every placeholder the template needs.
+        $this->get('/admin/incidents/templates')->assertOk()->assertSee('{"template": "mail-down", "vars": {"component": "…"}, "status": "investigating"}', false);
 
         [, $token] = ApiToken::issue('n8n', $this->admin, StatusPage::defaultId(), 'write');
         $this->withToken($token)->postJson('/api/v1/incidents', ['template' => 'mail-down', 'vars' => ['component' => 'SMTP'], 'status' => 'investigating'])
