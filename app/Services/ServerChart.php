@@ -154,7 +154,7 @@ class ServerChart
         }
         if ($aboveSeconds !== null) {
             $limit = $agent->limits($measure)[0];
-            $figures[] = ['key' => __('Above the limit'), 'value' => LatencyChart::duration($aboveSeconds), 'note' => __(':measure, limit :limit', ['measure' => mb_strtolower(self::measureNames()[$measure]), 'limit' => $limit.($measure === 'temp' ? ' °C' : '%')])];
+            $figures[] = ['key' => __('Above the limit'), 'value' => LatencyChart::duration($aboveSeconds), 'note' => __(':measure, limit :limit', ['measure' => ['cpu' => __('CPU'), 'ram' => __('RAM'), 'disk' => __('disk'), 'temp' => __('temperature')][$measure], 'limit' => $limit.($measure === 'temp' ? ' °C' : '%')])];
         }
 
         return $figures;
