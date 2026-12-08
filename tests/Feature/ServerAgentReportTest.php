@@ -10,6 +10,7 @@ use App\Models\ServerAgent;
 use App\Models\ServerSample;
 use App\Models\StatusPage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -85,6 +86,20 @@ class ServerAgentReportTest extends TestCase
 
         $this->assertSame(0, ServerSample::count());
         $this->assertNull($server->serverAgent->fresh()->reported_at);
+    }
+
+    public function test_a_report_while_another_of_the_same_server_is_stored_waits_its_turn(): void
+    {
+        [$server, $key] = $this->server();
+        $busy = Cache::lock('pharos-agent-report:'.$server->serverAgent->id, 30);
+        $this->assertTrue($busy->get());
+
+        $this->report($key)->assertStatus(429)->assertHeader('Retry-After');
+        $this->assertSame(0, ServerSample::count());
+
+        $busy->release();
+        $this->report($key)->assertNoContent();
+        $this->assertSame(1, ServerSample::count());
     }
 
     public function test_a_renewed_key_stops_the_old_one(): void

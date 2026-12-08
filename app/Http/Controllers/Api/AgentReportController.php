@@ -9,6 +9,7 @@ use App\Models\StatusPage;
 use App\Services\PageContext;
 use App\Services\ServerReport;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
 use Symfony\Component\HttpFoundation\Response;
@@ -48,7 +49,16 @@ class AgentReportController extends Controller
             return response()->json(['message' => 'The report was refused. Update the agent from this status page and try again.'], 422);
         }
 
-        app(PageContext::class)->run($page->id, fn () => $reports->store($agent, $server, $validator->validated()));
+        // One report per server at a time: two at once (the agent installed twice with one key)
+        // would both add the same new container. The second one simply comes again.
+        $stored = Cache::lock('pharos-agent-report:'.$agent->id, 30)->get(function () use ($page, $reports, $agent, $server, $validator) {
+            app(PageContext::class)->run($page->id, fn () => $reports->store($agent, $server, $validator->validated()));
+
+            return true;
+        });
+        if ($stored !== true) {
+            return response('', 429, ['Retry-After' => '5']);
+        }
 
         return response()->noContent();
     }

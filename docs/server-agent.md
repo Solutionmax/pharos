@@ -182,7 +182,7 @@ The chart on the edit screen shows one measure over 24 hours (per 15 minutes), 7
 - Body at most 128 KiB; every field is bounded as in the table above, unknown fields are refused.
 - 6 reports a minute per key, and 300 requests a minute per calling address.
 - Answers: `204` stored; `401` unknown, renewed or malformed key (empty body); `403` the status page
-  of the server is archived; `413` too large; `422` refused, without saying which field; `429` too many.
+  of the server is archived; `413` too large; `422` refused, without saying which field; `429` too many, or another report of the same server is being stored at that moment.
   Nothing that was sent is ever echoed back.
 
 ## When it does not report
