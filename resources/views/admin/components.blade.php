@@ -1,7 +1,13 @@
 @extends('layouts.admin')
 @section('title', __('Components'))
 @section('content')
-@php $canEditPage = auth()->user()->canEditPage(app(\App\Services\PageContext::class)->id()); @endphp
+@php
+  $canEditPage = auth()->user()->canEditPage(app(\App\Services\PageContext::class)->id());
+  $serverStrips = app(\App\Services\ServerStrip::class);
+@endphp
+@push('head-assets')
+<link rel="stylesheet" href="{{ asset('assets/pharos-agent.css') }}?v={{ @filemtime(public_path('assets/pharos-agent.css')) }}">
+@endpush
 @include('partials.pagehead', [
   'title' => __('Components'),
   'sub' => __('The individual things a service is made of, and who keeps their status up to date'),
@@ -71,16 +77,27 @@
             $outside = $component->isSetFromOutside();
             $strip = $strips[$component->id];
             $badDays = collect($strip)->whereIn('tone', ['b', 'p', 'w'])->count();
+            $agent = $component->serverAgent;
+            $container = $component->container;
+            $cells = match (true) {
+              $agent !== null => $serverStrips->server($agent),
+              $container?->agent !== null => $serverStrips->container($container, $container->agent),
+              default => null,
+            };
           @endphp
-          <div class="op-row @unless ($component->enabled) op-disabled @endunless">
+          <div class="op-row @if ($agent || $container) srv @endif @unless ($component->enabled) op-disabled @endunless">
             <span class="op-name">
               <strong>{{ $component->name }}</strong>
               <span>{{ $component->enabled ? ($component->description ?: __('No description')) : __('Disabled: not on the page') }}</span>
             </span>
             <span class="op-src">
               @if ($checked)
-                <span class="op-src-tag auto"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>{{ __('Checked by Pharos ·') }} {{ $check->type === \App\Enums\CheckType::Heartbeat ? 'heartbeat' : strtoupper($check->type->value) }}</span>
-                @if ($canEditPage && $check->type !== \App\Enums\CheckType::Heartbeat)<small>{{ \Illuminate\Support\Str::limit($check->target, 34) }}</small>@endif
+                <span class="op-src-tag auto"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>{{ __('Checked by Pharos ·') }} {{ match ($check->type) { \App\Enums\CheckType::Heartbeat => 'heartbeat', \App\Enums\CheckType::Agent => 'agent', \App\Enums\CheckType::Container => 'Docker', default => strtoupper($check->type->value) } }}</span>
+                @if ($agent)
+                  <small>{{ $agent->reported_at ? __('Last report :ago', ['ago' => \App\Services\ServerStrip::ago($agent->reported_at)]) : __('Waiting for the first report') }}</small>
+                @elseif ($container?->agent)
+                  <small>{{ __('On :server', ['server' => $container->agent->component?->name]) }}@if ($container->agent->reported_at) · {{ \App\Services\ServerStrip::ago($container->agent->reported_at) }}@endif</small>
+                @elseif ($canEditPage && ! $check->type->isPushed())<small>{{ \Illuminate\Support\Str::limit($check->target, 34) }}</small>@endif
               @elseif ($outside)
                 <span class="op-src-tag ext">{{ __('Set from outside ·') }} {{ ['kuma' => __('Uptime Kuma'), 'webhook' => 'API', 'upstream' => __('Upstream')][$component->source] }}</span>
                 @if ($canEditPage && $component->reportedBy)<small>{{ __('via') }} {{ $component->reportedBy->name }}</small>@endif
@@ -109,7 +126,7 @@
                   <a href="{{ \App\Services\PageUrls::route('admin.components.edit', $component) }}">{{ __('Edit') }}</a>
                   <form method="POST" action="{{ \App\Services\PageUrls::route('admin.components.destroy', $component) }}"
                         data-confirm-title="Delete {{ $component->name }}?"
-                        data-confirm="Its <strong>{{ \App\Services\Uptime::format($uptime[$component->id]) }} uptime history</strong> is deleted with it, and it disappears from the public page. This cannot be undone."
+                        data-confirm="Its <strong>{{ \App\Services\Uptime::format($uptime[$component->id]) }} uptime history</strong> is deleted with it, and it disappears from the public page.@if ($agent) {{ __('The agent key stops working') }}@php $ticked = $agent->containers->whereNotNull('component_id')->count(); @endphp @if ($ticked), {{ __('and its :count container components go too', ['count' => $ticked]) }}@endif.@endif This cannot be undone."
                         data-confirm-action="{{ __('Delete component') }}">
                     @csrf @method('DELETE')
                     <button type="submit">{{ __('Delete') }}</button>
@@ -119,6 +136,11 @@
                 <span class="op-pill st-{{ $component->status->tone() }}">{{ __($component->status->label() ?? '') }}</span>
               @endif
             </span>
+            @if ($cells !== null)
+              @include('admin.partials.server-strip', ['cells' => $cells, 'docker' => $container !== null])
+            @elseif ($agent)
+              <p class="mxwait">{{ __('No numbers yet. Run the line under Edit on the server; the first report shows here within a minute.') }}</p>
+            @endif
           </div>
         @endforeach
       </div>

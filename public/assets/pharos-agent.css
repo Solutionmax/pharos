@@ -1,0 +1,81 @@
+/* The server agent in the admin: the strip under a server or a container on the Components
+   screen, and on the edit screen the install line, the limits and the containers on the server.
+   Only theme tokens, so light and dark need no rule of their own. */
+
+/* Fields that belong to one source only: the form hides the others. */
+[data-show-for][hidden],[data-hide-for][hidden]{display:none!important}
+
+/* ---------- the strip: CPU, RAM, Disk, Temp (servers) or State, CPU, RAM, Restarts, Health (containers) ---------- */
+.op-row.srv{row-gap:10px;padding-top:16px;padding-bottom:18px}
+.mxbar{grid-column:1/4;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:2px;min-width:0}
+.mxbar .g{padding:2px 28px;min-width:0}
+.mxbar .g:first-child{padding-left:0}
+.mxbar .g:last-child{padding-right:0}
+.mxbar .g + .g{border-left:1px solid var(--line)}
+.mxbar .t{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.mxbar .k{font:600 10.5px/1 var(--mono);letter-spacing:.09em;text-transform:uppercase;color:var(--ink-3)}
+.mxbar .v{font:600 15px/1 var(--mono);color:var(--ink);white-space:nowrap}
+.mxbar .bar{position:relative;height:5px;margin-top:9px;border-radius:3px;background:var(--line)}
+.mxbar .bar.none{visibility:hidden}
+.mxbar .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--ink-3);opacity:.55}
+.mxbar .bar s{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--ink-3);opacity:.5}
+.mxbar .lim{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:7px;font:500 11px/1.2 var(--mono);color:var(--ink-3)}
+.mxbar .g.hi .v,.mxbar .g.hi .lim{color:var(--amber-ink)}
+.mxbar .g.hi .bar i{background:var(--amber);opacity:1}
+.mxbar .g.off .v{color:var(--ink-3);font-weight:500;font-size:13px}
+.mxbar.dk{grid-template-columns:1.15fr .85fr 1.1fr 1.15fr 1.2fr}
+.mxbar.dk .g:not(:first-child):not(:last-child){padding:2px 20px}
+.mxbar.dk .g:last-child{padding-left:20px}
+.mxbar.dk .g:first-child{padding-right:20px}
+.mxbar.dk .v{font-size:14px}
+.mxwait{grid-column:1/4;font-size:12.5px;color:var(--ink-3)}
+
+/* On a phone the strip folds into two columns. */
+@media (max-width:760px){
+  .mxbar,.mxbar.dk{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));row-gap:14px}
+  .mxbar .g,.mxbar.dk .g,.mxbar.dk .g:not(:first-child):not(:last-child){padding:2px 14px}
+  .mxbar .g:nth-child(odd){padding-left:0;border-left:0}
+  .mxbar .g:nth-child(even){padding-right:0}
+  .mxwait{grid-column:1/-1}
+}
+
+/* ---------- edit screen ---------- */
+.agentbox{margin-top:6px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-width:0}
+.agentbox code{display:block;font:500 12.5px/1.6 var(--mono);color:var(--ink);white-space:nowrap;overflow-x:auto;padding-bottom:2px}
+.agentbox .ok{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:12.5px;color:var(--ink-2);flex-wrap:wrap}
+.agentbox .ok i{flex:none;width:7px;height:7px;border-radius:50%;background:var(--green)}
+.agentbox .ok.wait i{background:var(--ink-3)}
+.agentbox .ok.late i{background:var(--red)}
+.agentbox .acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+
+.limits-wrap{overflow-x:auto;min-width:0}
+table.limits{width:100%;max-width:860px;border-collapse:collapse;margin-top:6px}
+table.limits th{font:600 10.5px/1 var(--mono);letter-spacing:.09em;text-transform:uppercase;color:var(--ink-3);text-align:left;padding:0 10px 8px 0;white-space:nowrap}
+table.limits td{padding:7px 10px 7px 0;border-top:1px solid var(--line);font-size:14px;color:var(--ink);vertical-align:middle}
+table.limits td.now{font:600 13px/1 var(--mono);white-space:nowrap}
+table.limits tr.hi td.now{color:var(--amber-ink)}
+table.limits tr.hi td:first-child{box-shadow:inset 3px 0 0 var(--amber);padding-left:10px}
+table.limits td:first-child{width:28%}
+table.limits td .u{position:relative;display:inline-block;width:120px;max-width:100%}
+table.limits td .u input{width:100%;padding-right:34px}
+table.limits td .u span{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--ink-3)}
+table.limits td small{display:block;font-size:12px;color:var(--ink-3);margin-top:2px}
+
+/* Containers on this server: the ticks. */
+#containers .panel-hd{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+table.limits.dk{max-width:none}
+table.limits.dk td{font-size:13.5px}
+table.limits.dk td:first-child{width:auto}
+table.limits.dk td.img{font:500 12.5px/1.3 var(--mono);color:var(--ink-2);overflow-wrap:anywhere}
+table.limits.dk td.cp{color:var(--ink-2)}
+table.limits.dk tr.no td{color:var(--ink-3)}
+table.limits.dk tr.no td b{color:var(--ink-2);font-weight:500}
+table.limits.dk td.st{font:500 12.5px/1 var(--mono);white-space:nowrap}
+table.limits.dk td.st i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px;vertical-align:1px;background:var(--green)}
+table.limits.dk td.st.w{color:var(--amber-ink)}
+table.limits.dk td.st.w i{background:var(--amber)}
+table.limits.dk td.st.x i{background:var(--ink-3)}
+
+/* The server chart: the response time panel with a second switch for the measure. */
+.latency-chart.server-chart .rt-hd .seg + .seg{margin-left:8px}
+@media (max-width:760px){.latency-chart.server-chart .rt-hd .seg{margin-left:0}}

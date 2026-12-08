@@ -272,7 +272,7 @@ class LatencyChart
      *
      * @return list<array{x:float, label:string, alt:bool}>
      */
-    private static function timeTicks(int $start, int $end, string $range, string $zone): array
+    public static function timeTicks(int $start, int $end, string $range, string $zone): array
     {
         [$hours, $format] = match ($range) {
             '24h' => [4, 'H:i'],
@@ -440,7 +440,7 @@ class LatencyChart
     }
 
     /** "45 m", "1 h 15 m" or "2 d 6 h"; a whole number of hours or days stands alone ("5 h"). */
-    private static function duration(int $seconds): string
+    public static function duration(int $seconds): string
     {
         $minutes = intdiv($seconds, 60);
         $hours = intdiv($minutes, 60);
