@@ -1,5 +1,5 @@
 @extends('layouts.public-document')
-@section('title', __('Email preferences'))
+@section('title', $subscriber->isWebhook() ? __('Preferences') : __('Email preferences'))
 @section('document-class', 'narrow')
 @section('subtitle')<p>{{ $subscriber->label }}</p>@endsection
 @section('content')

@@ -148,6 +148,17 @@ class WebhookSubscribersAdminTest extends TestCase
         $this->assertSame(1, AuditEntry::where('action', 'subscriber.confirmation_resent')->count());
     }
 
+    public function test_the_preferences_page_of_a_webhook_names_its_host_not_an_email(): void
+    {
+        $hook = $this->hook();
+
+        $this->get($hook->preferencesUrl())->assertOk()
+            ->assertSee('203.0.113.30')
+            ->assertDontSee('s3cret')
+            ->assertSee('Preferences')
+            ->assertDontSee('Email preferences');
+    }
+
     public function test_no_new_test_call_while_the_webhook_channel_is_off(): void
     {
         $hook = $this->hook(extra: ['verified_at' => null]);
