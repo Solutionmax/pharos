@@ -116,7 +116,7 @@ class SubscriberController extends Controller
     {
         if (! $subscriber->isPaused()) {
             return redirect()->to(PageUrls::route('admin.subscribers'))
-                ->withErrors(['resume' => "{$subscriber->label} is not paused."]);
+                ->withErrors(['resume' => __(':host is not paused.', ['host' => $subscriber->label])]);
         }
 
         $webhooks->resume($subscriber);

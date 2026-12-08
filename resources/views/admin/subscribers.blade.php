@@ -13,7 +13,7 @@
 ])
 
 <div class="op-kpis">
-  <div class="op-kpi good"><span class="k">{{ __('Active') }}</span><span class="v">{{ $summary['active'] }}</span><span class="n">@if ($summary['active_webhooks'] > 0){{ $summary['active'] - $summary['active_webhooks'] }} {{ __('email') }} · {{ $summary['active_webhooks'] }} {{ __('webhook') }}@else{{ __('confirmed, receiving mail') }}@endif</span></div>
+  <div class="op-kpi good"><span class="k">{{ __('Active') }}</span><span class="v">{{ $summary['active'] }}</span><span class="n">@if ($summary['active_webhooks'] > 0){{ __(':email email · :webhook webhook', ['email' => $summary['active'] - $summary['active_webhooks'], 'webhook' => $summary['active_webhooks']]) }}@else{{ __('confirmed, receiving mail') }}@endif</span></div>
   <div class="op-kpi {{ $summary['pending'] > 0 ? 'warn' : '' }}"><span class="k">{{ __('Pending confirmation') }}</span><span class="v">{{ $summary['pending'] }}</span><span class="n">{{ __('forgotten after') }} {{ \App\Models\Subscriber::PENDING_DAYS }} {{ __('days') }}</span></div>
   <div class="op-kpi"><span class="k">{{ __('Unsubscribed') }}</span><span class="v">{{ $summary['unsubscribed'] }}</span><span class="n">{{ __('kept so they are not mailed again') }}</span></div>
 </div>
