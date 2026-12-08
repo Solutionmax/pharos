@@ -83,7 +83,7 @@ rm -rf "$STAGE/vendor/*/*/tests" 2>/dev/null || true
 # Laravel writes them again on the first request, and an install whose scheduler ran as root has copies
 # the web user cannot replace, which stopped the self update halfway (1.2.4 on a real install).
 rm -f "$STAGE"/bootstrap/cache/*.php
-[ -z "$(find "$STAGE/bootstrap/cache" -type f ! -name .gitkeep)" ] || { echo "bootstrap/cache is not empty" >&2; exit 1; }
+[ -z "$(find "$STAGE/bootstrap/cache" -type f ! -name .gitkeep ! -name .gitignore)" ] || { echo "bootstrap/cache is not empty" >&2; exit 1; }
 # Nothing may be in the archive that git does not know, apart from what this script makes itself.
 STRAY=$(cd "$STAGE" && find . -type f ! -path './vendor/*' ! -path './bootstrap/cache/*' ! -name .gitkeep -printf '%P\n' | sort | comm -23 - <(git -C "$REPO" ls-files | sort))
 [ -z "$STRAY" ] || { echo "not in git but in the archive:" >&2; echo "$STRAY" >&2; exit 1; }
