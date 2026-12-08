@@ -3,10 +3,11 @@
 namespace App\Services;
 
 use Illuminate\Support\Facades\DB;
-use Symfony\Component\Process\Process;
 
 class BackupArchive
 {
+    public function __construct(private MysqlDump $mysqldump = new MysqlDump) {}
+
     /**
      * @param  bool  $includeEnv  .env holds APP_KEY, which opens every encrypted
      *                            field in the database next to it. RemoteBackup
@@ -37,7 +38,7 @@ class BackupArchive
                 $copy->close();
                 $databaseName = 'database/database.sqlite';
             } elseif ($driver === 'mysql') {
-                $this->mysqlSnapshot($snapshot, $connection->getConfig());
+                $this->mysqldump->snapshot($snapshot, $connection->getConfig());
                 $databaseName = 'database/database.sql';
             } else {
                 throw new \RuntimeException('Unsupported backup database');
@@ -102,24 +103,6 @@ class BackupArchive
             throw $e;
         } finally {
             @unlink($snapshot);
-        }
-    }
-
-    private function mysqlSnapshot(string $path, array $config): void
-    {
-        $cnf = $path.'.cnf';
-        $escape = fn ($v) => '"'.str_replace(['\\', '"', "\n", "\r"], ['\\\\', '\\"', '\\n', '\\r'], (string) $v).'"';
-        file_put_contents($cnf, "[client]\nuser=".$escape($config['username'])."\npassword=".$escape($config['password'])."\nhost=".$escape($config['host'])."\nport=".(int) ($config['port'] ?? 3306)."\n");
-        chmod($cnf, 0600);
-        try {
-            $process = new Process(['mysqldump', '--defaults-extra-file='.$cnf, '--single-transaction', '--quick', '--skip-lock-tables', '--result-file='.$path, '--', $config['database']]);
-            $process->setTimeout(300);
-            $process->run();
-            if (! $process->isSuccessful()) {
-                throw new \RuntimeException('Database snapshot failed');
-            }
-        } finally {
-            @unlink($cnf);
         }
     }
 }

@@ -17,15 +17,19 @@ services:
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
       APP_KEY: ${APP_KEY:?run `php artisan key:generate --show` and put it in .env}
       DB_CONNECTION: sqlite
-      DB_DATABASE: /var/www/html/database/database.sqlite
+      DB_DATABASE: /var/www/html/database/data/database.sqlite
       PHAROS_LICENSE_PUBLIC_KEY: ${PHAROS_LICENSE_PUBLIC_KEY:-}
+    # The database volume holds data only; migrations come with each image. A volume
+    # made by an older compose.yaml (mounted on database/) has its database.sqlite at
+    # the top, which is exactly where database/data/database.sqlite finds it.
     volumes:
-      - pharos-db:/var/www/html/database
+      - pharos-db:/var/www/html/database/data
       - pharos-storage:/var/www/html/storage
     restart: unless-stopped
 
   # Checks need a heartbeat of their own. On shared hosting this is one cron line;
-  # here it is a second container sharing the same database volume.
+  # here it is a second container sharing the same database volume. It runs as
+  # www-data, and the image's healthcheck looks at its last check run, not at /up.
   scheduler:
     image: ghcr.io/solutionmax/pharos:${PHAROS_VERSION:-latest}
     build:
@@ -42,9 +46,9 @@ services:
       APP_KEY: ${APP_KEY:?}
       PHAROS_LICENSE_PUBLIC_KEY: ${PHAROS_LICENSE_PUBLIC_KEY:-}
       DB_CONNECTION: sqlite
-      DB_DATABASE: /var/www/html/database/database.sqlite
+      DB_DATABASE: /var/www/html/database/data/database.sqlite
     volumes:
-      - pharos-db:/var/www/html/database
+      - pharos-db:/var/www/html/database/data
       - pharos-storage:/var/www/html/storage
     depends_on:
       app:

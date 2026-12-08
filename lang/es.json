@@ -2302,5 +2302,19 @@
     "After that the page limit becomes :pages.": "Después el límite de páginas pasa a :pages.",
     "This installation has :n active status pages, more than its limit of :limit. They keep running, but no page can be added or reactivated.": "Esta instalación tiene :n páginas de estado activas, más que su límite de :limit. Siguen funcionando, pero no se puede añadir ni reactivar ninguna.",
     "Extra pages": "Páginas adicionales",
-    ":n, no end date": ":n, sin fecha de fin"
+    ":n, no end date": ":n, sin fecha de fin",
+    "Backup failed. :reason": "La copia de seguridad ha fallado. :reason",
+    "Verify destination, credentials and server access. The server log has the details.": "Comprueba el destino, las credenciales y el acceso al servidor. Los detalles están en el registro del servidor.",
+    "mysqldump is not installed on this server, and a MySQL database cannot be backed up without it.": "mysqldump no está instalado en este servidor, y sin él no se puede hacer una copia de seguridad de una base de datos MySQL.",
+    "The database snapshot failed. mysqldump said: :error": "La instantánea de la base de datos ha fallado. mysqldump respondió: :error",
+    "The database snapshot failed. mysqldump stopped with exit code :code.": "La instantánea de la base de datos ha fallado. mysqldump terminó con el código :code.",
+    "The SFTP server refused the username or password.": "El servidor SFTP rechazó el usuario o la contraseña.",
+    "The SFTP server's host key does not match the fingerprint.": "La clave de host del servidor SFTP no coincide con la huella.",
+    "The SFTP server could not be reached.": "No se puede conectar con el servidor SFTP.",
+    "The storage refused the request: :code.": "El almacenamiento rechazó la solicitud: :code.",
+    "The storage could not be reached: :error.": "No se puede conectar con el almacenamiento: :error.",
+    "A verified SSH host fingerprint is required.": "Se requiere una huella verificada del host SSH.",
+    "Storage endpoint must use HTTPS without credentials or query strings.": "El endpoint de almacenamiento debe usar HTTPS, sin credenciales ni parámetros de consulta.",
+    "The copy read back from the destination does not match the archive.": "La copia leída de vuelta desde el destino no coincide con el archivo.",
+    "Skipped, another backup is still running.": "Omitido, otra copia de seguridad sigue en curso."
 }

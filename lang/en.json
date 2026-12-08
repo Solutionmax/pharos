@@ -2302,5 +2302,19 @@
     "After that the page limit becomes :pages.": "After that the page limit becomes :pages.",
     "This installation has :n active status pages, more than its limit of :limit. They keep running, but no page can be added or reactivated.": "This installation has :n active status pages, more than its limit of :limit. They keep running, but no page can be added or reactivated.",
     "Extra pages": "Extra pages",
-    ":n, no end date": ":n, no end date"
+    ":n, no end date": ":n, no end date",
+    "Backup failed. :reason": "Backup failed. :reason",
+    "Verify destination, credentials and server access. The server log has the details.": "Verify destination, credentials and server access. The server log has the details.",
+    "mysqldump is not installed on this server, and a MySQL database cannot be backed up without it.": "mysqldump is not installed on this server, and a MySQL database cannot be backed up without it.",
+    "The database snapshot failed. mysqldump said: :error": "The database snapshot failed. mysqldump said: :error",
+    "The database snapshot failed. mysqldump stopped with exit code :code.": "The database snapshot failed. mysqldump stopped with exit code :code.",
+    "The SFTP server refused the username or password.": "The SFTP server refused the username or password.",
+    "The SFTP server's host key does not match the fingerprint.": "The SFTP server's host key does not match the fingerprint.",
+    "The SFTP server could not be reached.": "The SFTP server could not be reached.",
+    "The storage refused the request: :code.": "The storage refused the request: :code.",
+    "The storage could not be reached: :error.": "The storage could not be reached: :error.",
+    "A verified SSH host fingerprint is required.": "A verified SSH host fingerprint is required.",
+    "Storage endpoint must use HTTPS without credentials or query strings.": "Storage endpoint must use HTTPS without credentials or query strings.",
+    "The copy read back from the destination does not match the archive.": "The copy read back from the destination does not match the archive.",
+    "Skipped, another backup is still running.": "Skipped, another backup is still running."
 }

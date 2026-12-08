@@ -27,6 +27,12 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 - On a phone the buttons at the top of a screen wrap instead of running off it, and wide tables scroll inside their card.
 - The order buttons under **Appearance › Branding** did nothing in Chrome when the shop could not be reached (since 1.4.2). The link to the website opens again.
 - Status page: pointing at a day no longer draws the day column across a service's response time card.
+- Docker: an update to a new image runs the new database changes again. The `compose.yaml` of earlier releases put the database volume over the whole `database` folder, so a container kept the migrations of the image it started with, said "Nothing to migrate" and then failed on every page. The container now puts the migrations of its own image back before it migrates, and never touches the database file. The new `compose.yaml` mounts the volume on `database/data`; an existing volume works with it as it is, so keep its name.
+- Docker: remote backups to S3 or SFTP work with a MySQL database. The image now includes `mysqldump` from MySQL 8.4, and the dump restores into MySQL 8.4. The same backup works with the MariaDB client that most hosting has.
+- A remote backup that fails says why on the destination card: `mysqldump` missing or its error, the SFTP server refusing the login, a host key that does not match, a destination that cannot be reached or the error code of the storage. It used to say "Verify destination, credentials and server access." for every cause and log nothing. The server log now has the full error, without passwords or secrets, and `pharos:backup-remote` prints the reason per destination.
+- Docker: the scheduler and every command the container runs at start run as `www-data` instead of root. Files root made, such as the log of the day and compiled views, kept the website from writing its log for the rest of that day. A restart gives such files back to `www-data`.
+- Docker: the scheduler container is no longer "unhealthy" all the time. Its healthcheck looks at its last check run instead of a web server it does not have.
+- README: run your own commands in Docker with `docker compose exec -u www-data app php artisan …`, and read the installation key with `docker compose exec -u www-data app cat storage/app/private/setup-key`. As root, the command left a key file the installer could not open.
 
 ## [1.4.2] — 2026-12-04
 

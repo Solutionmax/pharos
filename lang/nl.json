@@ -2302,5 +2302,19 @@
     "After that the page limit becomes :pages.": "Daarna wordt de paginalimiet :pages.",
     "This installation has :n active status pages, more than its limit of :limit. They keep running, but no page can be added or reactivated.": "Deze installatie heeft :n actieve statuspagina’s, meer dan de limiet van :limit. Die blijven draaien, maar er kan geen pagina bij of opnieuw aan.",
     "Extra pages": "Extra pagina’s",
-    ":n, no end date": ":n, geen einddatum"
+    ":n, no end date": ":n, geen einddatum",
+    "Backup failed. :reason": "Backup mislukt. :reason",
+    "Verify destination, credentials and server access. The server log has the details.": "Controleer de bestemming, toegangsgegevens en servertoegang. De details staan in het serverlog.",
+    "mysqldump is not installed on this server, and a MySQL database cannot be backed up without it.": "mysqldump staat niet op deze server, en zonder mysqldump kan van een MySQL database geen backup worden gemaakt.",
+    "The database snapshot failed. mysqldump said: :error": "De momentopname van de database is mislukt. mysqldump meldde: :error",
+    "The database snapshot failed. mysqldump stopped with exit code :code.": "De momentopname van de database is mislukt. mysqldump stopte met afsluitcode :code.",
+    "The SFTP server refused the username or password.": "De SFTP server weigerde de gebruikersnaam of het wachtwoord.",
+    "The SFTP server's host key does not match the fingerprint.": "De hostsleutel van de SFTP server komt niet overeen met de vingerafdruk.",
+    "The SFTP server could not be reached.": "De SFTP server is niet bereikbaar.",
+    "The storage refused the request: :code.": "De opslag weigerde het verzoek: :code.",
+    "The storage could not be reached: :error.": "De opslag is niet bereikbaar: :error.",
+    "A verified SSH host fingerprint is required.": "Een geverifieerde vingerafdruk van de SSH host is verplicht.",
+    "Storage endpoint must use HTTPS without credentials or query strings.": "Het opslagadres moet HTTPS gebruiken, zonder inloggegevens of querystring.",
+    "The copy read back from the destination does not match the archive.": "De kopie die van de bestemming is teruggelezen komt niet overeen met het archief.",
+    "Skipped, another backup is still running.": "Overgeslagen, er loopt nog een andere backup."
 }

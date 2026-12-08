@@ -309,9 +309,10 @@ in the command field. If the host's default `php` is not 8.3, use the full path
 first run.
 
 Add the line to the crontab of the user the website runs as, never to root's. On a server of
-your own that is usually `crontab -u www-data -e`; with Docker on the host,
-`docker exec -u www-data`. A scheduler that runs as root leaves files in `bootstrap/cache` and
-`storage` that the website cannot replace, and the next update stops on them.
+your own that is usually `crontab -u www-data -e`. In Docker the scheduler container already
+runs as `www-data`; see [Docker](#docker) for commands you run yourself. A scheduler that runs
+as root leaves files in `bootstrap/cache` and `storage` that the website cannot replace, and
+the next update stops on them.
 
 #### A specific version
 
@@ -350,7 +351,33 @@ docker compose up -d
 `up` pulls the tagged image, or builds it from this checkout when the registry cannot be
 reached. Two containers from one image: the application on `php:8.5-apache` (port `8080` by
 default, change `PHAROS_PORT` in `.env`), and a second one running `php artisan schedule:work`.
-The database is SQLite on a volume; point `DB_CONNECTION` at MySQL if you prefer.
+Both run Pharos as `www-data`. `docker compose ps` shows both as healthy: the app when `/up`
+answers, the scheduler when its last check run is less than five minutes old.
+
+The database is SQLite on the volume `pharos-db`, mounted on `database/data`; point
+`DB_CONNECTION` at MySQL if you prefer. For remote backups of a MySQL database the image has
+`mysqldump` from MySQL 8.4. A `compose.yaml` from before 1.5 mounts that volume on all of
+`database/`. It keeps working: before it migrates, the container puts the migrations of its
+own image back in that folder and leaves the database file alone. To move to the new layout,
+take the new `compose.yaml` and keep the volume name; the database file is already where the
+new file looks for it.
+
+Run commands of your own as `www-data` too:
+
+```bash
+docker compose exec -u www-data app php artisan pharos:check --force
+```
+
+Without `-u www-data` the command runs as root, and a file it creates (the day's log, a
+compiled view, the installation key) cannot be written by the website afterwards. Restarting
+the containers gives such files back to `www-data`.
+
+**The installation key.** The first visit to `/admin/install` asks for it. Open that page
+once, then read the key with:
+
+```bash
+docker compose exec -u www-data app cat storage/app/private/setup-key
+```
 
 If HTTPS ends at a reverse proxy, set `APP_URL` to the public HTTPS address and
 `TRUSTED_PROXIES` to that proxy's IP address or CIDR in `.env`. The proxy must send

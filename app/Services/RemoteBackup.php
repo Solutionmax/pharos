@@ -7,6 +7,7 @@ use Aws\S3\S3Client;
 use GuzzleHttp\Client;
 use GuzzleHttp\Handler\CurlHandler;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use League\Flysystem\AwsS3V3\AwsS3V3Adapter;
 use League\Flysystem\Filesystem;
 use League\Flysystem\PhpseclibV3\SftpConnectionProvider;
@@ -24,7 +25,7 @@ class RemoteBackup
         $allow = (bool) ($c['allow_private'] ?? false);
         if ($destination->driver === 'sftp') {
             if (! SftpFingerprint::valid($c['fingerprint'] ?? null)) {
-                throw new \RuntimeException('A verified SSH host fingerprint is required.');
+                throw new BackupFailed(__('A verified SSH host fingerprint is required.'));
             }
             $ip = $allow ? $this->safe->resolveOwn($c['host']) : $this->safe->resolve($c['host']);
 
@@ -33,7 +34,7 @@ class RemoteBackup
         $endpoint = $c['endpoint'] ?? 'https://s3.'.($c['region'] ?? 'us-east-1').'.amazonaws.com';
         $parts = parse_url($endpoint);
         if (! is_array($parts) || strtolower($parts['scheme'] ?? '') !== 'https' || array_intersect(['user', 'pass', 'query', 'fragment'], array_keys($parts)) !== []) {
-            throw new \RuntimeException('Storage endpoint must use HTTPS without credentials or query strings.');
+            throw new BackupFailed(__('Storage endpoint must use HTTPS without credentials or query strings.'));
         }
         $handler = function (RequestInterface $request, array $options) use ($allow, $maxReadBytes, $deadline) {
             $url = (string) $request->getUri();
@@ -99,13 +100,17 @@ class RemoteBackup
             $hash = hash_init('sha256');
             hash_update_stream($hash, $returned);
             if (! hash_equals(hash_file('sha256', $path), hash_final($hash))) {
-                throw new \RuntimeException('Remote verification failed');
+                throw new BackupFailed(__('The copy read back from the destination does not match the archive.'));
             }
             $destination->update(['last_success_at' => now(), 'last_error' => null]);
 
             return true;
         } catch (\Throwable $e) {
-            $destination->update(['last_error' => __('Backup failed. Verify destination, credentials and server access.')]);
+            // The card gets a reason the operator can act on, the log the whole chain.
+            // Exception texts are not ours to trust, so the secrets this run knows go out.
+            $secrets = [...self::secrets($destination), $passphrase ?? null];
+            Log::warning('Remote backup failed.', ['destination' => $destination->id, 'driver' => $destination->driver, 'error' => BackupFailureReason::details($e, $secrets)]);
+            $destination->update(['last_error' => BackupFailureReason::redact(__('Backup failed. :reason', ['reason' => BackupFailureReason::describe($e)]), $secrets)]);
 
             return false;
         } finally {
@@ -120,5 +125,20 @@ class RemoteBackup
             }
             $lock->release();
         }
+    }
+
+    /** @return list<string|null> */
+    private static function secrets(BackupDestination $destination): array
+    {
+        $database = config('database.connections.'.config('database.default').'.password');
+        try {
+            // Reading them decrypts them with APP_KEY, which fails after a key change.
+            $credentials = (array) $destination->getAttribute('credentials');
+        } catch (\Throwable) {
+            // Unreadable credentials are the failure being reported, not a second one.
+            $credentials = [];
+        }
+
+        return [$credentials['password'] ?? null, $credentials['secret'] ?? null, is_string($database) ? $database : null];
     }
 }
