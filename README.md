@@ -393,6 +393,7 @@ scheduler.
 | **TCP** | Opens a socket to host:port | Mail, databases, anything without HTTP |
 | **DNS** | Resolves an A, AAAA, CNAME, MX or TXT record and compares the answer | Domains, mail routing, records someone else can change |
 | **Heartbeat** | Waits for *your* job to call in; silence is the failure | Backups, cron scripts, anything you cannot poll from outside |
+| **Server agent** | A small Linux agent sends CPU, memory, disks, temperature and Docker containers once a minute, with limits per measure | Your own servers and containers, behind NAT too ([docs/server-agent.md](docs/server-agent.md)) |
 
 A check has to fail twice before the component goes red, and has to succeed three times in a row
 before the incident closes. That is deliberate: one dropped packet should not publish an outage. A healthy
@@ -436,13 +437,16 @@ curl -X POST https://status.example.com/api/v1/incidents \
 - **Cachet 2.x**: import groups, components, incidents and subscribers from a JSON export, with a preview first
 - **Anything else**: a token and a POST is the whole contract
 - **Your visitors**: a *Get notified* button on the status page; confirmed addresses get an
-  e-mail per incident update, with one-click unsubscribe. See [docs/subscribers.md](docs/subscribers.md)
+  e-mail per incident update, with one-click unsubscribe, and their own systems can subscribe as a
+  signed webhook. See [docs/subscribers.md](docs/subscribers.md)
 
 Checks, probe locations, web cron, remote backups and passkeys are covered in
 [docs/monitoring.md](docs/monitoring.md); badges, the feed, the widget, reports, the API and the
 Cachet importer in [docs/public-features.md](docs/public-features.md). Single sign on and
 two factor are covered in [docs/sso.md](docs/sso.md); how licence keys are issued and verified in
-[docs/licensing.md](docs/licensing.md).
+[docs/licensing.md](docs/licensing.md). Pages behind a password are in
+[docs/private-pages.md](docs/private-pages.md), the server agent and Docker containers in
+[docs/server-agent.md](docs/server-agent.md).
 
 ### Optional Signal bridge
 
@@ -557,11 +561,13 @@ short contributor licence agreement that makes the dual licence possible.
 |---|---|
 | **Free** | Every feature of the core, 1 status page, a "Powered by Pharos" footer credit. |
 | **Brand pack** | € 79, one time. Your own logo (light and dark), favicon, your logo in email and editable mail templates, the footer credit removed. Keeps working forever. 1 status page. |
-| **Supported** | € 149 per year. The Brand pack included and yours to keep, support by email, and up to 5 status pages, each with its own components, subscribers, branding, email, integrations and user roles per page. |
+| **Supported** | € 149 per year. The Brand pack included and yours to keep, support by email, up to 5 status pages, each with its own components, subscribers, branding, email, integrations and user roles per page, and private pages with a password. |
 | **Commercial licence** | From € 599 per year, quoted individually. Everything in Supported, unlimited status pages, and the AGPL publication requirement lifted. |
+| **Pages pack** | € 59, one time. Three extra status pages on top of any plan with a limit on pages, kept when a yearly plan ends. Buy it as often as you need. |
 
 If a yearly key lapses, the branding stays and existing status pages keep running, but no
-new or reactivated pages beyond 1 can be added.
+new or reactivated pages beyond 1 (plus any Pages packs) can be added. A private page stays
+private.
 
 None of it is required to run Pharos. Monitoring, incidents, notifications and updates work
 in the free version; the gated parts are the branding (logo, favicon, mail wording, credit)

@@ -33,8 +33,9 @@ the installation address for the default page, and on its own domain:
 - the public API (`/api/v1/...` and `/api/v1/pages/{slug}/...`)
 - the subscribe form, and the token it asks for
 - error pages: they show no name, logo or favicon of a private page
-- the sign in page of the admin: its status line and panel say nothing when the
-  default page is private
+- the signed out screens of the admin (sign in, password reset, two factor): when
+  the default page is private, they show no name, logo or favicon of it, and the
+  status line and panel of the sign in page say nothing
 
 A visitor without the password is sent to the lock screen at `/access` (or
 `/status/{slug}/access`) and comes back to the address they asked for. The lock

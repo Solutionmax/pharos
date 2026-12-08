@@ -178,8 +178,8 @@ question and button as for an address.
 
 With the **Webhook** channel on, a visitor can subscribe their own system the way
 a person subscribes by email: they enter an `https://` address under "Get
-notified" and Pharos posts every public incident update and every maintenance
-announcement to it. This is for the visitor's system (a ticket tool, an n8n or
+notified" and Pharos posts every public incident update, every maintenance
+announcement and every postmortem you send to it. This is for the visitor's system (a ticket tool, an n8n or
 Zapier flow, their own monitoring), not for your own team: for that, use a
 destination under **Integrations & API → Send out** ([notifications](notifications.md)).
 

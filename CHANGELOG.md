@@ -7,13 +7,25 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 ## [Unreleased]
 
 ### Added
+- **Private status pages**, with the Supported plan and up. Switch on **Private page** on a status page and give it a password: the page, its incidents and history, the reports, the RSS feed, the badges and widget, the public API and the subscribe form then open only for people who have it. A visitor types the password once on a lock screen that names nothing of the page, and is remembered for 30 days, a day or until the browser closes. The feed, badges and widget take the page's key instead, listed under **Reports › Share your status**. Admins who are signed in open the page without the password. With a private default page the sign in screens of the admin show none of its name, logo or favicon. See [docs/private-pages.md](docs/private-pages.md).
+- **Webhook subscribers.** Besides email, a visitor can subscribe their own system with an `https://` address. Pharos confirms it with a signed test call that the receiver answers with a code, then posts every public incident update, maintenance announcement and sent postmortem to it in the Generic JSON format, signed with that subscriber's own secret. Calls go only to public addresses and follow no redirects; an address that fails 10 times in a row is paused until an admin resumes it. **Subscribers** has a **Channels** card to switch email and webhooks on and off; webhooks start off. See [docs/subscribers.md](docs/subscribers.md#webhook-subscribers).
+- **Server agent.** A server can be a component of its own. A small Linux agent, installed with one line from the component's edit screen, sends CPU, memory, disks and temperature once a minute; Pharos never connects to the server, so nothing has to be open on it. Each measure has a Degraded and an Outage limit, and after a number of minutes above one Pharos changes the status and can open an incident by itself; a server that stops reporting counts as down. The edit screen has a chart per measure for 24 hours, 7 days and 30 days, the Components screen a strip per server, and the public page can show the numbers (off by default). The line with the key is shown once, when the key is made. Free in every plan. See [docs/server-agent.md](docs/server-agent.md).
+- **Docker containers.** Where Docker runs, the agent also reports the containers. Tick the ones that should be components: a stopped container is an outage, a restarting or unhealthy one is degraded. A new container never becomes a component by itself.
+- **Pages pack**: three extra status pages, bought once, on top of any plan with a limit on pages, and kept when a yearly plan ends. It is ordered from **Appearance › Branding**, and from **Status pages** when the limit is reached, in the same window as the plans. `pharos:license:sign` takes `--extra-pages` for a key signed by hand.
+- Pushover destinations show the Pushover logo.
+- **Updates** ends with one quiet line asking for a star on GitHub.
 - With the Brand pack the monthly report PDF carries your logo at the top of every page, the light one from **Appearance › Branding**. Without a key, or without an uploaded logo, the name of the status page stands there. A PNG or WebP logo is drawn with PHP's GD extension, which the Docker image now includes. On a server whose PHP has no GD the name stands there instead; a JPEG logo works everywhere.
 
 ### Changed
+- The tick under a postmortem reads **Send it once to subscribers**, because webhook subscribers receive it too.
 - A new passkey carries the name from **Branding → Name**, so a password manager files it under your name instead of "Pharos". Passkeys added before keep their name and keep working.
 - The monthly report PDF has a new design in the style of the **Reports** screen: the month as four figures (uptime, downtime, services and incidents), then per service its uptime, a strip with one cell per day and the columns written as time (`1 h 27 min`) instead of seconds. The exact seconds stay in the CSV. A visitor's copy counts only the public incidents.
 
 ### Fixed
+- An update or a roll back no longer stops halfway on a file in `bootstrap/cache` that the web user cannot replace, as after a cron job that ran as root. The release leaves that folder to the installation, and before anything is copied Pharos checks that it can replace every file; if it cannot, it names the files and installs nothing. The README now shows the cron line for the web user.
+- A change that holds a list, such as the access of a page, reads as text on the **Audit log** and in its CSV. The CSV export could fail on it.
+- On a phone the buttons at the top of a screen wrap instead of running off it, and wide tables scroll inside their card.
+- The order buttons under **Appearance › Branding** did nothing in Chrome when the shop could not be reached (since 1.4.2). The link to the website opens again.
 - Status page: pointing at a day no longer draws the day column across a service's response time card.
 
 ## [1.4.2] — 2026-12-04
