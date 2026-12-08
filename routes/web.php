@@ -46,13 +46,18 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [StatusPageController::class, 'show'])->name('status');
 
+// Every throttle in the routes names its own counter (the third argument).
+// Without one Laravel counts them all on one counter per address or user, and
+// opening the sign-up form a few times would use up the sign-ups.
+// (Tests\Feature\RateLimitBucketsTest keeps it that way.)
+//
 // Subscriptions. The sign-up is rate limited per IP; the links in the mails
 // are signed on their path (signed:relative), so a proxy that speaks http to
 // Laravel cannot break an https link.
-Route::post('subscribe', [SubscribeController::class, 'store'])->middleware('throttle:5,10')->name('subscribe');
+Route::post('subscribe', [SubscribeController::class, 'store'])->middleware('throttle:5,10,pharos-subscribe:')->name('subscribe');
 // The status page is served without a session to a new visitor (StatelessRoutes),
 // so the sign-up form asks for its token when it opens. This starts the session.
-Route::get('subscribe/token', [SubscribeController::class, 'token'])->middleware(['throttle:30,1', NoStore::class])->name('subscribe.token');
+Route::get('subscribe/token', [SubscribeController::class, 'token'])->middleware(['throttle:30,1,pharos-subscribe-token:', NoStore::class])->name('subscribe.token');
 Route::get('subscribe/confirm/{subscriber}', [SubscribeController::class, 'confirm'])->middleware('signed:relative')->name('subscribe.confirm');
 Route::get('unsubscribe/{subscriber}', [SubscribeController::class, 'confirmUnsubscribe'])->middleware('signed:relative')->name('unsubscribe');
 // Opening the link only asks: mail scanners follow links. The answer is a POST
@@ -63,24 +68,24 @@ Route::post('unsubscribe/{subscriber}', [SubscribeController::class, 'unsubscrib
 // The lock screen of a private page (App\Services\PrivatePages). Not a visitor
 // page, so it starts the session its forms need. The failed passwords are
 // counted per address and per page in the controller as well.
-Route::get('access', [PrivatePageController::class, 'show'])->middleware('throttle:30,1')->name('private.access');
-Route::post('access', [PrivatePageController::class, 'unlock'])->middleware('throttle:10,1')->name('private.unlock');
-Route::delete('access', [PrivatePageController::class, 'leave'])->middleware('throttle:10,1')->name('private.leave');
+Route::get('access', [PrivatePageController::class, 'show'])->middleware('throttle:30,1,pharos-private-access:')->name('private.access');
+Route::post('access', [PrivatePageController::class, 'unlock'])->middleware('throttle:10,1,pharos-private-unlock:')->name('private.unlock');
+Route::delete('access', [PrivatePageController::class, 'leave'])->middleware('throttle:10,1,pharos-private-leave:')->name('private.leave');
 // The link in a subscriber's mail of a private page: signed, with the
 // subscriber's token, it lets that subscriber in.
-Route::get('subscribe/open/{subscriber}', [PrivatePageController::class, 'open'])->middleware(['signed:relative', 'throttle:30,1'])->name('subscribe.open');
+Route::get('subscribe/open/{subscriber}', [PrivatePageController::class, 'open'])->middleware(['signed:relative', 'throttle:30,1,pharos-subscribe-open:'])->name('subscribe.open');
 
 Route::prefix('admin')->name('admin.')->middleware(NoStore::class)->group(function () {
     // Outside the guest group on purpose: this route guards itself on whether an
     // account exists, which is a different question from whether you are signed in.
     Route::get('install', [InstallController::class, 'form'])->name('install');
-    Route::post('install', [InstallController::class, 'store'])->middleware('throttle:10,1')->name('install.store');
+    Route::post('install', [InstallController::class, 'store'])->middleware('throttle:10,1,pharos-install:')->name('install.store');
 
     Route::middleware('guest')->group(function () {
         Route::get('forgot-password', [PasswordResetController::class, 'requestForm'])->name('password.request');
-        Route::post('forgot-password', [PasswordResetController::class, 'sendLink'])->middleware('throttle:5,1')->name('password.email');
-        Route::get('reset-password/{token}', [PasswordResetController::class, 'resetForm'])->middleware('throttle:30,1')->name('password.reset');
-        Route::post('reset-password', [PasswordResetController::class, 'reset'])->middleware('throttle:5,1')->name('password.update');
+        Route::post('forgot-password', [PasswordResetController::class, 'sendLink'])->middleware('throttle:5,1,pharos-password-email:')->name('password.email');
+        Route::get('reset-password/{token}', [PasswordResetController::class, 'resetForm'])->middleware('throttle:30,1,pharos-password-reset-form:')->name('password.reset');
+        Route::post('reset-password', [PasswordResetController::class, 'reset'])->middleware('throttle:5,1,pharos-password-reset:')->name('password.update');
         Route::get('login', [AuthController::class, 'form'])->name('login');
         Route::post('login', [AuthController::class, 'login'])->name('login.attempt');
         Route::get('sso/redirect', [SsoController::class, 'redirect'])->name('sso.redirect');
@@ -88,8 +93,8 @@ Route::prefix('admin')->name('admin.')->middleware(NoStore::class)->group(functi
         Route::get('two-factor', [TwoFactorController::class, 'form'])->name('two-factor');
         Route::post('two-factor', [TwoFactorController::class, 'verify'])->name('two-factor.verify');
         // An invitation is a password link with a longer life and its own token table.
-        Route::get('welcome/{token}', [InvitationController::class, 'show'])->middleware('throttle:30,1')->name('invitation');
-        Route::post('welcome', [InvitationController::class, 'accept'])->middleware('throttle:5,1')->name('invitation.accept');
+        Route::get('welcome/{token}', [InvitationController::class, 'show'])->middleware('throttle:30,1,pharos-invitation:')->name('invitation');
+        Route::post('welcome', [InvitationController::class, 'accept'])->middleware('throttle:5,1,pharos-invitation-accept:')->name('invitation.accept');
     });
 
     // AuthenticateSession is what makes a password change actually kick the other
@@ -105,7 +110,7 @@ Route::prefix('admin')->name('admin.')->middleware(NoStore::class)->group(functi
         // The last screen of the install journey, shown once right after the first account.
         Route::get('install/done', [InstallController::class, 'done'])->name('install.done');
         // Only what the signed in user may open; see App\Services\AdminSearch.
-        Route::get('search', SearchController::class)->middleware('throttle:60,1')->name('search');
+        Route::get('search', SearchController::class)->middleware('throttle:60,1,pharos-search:')->name('search');
 
         Route::get('components', [ComponentController::class, 'index'])->name('components');
         Route::get('components/create', [ComponentController::class, 'create'])->name('components.create');
@@ -197,21 +202,21 @@ Route::prefix('admin')->name('admin.')->middleware(NoStore::class)->group(functi
         // Everything that changes the installation itself rather than what it reports on.
         Route::middleware(EnsureAdmin::class)->group(function () {
             // A message to Pharos support; throttled here too, so a stuck key cannot flood it.
-            Route::post('feedback', [FeedbackController::class, 'store'])->middleware('throttle:5,10')->name('feedback');
-            Route::post('quote', [FeedbackController::class, 'quote'])->middleware('throttle:5,10')->name('quote');
+            Route::post('feedback', [FeedbackController::class, 'store'])->middleware('throttle:5,10,pharos-feedback:')->name('feedback');
+            Route::post('quote', [FeedbackController::class, 'quote'])->middleware('throttle:5,10,pharos-quote:')->name('quote');
             Route::get('users', [UserController::class, 'index'])->name('users');
             Route::post('users', [UserController::class, 'store'])->name('users.store');
             Route::get('users/{user}/pages', [UserController::class, 'editPages'])->name('users.pages.edit');
             Route::put('users/{user}/pages', [UserController::class, 'updatePages'])->name('users.pages.update');
             Route::put('users/{user}/role', [UserController::class, 'updateRole'])->name('users.role');
             Route::put('users/{user}/access', [UserController::class, 'updateAccess'])->name('users.access');
-            Route::post('users/{user}/invite', [UserController::class, 'invite'])->middleware('throttle:10,1')->name('users.invite');
+            Route::post('users/{user}/invite', [UserController::class, 'invite'])->middleware('throttle:10,1,pharos-user-invite:')->name('users.invite');
             Route::delete('users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
 
             Route::post('integrations/tokens', [IntegrationController::class, 'storeToken'])->name('integrations.tokens.store');
             Route::delete('integrations/tokens/{token}', [IntegrationController::class, 'destroyToken'])->name('integrations.tokens.destroy');
             Route::post('integrations/webhook/rotate', [IntegrationController::class, 'rotateSecret'])->name('integrations.webhook.rotate');
-            Route::post('integrations/webhook/reveal', [IntegrationController::class, 'revealSecret'])->middleware('throttle:20,1')->name('integrations.webhook.reveal');
+            Route::post('integrations/webhook/reveal', [IntegrationController::class, 'revealSecret'])->middleware('throttle:20,1,pharos-webhook-reveal:')->name('integrations.webhook.reveal');
 
             Route::get('audit', [AuditController::class, 'index'])->name('audit');
             Route::get('audit/export', [AuditController::class, 'export'])->name('audit.export');

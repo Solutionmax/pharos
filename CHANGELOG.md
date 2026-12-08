@@ -27,6 +27,7 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 - On a phone the buttons at the top of a screen wrap instead of running off it, and wide tables scroll inside their card.
 - The order buttons under **Appearance › Branding** did nothing in Chrome when the shop could not be reached (since 1.4.2). The link to the website opens again.
 - Status page: pointing at a day no longer draws the day column across a service's response time card.
+- Opening the subscribe form a few times no longer blocks the first sign-up with "Slow down for a moment". Every limit on a form now counts on its own: the subscribe form, the private page lock screen, the password reset, the invitation, search and feedback no longer use up each other's attempts. The numbers per form are unchanged.
 
 ## [1.4.2] — 2026-12-04
 
