@@ -2316,5 +2316,8 @@
     "A verified SSH host fingerprint is required.": "Een geverifieerde vingerafdruk van de SSH host is verplicht.",
     "Storage endpoint must use HTTPS without credentials or query strings.": "Het opslagadres moet HTTPS gebruiken, zonder inloggegevens of querystring.",
     "The copy read back from the destination does not match the archive.": "De kopie die van de bestemming is teruggelezen komt niet overeen met het archief.",
-    "Skipped, another backup is still running.": "Overgeslagen, er loopt nog een andere backup."
+    "Skipped, another backup is still running.": "Overgeslagen, er loopt nog een andere backup.",
+    "This picture could not be read. Save it again from an image editor and upload that.": "Deze afbeelding is niet te lezen. Sla hem opnieuw op vanuit een fotobewerker en upload die versie.",
+    "This server cannot clean :format pictures: its PHP needs the GD extension with :format support. Upload another format, or ask whoever runs the server to add it.": "Deze server kan :format afbeeldingen niet opschonen: PHP heeft hier de GD extensie met :format ondersteuning nodig. Upload een ander formaat, of vraag wie de server beheert om die toe te voegen.",
+    "The picture could not be saved. Check that the storage folder is writable.": "De afbeelding kon niet worden opgeslagen. Controleer of de map storage beschrijfbaar is."
 }

@@ -33,6 +33,8 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 - Docker: the scheduler and every command the container runs at start run as `www-data` instead of root. Files root made, such as the log of the day and compiled views, kept the website from writing its log for the rest of that day. A restart gives such files back to `www-data`.
 - Docker: the scheduler container is no longer "unhealthy" all the time. Its healthcheck looks at its last check run instead of a web server it does not have.
 - README: run your own commands in Docker with `docker compose exec -u www-data app php artisan …`, and read the installation key with `docker compose exec -u www-data app cat storage/app/private/setup-key`. As root, the command left a key file the installer could not open.
+- Opening the subscribe form a few times no longer blocks the first sign-up with "Slow down for a moment". Every limit on a form now counts on its own: the subscribe form, the private page lock screen, the password reset, the invitation, search and feedback no longer use up each other's attempts. The numbers per form are unchanged.
+- An uploaded logo or favicon no longer reaches visitors with the details the camera or image editor stored in it, such as the camera model and the GPS location, or with anything added after the picture. Pharos now saves a fresh copy of every PNG, JPEG and WebP upload with only the picture in it; transparency is kept, and a very noisy JPEG or WebP is saved at a lower quality rather than grow past the size limit. An ICO favicon is saved as sent. A picture that cannot be read is refused with a message, and so is a JPEG or WebP on a server whose PHP lacks GD support for it.
 
 ## [1.4.2] — 2026-12-04
 

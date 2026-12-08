@@ -2316,5 +2316,8 @@
     "A verified SSH host fingerprint is required.": "Se requiere una huella verificada del host SSH.",
     "Storage endpoint must use HTTPS without credentials or query strings.": "El endpoint de almacenamiento debe usar HTTPS, sin credenciales ni parámetros de consulta.",
     "The copy read back from the destination does not match the archive.": "La copia leída de vuelta desde el destino no coincide con el archivo.",
-    "Skipped, another backup is still running.": "Omitido, otra copia de seguridad sigue en curso."
+    "Skipped, another backup is still running.": "Omitido, otra copia de seguridad sigue en curso.",
+    "This picture could not be read. Save it again from an image editor and upload that.": "No se puede leer esta imagen. Guárdala de nuevo desde un editor de imágenes y sube esa versión.",
+    "This server cannot clean :format pictures: its PHP needs the GD extension with :format support. Upload another format, or ask whoever runs the server to add it.": "Este servidor no puede limpiar imágenes :format: su PHP necesita la extensión GD con soporte para :format. Sube otro formato o pide a quien gestiona el servidor que la añada.",
+    "The picture could not be saved. Check that the storage folder is writable.": "No se pudo guardar la imagen. Comprueba que la carpeta storage tenga permisos de escritura."
 }

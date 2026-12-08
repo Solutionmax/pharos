@@ -2316,5 +2316,8 @@
     "A verified SSH host fingerprint is required.": "A verified SSH host fingerprint is required.",
     "Storage endpoint must use HTTPS without credentials or query strings.": "Storage endpoint must use HTTPS without credentials or query strings.",
     "The copy read back from the destination does not match the archive.": "The copy read back from the destination does not match the archive.",
-    "Skipped, another backup is still running.": "Skipped, another backup is still running."
+    "Skipped, another backup is still running.": "Skipped, another backup is still running.",
+    "This picture could not be read. Save it again from an image editor and upload that.": "This picture could not be read. Save it again from an image editor and upload that.",
+    "This server cannot clean :format pictures: its PHP needs the GD extension with :format support. Upload another format, or ask whoever runs the server to add it.": "This server cannot clean :format pictures: its PHP needs the GD extension with :format support. Upload another format, or ask whoever runs the server to add it.",
+    "The picture could not be saved. Check that the storage folder is writable.": "The picture could not be saved. Check that the storage folder is writable."
 }

@@ -24,8 +24,8 @@ Route::withoutMiddleware(StatelessRoutes::MIDDLEWARE)->group(function () {
 });
 Route::get('incidents/{incident}', [PublicationController::class, 'incident'])->whereNumber('incident')->name('public.incident');
 
-Route::get('subscribe/preferences/{subscriber}', [SubscribeController::class, 'preferences'])->middleware(['signed:relative', 'throttle:30,1'])->name('subscribe.preferences');
-Route::post('subscribe/preferences/{subscriber}', [SubscribeController::class, 'updatePreferences'])->middleware(['signed:relative', 'throttle:10,1'])->name('subscribe.preferences.update');
+Route::get('subscribe/preferences/{subscriber}', [SubscribeController::class, 'preferences'])->middleware(['signed:relative', 'throttle:30,1,pharos-subscribe-preferences:'])->name('subscribe.preferences');
+Route::post('subscribe/preferences/{subscriber}', [SubscribeController::class, 'updatePreferences'])->middleware(['signed:relative', 'throttle:10,1,pharos-subscribe-preferences-update:'])->name('subscribe.preferences.update');
 
 foreach (['' => 'public.reports', '.csv' => 'public.reports.csv', '.pdf' => 'public.reports.pdf'] as $extension => $name) {
     $route = Route::get('reports'.$extension, [ReportController::class, 'show'])->middleware('throttle:15,1,reports')->name($name);
