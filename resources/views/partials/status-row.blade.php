@@ -10,6 +10,7 @@
     @endif
     @unless ($isOk)<em>{{ __($component->status->label() ?? '') }}</em>@endunless
     @if ($component->description)<span class="desc">{{ $component->description }}</span>@endif
+    @include('partials.server-numbers')
   </div>
   @if ($modules['page.show_component_uptime'] && $component->show_uptime)
     @include('partials.status-track', ['bar' => $bars[$component->id]])

@@ -252,3 +252,9 @@ footer .sign a{text-decoration:underline;text-underline-offset:3px}
   .track i,.entry.live .node,.strip .dot.beat,.strip .dot.beat::before,.entry.flash .card,.msgs li.flash{animation:none}
   .ring .sweep{animation:none;stroke-dashoffset:0}
 }
+/* A server's numbers under its name, when its admin shows them (partials/server-numbers). */
+.row .nm .desc.mx{margin-top:2px;white-space:normal;font:500 11.5px/1.5 var(--mono);letter-spacing:.01em}
+.row .nm .desc.mx b{font-weight:600;color:var(--ink-2)}
+.row .nm .desc.mx b.hi{color:var(--amber-ink)}
+.row .nm .desc.mx .p{white-space:nowrap}
+.row .nm .desc.mx .sep{opacity:.45}
