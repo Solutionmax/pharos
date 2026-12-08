@@ -2,7 +2,8 @@
 
 Visitors can ask to be e-mailed about incidents. This page covers what happens
 between the "Get notified" button and the mail landing, what the install needs
-for it, and how to honour a "forget me" request.
+for it, and how to honour a "forget me" request. Since 1.5.0 a visitor's own
+system can subscribe too, by webhook: see [Webhook subscribers](#webhook-subscribers).
 
 ---
 
@@ -68,12 +69,28 @@ a mail would go out with right now, database and `.env` combined. Prove it with
 **Send test email**: it mails the signed in administrator and shows the
 transport's own error text when it fails.
 
-**The switch.** The **Subscribers** screen has a master switch. Off means no
-"Get notified" button, sign-up and confirmation links answer 404, and no new
-mail is queued, but anything queued before the flip still goes out on the next
-`pharos:notify`, unsubscribe links keep working, and every address is kept.
-It is a pause, not a purge; the sidebar shows a small "off" next to Subscribers
-until it is switched back on.
+**Channels.** The **Subscribers** screen has a **Channels** card: every way the
+page sends news, each with its own switch, per status page. Since 1.5.0 there are
+two rows:
+
+| Channel | Default | What a visitor gets |
+|---|---|---|
+| Email | on, as before | a mail for every public incident update and maintenance announcement |
+| Webhook | off | a signed post to an https address of their own system (see [Webhook subscribers](#webhook-subscribers)) |
+
+Off means no tab for that channel under "Get notified", its sign up (and for
+email the confirmation link) answers 404, and nothing new is queued for its
+subscribers, but anything queued before the flip still goes out on the next
+`pharos:notify`, unsubscribe links keep working, and every subscriber is kept.
+It is a pause, not a purge: switch it on again and the same subscribers hear the
+next update. With every channel off there is no "Get notified" button at all,
+and the sidebar shows a small "off" next to Subscribers.
+
+"Get notified" shows a tab per channel that is on. With only email on there are
+no tabs and the form is exactly the one from before 1.5.0, so an install changes
+nothing until someone switches the webhook on. Email also needs a working mail
+transport; webhook does not. The [fallback copy](monitoring.md#fallback-copy-of-the-public-pages) never has
+the form, whatever is switched on: a static file cannot sign anyone up.
 
 `APP_URL` must be the public address. The links in the mails are built from it,
 because a cron run has no request to read the host from.
@@ -152,6 +169,171 @@ Both are idempotent: a mail scanner opening the link, or a second click, changes
 nothing further. Someone who unsubscribed can come back through "Get notified"
 and a fresh confirmation.
 
+A webhook subscriber gets the same signed link in every call, as
+`subscription.unsubscribe_url`. The receiver unsubscribes by sending a `POST` to
+it, without a body, a session or a token; opening it in a browser shows the same
+question and button as for an address.
+
+## Webhook subscribers
+
+With the **Webhook** channel on, a visitor can subscribe their own system the way
+a person subscribes by email: they enter an `https://` address under "Get
+notified" and Pharos posts every public incident update and every maintenance
+announcement to it. This is for the visitor's system (a ticket tool, an n8n or
+Zapier flow, their own monitoring), not for your own team: for that, use a
+destination under **Integrations & API → Send out** ([notifications](notifications.md)).
+
+```
+"Get notified" (https address)  →  signed test call with a code  →  answer with the code  →  active
+incident update  →  one outbox row per active subscriber  →  pharos:notify  →  signed POST
+```
+
+### Signing up
+
+The address must start with `https://` and be at most 500 characters. The answer
+on the page is always the same sentence, whether the address is new, pending,
+already confirmed or over a limit, and it takes the same time: the request that
+signs up makes no call at all. The limits: one test call per address in ten
+minutes and three a day, 100 per page an hour, and three webhook sign ups per IP
+an hour, on top of the five sign ups per ten minutes per IP that the form has
+for every channel.
+
+### The test call
+
+At the next `pharos:notify` run (within a minute) Pharos posts to the address:
+
+```json
+{
+  "event": "subscription.confirm",
+  "code": "3f0c9a1d5e7b2c48a6d0f1e9b3c7a512",
+  "secret": "kR7pX2vQ9mL4tW8zN1bY6cH3jF5gD0sA",
+  "page": {"name": "Northwind Hosting", "url": "https://status.example.net"},
+  "subscription": {
+    "unsubscribe_url": "https://status.example.net/unsubscribe/42?token=…&signature=…",
+    "preferences_url": "https://status.example.net/subscribe/preferences/42?token=…&signature=…"
+  }
+}
+```
+
+Answer with a `2xx` and the code, either as the whole body (`3f0c9a1d…`) or as
+JSON (`{"code": "3f0c9a1d…"}`). Only then is the subscription active: that
+proves the address belongs to whoever subscribed it. A bare `200` proves nothing
+and is not enough. A call that fails is tried again on the next two runs, three
+calls in all; after that the subscriber stays pending until someone signs up the
+address again, or an admin presses **New test call**, and is forgotten after 7
+days like an unconfirmed email address.
+
+**The secret is in the test call, and only there.** It is the HMAC key every
+later call is signed with. Store it when you answer; it is never shown in the
+admin, on the page or anywhere else, and it is stored encrypted. Whoever filled
+in the form does not see it either, so a stranger who subscribes your address
+cannot sign calls to it. Lost it? Unsubscribe and subscribe again: every new
+test call carries a new code and a new secret, and voids the old ones.
+
+### What is posted
+
+Every call is a `POST` with `Content-Type: application/json`, in the format of
+the Generic JSON destination, plus the update that was posted and the
+subscriber's own links. A new incident arrives as `incident.created`, every later
+update (the resolution too) as `incident.updated`:
+
+```json
+{
+  "event": "incident.created",
+  "incident": {
+    "id": 118,
+    "name": "Outbound email delayed",
+    "status": "Investigating",
+    "impact": "major",
+    "occurred_at": "2026-12-08T18:28:00+01:00",
+    "resolved_at": null,
+    "components": ["Outbound queue"]
+  },
+  "update": {
+    "id": 301,
+    "status": "Investigating",
+    "message": "The queue is draining, 1,240 messages left.",
+    "created_at": "2026-12-08T18:31:00+01:00"
+  },
+  "subscription": {"unsubscribe_url": "https://…", "preferences_url": "https://…"}
+}
+```
+
+A maintenance announcement arrives as `maintenance.scheduled` with a
+`maintenance` object (`id`, `title`, `message`, `starts_at`, `ends_at`,
+`components`) and the same `subscription` links. Only services the public page
+shows are named; the subscriber's service preferences apply as they do for email.
+Postmortems are mailed only: the Generic JSON format has no postmortem event.
+Times are in the install's time zone.
+
+### Checking the signature
+
+Each call carries the same three headers as a Generic JSON destination, made
+with the subscriber's own secret from the test call:
+
+| Header | Value |
+|--------|-------|
+| `X-Pharos-Signature` | HMAC SHA256 of the raw body, hex. |
+| `X-Pharos-Timestamp` | When this call was sent, Unix seconds. |
+| `X-Pharos-Signature-V2` | HMAC SHA256 of the timestamp, a dot and the raw body, hex. |
+
+Check the V2 signature over the raw body as received and refuse a timestamp more
+than five minutes off. The test call is signed with the secret it brings, so for
+that one event the key comes from the body:
+
+```php
+$body = file_get_contents('php://input');
+$call = json_decode($body, true);
+$confirming = ($call['event'] ?? '') === 'subscription.confirm';
+// Only while you are subscribing: otherwise anyone who knows this address could hand it a secret.
+if ($confirming && ! $expectingTestCall) {
+    http_response_code(403);
+    exit;
+}
+$key = $confirming ? $call['secret'] : $storedSecret;
+$timestamp = $_SERVER['HTTP_X_PHAROS_TIMESTAMP'] ?? '';
+$expected = hash_hmac('sha256', $timestamp.'.'.$body, $key);
+$fresh = ctype_digit($timestamp) && abs(time() - (int) $timestamp) <= 300;
+if (! $fresh || ! hash_equals($expected, $_SERVER['HTTP_X_PHAROS_SIGNATURE_V2'] ?? '')) {
+    http_response_code(401);
+    exit;
+}
+if ($confirming) {
+    storeSecret($call['secret']);
+    echo $call['code'];
+    exit;
+}
+// incident.created, incident.updated or maintenance.scheduled: handle $call.
+```
+
+On the test call the signature only shows the body arrived whole; it is the code
+that proves the subscription, and the secret is trusted because the receiver was
+expecting it. Accept a test call only right after subscribing (or after
+subscribing again): a receiver that answers every test call can be handed a new
+secret by anyone who knows its address.
+
+### Delivery and the pause rule
+
+Calls go out from the same outbox as the mail, sent by `pharos:notify`, and
+retried on the next runs, three attempts per update. Each call:
+
+- goes only to a **public** address: this server, private networks and link
+  local addresses are refused, checked again at every call (a name can be
+  pointed elsewhere in between), and the address that was checked is the one
+  connected to;
+- does **not follow redirects** (a `3xx` is a failure);
+- may take **5 seconds**, connecting included, and an answer may be at most
+  64 KB; anything longer is a failure.
+
+Any answer other than `2xx` is a failure. After **10 failed calls in a row** the
+address is **paused**: it gets nothing, and new updates are not queued for it.
+The Subscribers screen shows it as Paused with the last answer (for example
+`HTTP 503`); **Resume** lets it receive again, or **Delete** removes it. A
+successful call sets the count back to nought. The receiver can also come back
+by itself: subscribe the address again and answer the new test call.
+
+What a receiver typed in the address (a path, a query with a token) is stored
+encrypted and the admin list shows only the host.
 ## GDPR: export and delete
 
 Under **Subscribers** in the admin of the page:
@@ -164,9 +346,21 @@ Under **Subscribers** in the admin of the page:
 - **Resend confirmation** for a pending address: new token, new mail, recorded
   as `subscriber.confirmation_resent`.
 
-What is stored per subscriber: the address, the confirmation and unsubscribe
-times, and the IP the sign-up came from. Unconfirmed addresses are deleted on
-their own after 7 days.
+Webhook subscribers follow the same rules. **Export webhooks** downloads the
+active ones in a file of their own (`webhook_url,subscribed_at`, the whole
+address), so the email CSV keeps its two columns for whatever imports it.
+**Delete** works the same and the audit log names the host. **New test call** on
+a pending webhook starts a new round of proof (new code, new secret), recorded as
+`subscriber.confirmation_resent`, and **Resume** on a paused one is recorded as
+`subscriber.resumed`.
+
+What is stored per subscriber: the address (for a webhook: the address and its
+signing secret, both encrypted with `APP_KEY`, and a keyed hash of the address
+to find it again), the confirmation and unsubscribe times, and the IP the sign up
+came from. Unconfirmed subscribers are deleted on their own after 7 days.
+
+The subscriber API (`/api/v1/subscribers`) lists and changes email subscribers
+only; webhook subscribers are managed on the Subscribers screen.
 
 ## Limits
 

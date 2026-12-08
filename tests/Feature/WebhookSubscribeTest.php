@@ -297,6 +297,24 @@ class WebhookSubscribeTest extends TestCase
         $this->assertNotSame($first->token, $again->token);
     }
 
+    public function test_a_paused_receiver_comes_back_by_subscribing_again_and_answering(): void
+    {
+        $this->echoing();
+        $this->signUp();
+        $this->artisan('pharos:notify');
+        $this->subscriber()->forceFill(['paused_at' => now(), 'webhook_failures' => 10, 'webhook_error' => 'HTTP 503'])->save();
+
+        $this->travel(1)->hours();
+        $this->signUp();
+        $this->assertTrue($this->subscriber()->isPaused(), 'Still paused until it answers.');
+        $this->artisan('pharos:notify');
+
+        $back = $this->subscriber();
+        $this->assertTrue($back->isActive());
+        $this->assertSame(0, $back->webhook_failures);
+        $this->assertNull($back->webhook_error);
+    }
+
     public function test_the_email_confirmation_link_does_not_confirm_a_webhook(): void
     {
         $this->signUp();

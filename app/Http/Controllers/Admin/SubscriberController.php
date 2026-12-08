@@ -127,7 +127,7 @@ class SubscriberController extends Controller
     }
 
     /**
-     * Active subscribers only: what a data-portability request, or a move to another tool, needs.
+     * Active subscribers only: what a data portability request, or a move to another tool, needs.
      * Webhooks come in a file of their own, so the email file people import elsewhere stays as it was.
      */
     public function export(Request $request)

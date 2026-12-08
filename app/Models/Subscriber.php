@@ -16,7 +16,7 @@ use Illuminate\Support\Str;
 
 /**
  * A visitor who asked to hear about incidents: by email, or by webhook (an
- * https address of their own system). Not Auditable: the public opt-in has no
+ * https address of their own system). Not Auditable: the public opt in has no
  * actor, and what an operator does to a subscriber is recorded by name in the
  * controller (removed, confirmation resent, resumed).
  *

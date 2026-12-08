@@ -13,7 +13,7 @@ class NotifySubscribers extends Command
 {
     protected $signature = 'pharos:notify';
 
-    protected $description = 'Send queued incident e-mails and webhook posts to subscribers, make webhook test calls and forget stale sign-ups';
+    protected $description = 'Send queued incident emails and webhook posts to subscribers, make webhook test calls and forget stale sign ups';
 
     public function handle(SubscriberNotifier $notifier, MaintenanceNotifier $maintenance, PostmortemNotifier $postmortems, WebhookSubscribers $webhooks): int
     {
