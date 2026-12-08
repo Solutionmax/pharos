@@ -106,7 +106,7 @@
           <label class="btn op-sm" for="quick-{{ $incident->id }}">{{ __('Post update') }}</label>
           <form method="POST" action="{{ \App\Services\PageUrls::route('admin.incidents.resolve', $incident) }}"
                 data-confirm-title="Resolve {{ $incident->name }}?"
-                data-confirm="Posts a closing update, puts {{ $incident->components->count() ? __('its ').$incident->components->count().' '.\App\Services\Localization::plural('component', $incident->components->count()) : 'nothing' }} back to operational and tells subscribers and destinations."
+                data-confirm="Posts a closing update, puts {{ $incident->components->count() ? __('its ').$incident->components->count().' '.\App\Services\Localization::plural('component', $incident->components->count()) : 'nothing' }} back to operational{{ $incident->components->count() ? ' unless another open incident still affects them,' : '' }} and tells subscribers and destinations."
                 data-confirm-action="{{ __('Resolve') }}">
             @csrf
             <button class="btn ghost op-sm" type="submit" style="color:var(--green-ink)">{{ __('✓ Resolve') }}</button>
@@ -132,7 +132,7 @@
           <div class="field">
             <label for="quick-message-{{ $incident->id }}">{{ __('Message to customers') }}</label>
             <textarea id="quick-message-{{ $incident->id }}" name="message" rows="3" required placeholder="{{ __('What changed, and when you will post again.') }}"></textarea>
-            <span class="help">{{ __('Choosing Resolved also puts the affected components back to operational.') }}</span>
+            <span class="help">{{ __('Choosing Resolved also puts the affected components back to operational, unless another open incident still affects them.') }}</span>
           </div>
           <div class="actions"><button class="btn" type="submit">{{ __('Post update') }}</button></div>
         </form>

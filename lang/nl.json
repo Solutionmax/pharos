@@ -279,7 +279,7 @@
     "Choose none to let backups go there again.": "Kies geen bestemming om er weer back-ups naartoe te sturen.",
     "Choose services": "Diensten kiezen",
     "Choose your password": "Kies je wachtwoord",
-    "Choosing Resolved also puts the affected components back to operational.": "Als je Opgelost kiest, worden de getroffen componenten ook weer operationeel.",
+    "Choosing Resolved also puts the affected components back to operational, unless another open incident still affects them.": "Als je Opgelost kiest, worden de getroffen componenten ook weer operationeel, tenzij een ander open incident ze nog raakt.",
     "Clear": "Wissen",
     "Clear it": "Wissen",
     "Clear recent": "Recente wissen",
@@ -2302,5 +2302,9 @@
     "After that the page limit becomes :pages.": "Daarna wordt de paginalimiet :pages.",
     "This installation has :n active status pages, more than its limit of :limit. They keep running, but no page can be added or reactivated.": "Deze installatie heeft :n actieve statuspagina’s, meer dan de limiet van :limit. Die blijven draaien, maar er kan geen pagina bij of opnieuw aan.",
     "Extra pages": "Extra pagina’s",
-    ":n, no end date": ":n, geen einddatum"
+    ":n, no end date": ":n, geen einddatum",
+    "Incident \":name\" resolved.": "Incident \":name\" opgelost.",
+    "Its components are operational again.": "De componenten zijn weer operationeel.",
+    "Another open incident still affects :components.": "Een ander open incident raakt nog :components.",
+    "Maintenance is still under way on :components.": "Aan :components loopt nog onderhoud."
 }

@@ -9,6 +9,7 @@ use App\Models\Component;
 use App\Models\Incident;
 use App\Models\IncidentTemplate;
 use App\Models\IncidentUpdate;
+use App\Services\ComponentRecovery;
 use App\Services\OutgoingWebhook;
 use App\Services\PageContext;
 use App\Services\PageUrls;
@@ -162,10 +163,38 @@ class IncidentController extends Controller
         $data = $request->validate(['message' => ['nullable', 'string', 'max:20000']]);
         $message = trim((string) ($data['message'] ?? '')) ?: 'This incident has been resolved. Everything is working normally again.';
 
-        $this->postUpdate($incident, IncidentStatus::Resolved, $message);
+        $held = $this->postUpdate($incident, IncidentStatus::Resolved, $message);
 
         return redirect()->to(PageUrls::route('admin.incidents'))
-            ->with('status', "Incident \"{$incident->name}\" resolved. Its components are operational again.");
+            ->with('status', $this->resolvedMessage($incident, $held));
+    }
+
+    /**
+     * Says which components did not go back to Operational, and why, so nobody
+     * thinks the button failed.
+     *
+     * @param  list<Component>  $held
+     */
+    protected function resolvedMessage(Incident $incident, array $held): string
+    {
+        $named = fn (array $components) => implode(', ', array_map(
+            fn (Component $c) => $c->name.' ('.__($c->status->label()).')',
+            $components,
+        ));
+        [$maintenance, $incidents] = collect($held)->partition(fn (Component $c) => $c->status === ComponentStatus::UnderMaintenance);
+
+        $lines = [__('Incident ":name" resolved.', ['name' => $incident->name])];
+        if ($held === []) {
+            $lines[] = __('Its components are operational again.');
+        }
+        if ($incidents->isNotEmpty()) {
+            $lines[] = __('Another open incident still affects :components.', ['components' => $named($incidents->all())]);
+        }
+        if ($maintenance->isNotEmpty()) {
+            $lines[] = __('Maintenance is still under way on :components.', ['components' => $named($maintenance->all())]);
+        }
+
+        return implode(' ', $lines);
     }
 
     /**
@@ -229,9 +258,10 @@ class IncidentController extends Controller
             : "Incident \"{$incident->name}\" is no longer pinned.");
     }
 
-    protected function postUpdate(Incident $incident, IncidentStatus $status, string $message): void
+    /** @return list<Component> the components a resolved incident could not put back to Operational */
+    protected function postUpdate(Incident $incident, IncidentStatus $status, string $message): array
     {
-        DB::transaction(function () use ($incident, $status, $message) {
+        $held = DB::transaction(function () use ($incident, $status, $message) {
             IncidentUpdate::create([
                 'incident_id' => $incident->id,
                 'status' => $status,
@@ -244,15 +274,14 @@ class IncidentController extends Controller
             ]);
 
             // Closing an incident puts its components back; leaving them red is
-            // the single most common way a status page starts lying.
-            if ($status === IncidentStatus::Resolved) {
-                foreach ($incident->components as $component) {
-                    $component->update(['status' => ComponentStatus::Operational]);
-                }
-            }
+            // the single most common way a status page starts lying. Back to what
+            // the incidents still open say, though, not blindly to Operational.
+            return $status === IncidentStatus::Resolved ? ComponentRecovery::restore($incident) : [];
         });
 
         $this->webhook->incidentChanged($incident->fresh('components'), 'incident.updated');
+
+        return $held;
     }
 
     /**

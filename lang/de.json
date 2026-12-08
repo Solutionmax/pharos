@@ -279,7 +279,7 @@
     "Choose none to let backups go there again.": "Wählen Sie kein Ziel, damit wieder Backups dorthin gehen.",
     "Choose services": "Dienste auswählen",
     "Choose your password": "Wählen Sie Ihr Passwort",
-    "Choosing Resolved also puts the affected components back to operational.": "Wenn du Behoben auswählst, werden die betroffenen Komponenten auch wieder betriebsbereit.",
+    "Choosing Resolved also puts the affected components back to operational, unless another open incident still affects them.": "Wenn du Behoben auswählst, werden die betroffenen Komponenten auch wieder betriebsbereit, außer ein anderer offener Vorfall betrifft sie noch.",
     "Clear": "Leeren",
     "Clear it": "Leeren",
     "Clear recent": "Zuletzt verwendete löschen",
@@ -2302,5 +2302,9 @@
     "After that the page limit becomes :pages.": "Danach beträgt das Seitenlimit :pages.",
     "This installation has :n active status pages, more than its limit of :limit. They keep running, but no page can be added or reactivated.": "Diese Installation hat :n aktive Statusseiten, mehr als ihr Limit von :limit. Sie laufen weiter, aber keine Seite kann hinzugefügt oder reaktiviert werden.",
     "Extra pages": "Zusätzliche Seiten",
-    ":n, no end date": ":n, kein Enddatum"
+    ":n, no end date": ":n, kein Enddatum",
+    "Incident \":name\" resolved.": "Vorfall \":name\" behoben.",
+    "Its components are operational again.": "Seine Komponenten sind wieder betriebsbereit.",
+    "Another open incident still affects :components.": "Ein anderer offener Vorfall betrifft noch :components.",
+    "Maintenance is still under way on :components.": "An :components laufen noch Wartungsarbeiten."
 }

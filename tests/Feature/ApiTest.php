@@ -187,6 +187,37 @@ class ApiTest extends TestCase
         $this->assertNotNull($incident->fresh()->resolved_at);
     }
 
+    public function test_a_resolved_update_keeps_a_component_that_another_open_incident_still_affects(): void
+    {
+        $this->component->update(['status' => ComponentStatus::MajorOutage]);
+        $second = Component::create(['name' => 'web-08', 'status' => ComponentStatus::MajorOutage]);
+        $closing = Incident::create(['name' => 'Rack power', 'status' => IncidentStatus::Investigating, 'occurred_at' => now()]);
+        $closing->components()->attach([$this->component->id => ['status' => 4], $second->id => ['status' => 4]]);
+        Incident::create(['name' => 'web-06 disk', 'status' => IncidentStatus::Identified, 'occurred_at' => now()])
+            ->components()->attach($this->component->id, ['status' => ComponentStatus::PartialOutage->value]);
+
+        $this->withHeader('Authorization', "Bearer {$this->token}")
+            ->postJson("/api/v1/incidents/{$closing->id}/updates", ['status' => 'resolved', 'message' => 'Power is back.'])
+            ->assertOk();
+
+        $this->assertSame(ComponentStatus::PartialOutage, $this->component->fresh()->status);
+        $this->assertSame(ComponentStatus::Operational, $second->fresh()->status);
+    }
+
+    public function test_a_status_sent_with_the_resolved_update_still_wins(): void
+    {
+        $closing = Incident::create(['name' => 'Rack power', 'status' => IncidentStatus::Investigating, 'occurred_at' => now()]);
+        $closing->components()->attach($this->component->id, ['status' => 4]);
+        Incident::create(['name' => 'web-06 disk', 'status' => IncidentStatus::Identified, 'occurred_at' => now()])
+            ->components()->attach($this->component->id, ['status' => ComponentStatus::PartialOutage->value]);
+
+        $this->withHeader('Authorization', "Bearer {$this->token}")
+            ->postJson("/api/v1/incidents/{$closing->id}/updates", ['status' => 'resolved', 'message' => 'Back.', 'components' => [$this->component->id => 'degraded']])
+            ->assertOk();
+
+        $this->assertSame(ComponentStatus::PerformanceIssues, $this->component->fresh()->status);
+    }
+
     public function test_internal_incidents_stay_out_of_the_public_feed(): void
     {
         Incident::create([

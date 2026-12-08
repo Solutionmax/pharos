@@ -10,6 +10,7 @@ use App\Models\Component;
 use App\Models\Incident;
 use App\Models\IncidentTemplate;
 use App\Models\IncidentUpdate;
+use App\Services\ComponentRecovery;
 use App\Services\OutgoingWebhook;
 use App\Services\PageContext;
 use App\Services\PublicComponents;
@@ -152,16 +153,15 @@ class IncidentController extends Controller
             ]);
 
             // Same rule as the admin: closing an incident puts its components
-            // back, unless this request said otherwise explicitly.
+            // back, as far as the incidents still open allow, unless this request
+            // set them itself (by id or by name).
             if ($status === IncidentStatus::Resolved) {
-                foreach ($incident->components as $component) {
-                    if (! array_key_exists($component->id, $data['components'] ?? [])) {
-                        $component->update([
-                            'status' => ComponentStatus::Operational,
-                            ...$component->reportedAttributes($request->attributes->get('api_token'), 'webhook'),
-                        ]);
-                    }
-                }
+                $token = $request->attributes->get('api_token');
+                $named = array_values(array_filter(array_map(
+                    fn ($key) => $this->findComponent($key)?->id,
+                    array_keys($data['components'] ?? []),
+                )));
+                ComponentRecovery::restore($incident, $named, fn (Component $component) => $component->reportedAttributes($token, 'webhook'));
             }
         });
 

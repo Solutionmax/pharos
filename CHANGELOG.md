@@ -28,6 +28,7 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 - The order buttons under **Appearance › Branding** did nothing in Chrome when the shop could not be reached (since 1.4.2). The link to the website opens again.
 - Status page: pointing at a day no longer draws the day column across a service's response time card.
 - Server agent: on Debian and Ubuntu the CPU read 0.0 or 100.0 once a server had been up for a few weeks, which could open a false "CPU above" incident, and a disk or memory above 2 TiB read as full. Large numbers now arrive exactly, also on Alpine. A server keeps the agent it installed: make a new key on the component and run the new line to get the fixed one.
+- Resolving an incident no longer sets a component to Operational while another open incident still affects it, so the status page cannot say Operational during an ongoing outage. The component takes the worst status of the incidents still open, and stays Under maintenance while a maintenance window runs. The same goes for a resolving update through the API. The message after **Resolve** names the components that stay affected.
 
 ## [1.4.2] — 2026-12-04
 

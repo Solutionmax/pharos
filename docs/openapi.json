@@ -1256,7 +1256,7 @@
           "Incidents"
         ],
         "summary": "Add an update to an incident",
-        "description": "Adds a message to the timeline and moves the incident to the status given. Resolving puts every component of the incident back to Operational, except the ones this request sets in components. Rate limit: 60 requests a minute per calling address, shared by the Cachet compatible writing endpoints.",
+        "description": "Adds a message to the timeline and moves the incident to the status given. Resolving puts each component of the incident back to Operational, unless another open incident still affects it (then it takes the worst status among those) or a running maintenance window holds it (then Under maintenance). Components this request sets in components keep that status. Rate limit: 60 requests a minute per calling address, shared by the Cachet compatible writing endpoints.",
         "security": [
           {
             "bearerToken": [
