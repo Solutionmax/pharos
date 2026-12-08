@@ -116,7 +116,9 @@
   var pending = new WeakMap();
 
   function fetchToken(box) {
-    var form = box.querySelector('form[data-token-url]'), fields = box.querySelectorAll('form[data-token-url] input[name="_token"]');
+    var own = box.matches('form[data-token-url]'),
+      form = own ? box : box.querySelector('form[data-token-url]'),
+      fields = own ? box.querySelectorAll('input[name="_token"]') : box.querySelectorAll('form[data-token-url] input[name="_token"]');
     if (!form || !fields.length || !window.fetch) return Promise.resolve();
     if (pending.has(box)) return pending.get(box);
     var request = fetch(form.dataset.tokenUrl, {credentials: 'same-origin', cache: 'no-store', headers: {Accept: 'application/json'}})
