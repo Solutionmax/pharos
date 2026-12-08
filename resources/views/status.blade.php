@@ -41,20 +41,31 @@
   $hasTracks = $daysShown > 0 && ($modules['page.show_uptime'] || $modules['page.show_component_uptime']);
   $hasRows = $modules['page.show_services'] && ($groups->isNotEmpty() || $loose->isNotEmpty());
   $nextWork = $planned->first();
+  // The channels a visitor can use right now. With email alone the form is exactly the one from before channels.
+  $subscribeChannels = $modules['page.show_subscribe'] ? \App\Services\Subscriptions::offered() : [];
+  // Only with tabs: the static copy renders without a request, and old() needs one.
+  $subscribeWay = count($subscribeChannels) > 1 && (old('channel') === 'webhook' || $errors->has('url')) ? 'webhook' : 'email';
 @endphp
 <div class="page"><div class="wrap">
   <header class="top">
     <span class="who">@include('partials.logo', ['size' => 28])<small>{{ __('Status') }}</small></span>
     <div class="top-acts">
-      {{-- Three things, all needed: the page module, the master switch on the Subscribers screen,
-           and a mail transport that can actually send: a form that ends in a 500 helps nobody. --}}
-      @if ($modules['page.show_subscribe'] && \App\Services\Subscriptions::enabled() && app(\App\Services\MailConfig::class)->configured())
-        <details class="updates" @if (session('subscribed') || $errors->has('email')) open @endif>
+      {{-- Needed: the page module and a channel switched on on the Subscribers screen; for email
+           also a mail transport that can actually send. A form that ends in a 500 helps nobody.
+           The directives at the start of a line add no whitespace, so email alone renders as before. --}}
+      @if ($subscribeChannels !== [])
+        <details class="updates" @if (session('subscribed') || $errors->hasAny(['email', 'url'])) open @endif>
           <summary class="btn">{{ __('Get notified') }}</summary>
           <div class="pop">
             @if (session('subscribed'))
               <p>{{ session('subscribed') }}</p>
             @else
+@if (count($subscribeChannels) > 1)
+              <input class="way" type="radio" name="sub-way" id="sub-way-email" value="email" @checked($subscribeWay === 'email')>
+              <input class="way" type="radio" name="sub-way" id="sub-way-webhook" value="webhook" @checked($subscribeWay === 'webhook')>
+              <div class="ways"><label for="sub-way-email">{{ __('Email') }}</label><label for="sub-way-webhook">{{ __('Webhook') }}</label></div>
+@endif
+@if (in_array('email', $subscribeChannels, true))
               <form method="POST" action="{{ \App\Services\PageUrls::route('subscribe') }}" data-token-url="{{ \App\Services\PageUrls::route('subscribe.token') }}" style="display:grid;gap:10px">
                 @csrf
                 <p>{{ __('Get an email when an incident is reported, and when it is resolved.') }}</p>
@@ -76,6 +87,32 @@
                 @endif
                 <span class="fine">{{ __('A confirmation link comes first. Every mail carries an unsubscribe link.') }}</span>
               </form>
+@endif
+@if (in_array('webhook', $subscribeChannels, true))
+              <form class="sub-webhook" method="POST" action="{{ \App\Services\PageUrls::route('subscribe') }}" data-token-url="{{ \App\Services\PageUrls::route('subscribe.token') }}" style="display:grid;gap:10px">
+                @csrf
+                <input type="hidden" name="channel" value="webhook">
+                <p>{{ __('Have every incident update posted to your own system.') }}</p>
+                <label for="sub-url">{{ __('Webhook address') }}</label>
+                <span class="field">
+                  {{-- Not refilled after a refusal: an address can carry a token, so "url" is never flashed (bootstrap/app.php). --}}
+                  <input id="sub-url" name="url" type="url" required maxlength="{{ \App\Services\WebhookSubscribers::MAX_URL }}" placeholder="https://" autocomplete="url" spellcheck="false">
+                  <button class="go" type="submit">{{ __('Subscribe') }}</button>
+                </span>
+                <input class="hp" name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
+                @error('url')<span class="err">{{ $message }}</span>@enderror
+                <input type="hidden" name="all_services" value="0">
+                <label><input type="checkbox" name="all_services" value="1" checked> {{ __('All services') }}</label>
+                @if ($modules['page.show_services'])
+                <details><summary>{{ __('Choose services') }}</summary>
+                @foreach (\App\Services\PublicComponents::query()->orderBy('position')->get() as $subscriptionComponent)
+                  <label><input type="checkbox" name="component_ids[]" value="{{ $subscriptionComponent->id }}"> {{ $subscriptionComponent->name }}</label>
+                @endforeach
+                </details>
+                @endif
+                <span class="fine">{{ __('A signed test call comes first: answer it with the code it carries. Every call carries an HMAC signature.') }}</span>
+              </form>
+@endif
             @endif
           </div>
         </details>

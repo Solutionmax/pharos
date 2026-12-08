@@ -4,41 +4,53 @@
 @php $canEditPage = auth()->user()->canEditPage(app(\App\Services\PageContext::class)->id()); $switchPage = app(\App\Services\PageContext::class)->page()->name; @endphp
 @include('partials.pagehead', [
   'title' => __('Subscribers'),
-  'sub' => __('Who gets an email when an incident is reported or resolved, or maintenance is planned'),
+  'sub' => __('Who hears it when an incident is reported or resolved, or maintenance is planned'),
 ])
 
 @include('partials.page-context', [
   'contextTitle' => __('Subscribers for'),
-  'contextHelp' => __('The switch and the addresses below belong only to this page. Every page has its own subscribers and its own switch.'),
+  'contextHelp' => __('The switches and the addresses below belong only to this page. Every page has its own subscribers and its own switches.'),
 ])
 
 <div class="op-kpis">
-  <div class="op-kpi good"><span class="k">{{ __('Active') }}</span><span class="v">{{ $summary['active'] }}</span><span class="n">{{ __('confirmed, receiving mail') }}</span></div>
+  <div class="op-kpi good"><span class="k">{{ __('Active') }}</span><span class="v">{{ $summary['active'] }}</span><span class="n">@if ($summary['active_webhooks'] > 0){{ __(':email email · :webhook webhook', ['email' => $summary['active'] - $summary['active_webhooks'], 'webhook' => $summary['active_webhooks']]) }}@else{{ __('confirmed, receiving mail') }}@endif</span></div>
   <div class="op-kpi {{ $summary['pending'] > 0 ? 'warn' : '' }}"><span class="k">{{ __('Pending confirmation') }}</span><span class="v">{{ $summary['pending'] }}</span><span class="n">{{ __('forgotten after') }} {{ \App\Models\Subscriber::PENDING_DAYS }} {{ __('days') }}</span></div>
   <div class="op-kpi"><span class="k">{{ __('Unsubscribed') }}</span><span class="v">{{ $summary['unsubscribed'] }}</span><span class="n">{{ __('kept so they are not mailed again') }}</span></div>
 </div>
 
+@php
+  $channelCopy = [
+    'email' => [
+      'name' => __('Email'),
+      'on' => __('Visitors subscribe with an address and confirm it from a mail. Every public incident update, and every maintenance announcement, is mailed.'),
+      'off' => __('No sign ups by email and no new mail. Existing addresses are kept, anything queued before still goes out, and unsubscribe links keep working.'),
+    ],
+    'webhook' => [
+      'name' => __('Webhook'),
+      'on' => __('Visitors subscribe an https address of their own system. After a signed test call, every public incident update and maintenance announcement is posted to it.'),
+      'off' => __('Off by default. Switched on, visitors can subscribe their own system the way a person subscribes by email. Existing addresses are kept while it is off.'),
+    ],
+  ];
+@endphp
 <section class="op-card" id="switch" aria-labelledby="switch-title">
-  <header><h3 id="switch-title">{{ __('Subscriptions') }}</h3><span class="ix-state {{ $enabled ? 'ok' : 'off' }}">{{ $enabled ? __('On') : __('Off') }}</span></header>
-  <div class="bd">
-    <div class="switchrow">
-      <span class="t">
-        @if ($enabled)
-          <strong><span class="ix-state ok">{{ __('On for') }} {{ $switchPage }}</span> {{ __('Right now visitors can subscribe') }}</strong>
-          <span class="s">{{ __('The "Get notified" button is on the status page. Every public incident update, and every maintenance announcement, is mailed.') }}</span>
-        @else
-          <strong><span class="ix-state off">{{ __('Off for') }} {{ $switchPage }}</span> {{ __('Right now: no button, no mail, existing addresses kept') }}</strong>
-          <span class="s">{{ __('Nothing new is queued while this is off; anything queued before still goes out, and unsubscribe links keep working.') }}</span>
+  <header><h3 id="switch-title">{{ __('Channels') }}</h3><span class="hint">{{ __('Every way this page sends news, each with its own switch') }}</span></header>
+  <div class="bd" style="display:grid;gap:10px">
+    @foreach ($channels as $channel => $on)
+      <div class="switchrow" id="channel-{{ $channel }}">
+        <span class="t" style="flex:1 1 300px">
+          <strong>{{ $channelCopy[$channel]['name'] }} <span class="ix-state {{ $on ? 'ok' : 'off' }}">{{ $on ? __('On for') : __('Off for') }} {{ $switchPage }}</span></strong>
+          <span class="s">{{ $channelCopy[$channel][$on ? 'on' : 'off'] }}</span>
+        </span>
+        @if ($canEditPage)
+          <form method="POST" action="{{ \App\Services\PageUrls::route('admin.subscribers.toggle') }}" style="margin-left:auto">
+            @csrf
+            <input type="hidden" name="channel" value="{{ $channel }}">
+            <input type="hidden" name="enabled" value="{{ $on ? '0' : '1' }}">
+            <button class="btn {{ $on ? 'ghost' : '' }}" type="submit" aria-label="{{ ($on ? __('Switch off') : __('Switch on')).': '.$channelCopy[$channel]['name'] }}">{{ $on ? __('Switch off') : __('Switch on') }}</button>
+          </form>
         @endif
-      </span>
-      @if ($canEditPage)
-        <form method="POST" action="{{ \App\Services\PageUrls::route('admin.subscribers.toggle') }}" style="margin-left:auto">
-          @csrf
-          <input type="hidden" name="enabled" value="{{ $enabled ? '0' : '1' }}">
-          <button class="btn {{ $enabled ? 'ghost' : '' }}" type="submit">{{ $enabled ? __('Switch off') : __('Switch on') }}</button>
-        </form>
-      @endif
-    </div>
+      </div>
+    @endforeach
   </div>
 </section>
 
@@ -49,8 +61,11 @@
     <input id="q" name="q" type="text" value="{{ $search }}" placeholder="{{ __('Part of an email address') }}">
     <button class="btn op-sm" type="submit">{{ __('Search') }}</button>
     @if ($search !== '')<a class="btn ghost op-sm" href="{{ \App\Services\PageUrls::route('admin.subscribers') }}">{{ __('Clear') }}</a>@endif
-    @if ($canEditPage && $summary['active'] > 0)
+    @if ($canEditPage && $summary['active'] > $summary['active_webhooks'])
       <a class="btn ghost op-sm push" href="{{ \App\Services\PageUrls::route('admin.subscribers.export') }}" title="{{ __('Every active address, as CSV') }}">{{ __('Export CSV') }}</a>
+    @endif
+    @if ($canEditPage && $summary['active_webhooks'] > 0)
+      <a class="btn ghost op-sm {{ $summary['active'] > $summary['active_webhooks'] ? '' : 'push' }}" href="{{ \App\Services\PageUrls::route('admin.subscribers.export', ['channel' => 'webhook']) }}" title="{{ __('Every active webhook address, in full, as CSV') }}">{{ __('Export webhooks') }}</a>
     @endif
   </form>
 
@@ -65,13 +80,23 @@
   @else
     <div class="scroll">
       <table class="op-table">
-        <thead><tr><th>{{ __('Email') }}</th><th>{{ __('Status') }}</th><th class="hide-sm">{{ __('Subscribed') }}</th><th class="hide-sm">{{ __('Last notification') }}</th><th><span class="sr-only">{{ __('Actions') }}</span></th></tr></thead>
+        <thead><tr><th>{{ __('Address') }}</th><th class="hide-sm">{{ __('Channel') }}</th><th>{{ __('Status') }}</th><th class="hide-sm">{{ __('Subscribed') }}</th><th class="hide-sm">{{ __('Last notification') }}</th><th><span class="sr-only">{{ __('Actions') }}</span></th></tr></thead>
         <tbody>
         @foreach ($subscribers as $s)
           <tr>
-            <td class="mono" style="font-size:13px;overflow-wrap:anywhere">{{ $s->email }}</td>
+            {{-- A webhook shows its host only: the rest of the address can carry the receiver's token. --}}
+            <td class="mono" style="font-size:13px;overflow-wrap:anywhere">
+              {{ $s->label }}
+              @if ($s->isWebhook() && $s->webhook_error !== null && ! $s->isActive() && $s->unsubscribed_at === null)
+                <span class="op-dim" style="display:block;font-family:var(--sans);font-size:12px">{{ $s->isPaused()
+                  ? __('Paused after :n failed calls in a row. Last answer: :error', ['n' => $s->webhook_failures, 'error' => $s->webhook_error])
+                  : __('Last test call: :error', ['error' => $s->webhook_error]) }}</span>
+              @endif
+            </td>
+            <td class="hide-sm">{{ $s->isWebhook() ? __('Webhook') : __('Email') }}</td>
             <td>
               @if ($s->isActive())<span class="ix-state ok">{{ __('Active') }}</span>
+              @elseif ($s->isPaused() && $s->unsubscribed_at === null)<span class="ix-state b">{{ __('Paused') }}</span>
               @elseif ($s->isPending())<span class="ix-state w">{{ __('Pending') }}</span>
               @else<span class="ix-state off">{{ __('Unsubscribed') }}</span>@endif
             </td>
@@ -88,11 +113,17 @@
                 @if ($s->isPending())
                   <form method="POST" action="{{ \App\Services\PageUrls::route('admin.subscribers.resend', $s) }}">
                     @csrf
-                    <button type="submit">{{ __('Resend confirmation') }}</button>
+                    <button type="submit">{{ $s->isWebhook() ? __('New test call') : __('Resend confirmation') }}</button>
+                  </form>
+                @endif
+                @if ($s->isPaused() && $s->unsubscribed_at === null)
+                  <form method="POST" action="{{ \App\Services\PageUrls::route('admin.subscribers.resume', $s) }}">
+                    @csrf
+                    <button type="submit">{{ __('Resume') }}</button>
                   </form>
                 @endif
                 <form method="POST" action="{{ \App\Services\PageUrls::route('admin.subscribers.destroy', $s) }}"
-                      data-confirm-title="Remove {{ $s->email }}?"
+                      data-confirm-title="Remove {{ $s->label }}?"
                       data-confirm="{{ __('The address and its notification history are <strong>deleted</strong>. This is how you honour a request to be forgotten.') }}"
                       data-confirm-action="{{ __('Remove address') }}">
                   @csrf @method('DELETE')
@@ -123,5 +154,8 @@
   an SMTP server while you post an update.') }}</p>
   <p>{{ __('The CSV holds active addresses only. Deleting a row removes the address and everything sent
   to it: use it for a "forget me" request.') }}</p>
+  @if ($channels['webhook'] || $summary['active_webhooks'] > 0)
+    <p>{{ __('A webhook confirms by answering a signed test call with the code it carries. After :n failed calls in a row it is paused until you resume it. Its whole address is stored encrypted; this list shows only the host.', ['n' => \App\Services\WebhookSubscriberDelivery::PAUSE_AFTER]) }}</p>
+  @endif
 </x-note>
 @endsection

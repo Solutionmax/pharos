@@ -71,7 +71,7 @@ class AdminMenu
             ]),
             self::pageLink('Reports', 'admin.reports', $current, ['admin.reports*'], 'audit'),
             self::pageLink('Subscribers', 'admin.subscribers', $current, ['admin.subscribers*'], 'subscribers',
-                Subscriptions::enabled() ? null : 'off'),
+                Subscriptions::anyOn() ? null : 'off'),
             self::group('appearance', 'Appearance', 'sliders', [
                 $edit ? self::pageLink('Layout', 'admin.status-page', $current, ['admin.status-page*']) : null,
                 $administer ? self::pageLink('Branding', 'admin.branding', $current, ['admin.branding*']) : null,

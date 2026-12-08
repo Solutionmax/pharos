@@ -1,0 +1,22 @@
+<details class="updates" >
+          <summary class="btn">Get notified</summary>
+          <div class="pop">
+                          <form method="POST" action="http://localhost/subscribe" data-token-url="http://localhost/subscribe/token" style="display:grid;gap:10px">
+                <input type="hidden" name="_token" value="" autocomplete="off">                <p>Get an email when an incident is reported, and when it is resolved.</p>
+                <label for="sub-email">Email address</label>
+                <span class="field">
+                  <input id="sub-email" name="email" type="email" value="" required autocomplete="email">
+                  <button class="go" type="submit">Subscribe</button>
+                </span>
+                <input class="hp" name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
+                                <input type="hidden" name="all_services" value="0">
+                <label><input type="checkbox" name="all_services" value="1" checked> All services</label>
+                                <details><summary>Choose services</summary>
+                                  <label><input type="checkbox" name="component_ids[]" value="1"> IMAP</label>
+                                  <label><input type="checkbox" name="component_ids[]" value="2"> Website</label>
+                                </details>
+                                <span class="fine">A confirmation link comes first. Every mail carries an unsubscribe link.</span>
+              </form>
+                      </div>
+        </details>
+            

@@ -79,7 +79,7 @@ class MaintenanceScheduler
             return false;
         }
         $page = app(PageContext::class)->page();
-        if ($page->is_published && $page->archived_at === null && Subscriptions::enabled()) {
+        if ($page->is_published && $page->archived_at === null && Subscriptions::anyOn()) {
             $this->notifier->queue($maintenance);
         }
         $this->webhook->maintenanceChanged($maintenance->fresh('components'), 'maintenance.scheduled');

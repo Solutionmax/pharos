@@ -67,7 +67,7 @@ A postmortem is a draft until **Publish on the incident page** is ticked. A draf
 
 Taking the tick away hides it everywhere again. An incident that is still open takes no postmortem.
 
-**Mail it once to subscribers** sends the published postmortem to the subscribers of the affected services, through the Postmortem mail template (see [subscribers](subscribers.md#templates)). It goes out once per incident, only for a public incident, and through the same outbox as incident mail, so the scheduler sends it within a minute or so. If the postmortem is taken back before the mail has left, the mail is not sent. When nobody could be mailed (no subscriber for those services, or subscriptions switched off), the tick stays on offer for later.
+**Send it once to subscribers** sends the published postmortem to the subscribers of the affected services: mail through the Postmortem mail template (see [subscribers](subscribers.md#templates)), webhooks as `incident.postmortem`. It goes out once per incident, only for a public incident, and through the same outbox as incident mail, so the scheduler sends it within a minute or so. If the postmortem is taken back before the mail has left, the mail is not sent. When nobody could be mailed (no subscriber for those services, or subscriptions switched off), the tick stays on offer for later.
 
 ## Monthly uptime reports
 

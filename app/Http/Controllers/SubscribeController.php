@@ -10,6 +10,7 @@ use App\Services\PublicComponents;
 use App\Services\SubscribeLimits;
 use App\Services\SubscriberPreferences;
 use App\Services\Subscriptions;
+use App\Services\WebhookSubscribers;
 use App\Support\EqualTime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,11 +21,14 @@ use Illuminate\Support\Facades\Mail;
  * The public side of subscriptions. Every answer to the sign-up form is the
  * same sentence, after the same time, whatever the address already is and
  * whether its mail limit was reached, so the form cannot be used to find out
- * who subscribed.
+ * who subscribed. A webhook has a sentence of its own, the same for every
+ * webhook address.
  */
 class SubscribeController extends Controller
 {
     public const REPLY = 'If that address is new, a confirmation is on its way.';
+
+    public const WEBHOOK_REPLY = 'If that address is new, a signed test call goes to it within a minute. Answer it with the code it carries.';
 
     /**
      * A CSRF token for the sign-up form. The page around it is cached and has
@@ -32,20 +36,27 @@ class SubscribeController extends Controller
      */
     public function token(Request $request): JsonResponse
     {
-        abort_unless(Subscriptions::enabled(), 404);
+        abort_unless(Subscriptions::anyOn(), 404);
 
         return response()->json(['token' => $request->session()->token()]);
     }
 
     public function store(Request $request)
     {
+        // A form from before channels sends none: that is email.
+        $channel = $request->input('channel', 'email');
+
         // Switched off in the admin: the form is not on the page, so a POST here
         // is a stale tab or a script. 404, like the confirm link below.
-        abort_unless(Subscriptions::enabled(), 404);
+        abort_unless(is_string($channel) && isset(Subscriptions::CHANNELS[$channel]) && Subscriptions::on($channel), 404);
 
         // A bot fills every field; a person never sees this one.
         if ($request->filled('website')) {
-            return $this->reply();
+            return $this->reply($channel);
+        }
+
+        if ($channel === 'webhook') {
+            return $this->storeWebhook($request);
         }
 
         $data = $request->validate([
@@ -59,6 +70,20 @@ class SubscribeController extends Controller
         // New, pending, confirmed or over its limit: each takes its own path
         // below, and none of them may show in how long the answer takes.
         return EqualTime::run(fn () => $this->signUp($request, $email, $preferences));
+    }
+
+    /** Same rules as an address: one answer, one time, and nothing called from this request. */
+    protected function storeWebhook(Request $request)
+    {
+        $data = $request->validate([
+            'url' => ['required', 'string', 'max:'.WebhookSubscribers::MAX_URL, 'url:https'],
+        ], ['url.url' => __('Use an https address.')]);
+
+        $preferences = SubscriberPreferences::validate($request);
+
+        EqualTime::run(fn () => app(WebhookSubscribers::class)->signUp($data['url'], $preferences, (string) $request->ip()));
+
+        return $this->reply('webhook');
     }
 
     /** @param  array<string, mixed>  $preferences */
@@ -107,6 +132,8 @@ class SubscribeController extends Controller
     public function confirm(Request $request, Subscriber $subscriber)
     {
         abort_unless(Subscriptions::enabled(), 404);
+        // A webhook proves itself with the code in its test call, never with a link.
+        abort_if($subscriber->isWebhook(), 404);
         $this->guardToken($request, $subscriber);
 
         // Idempotent: mail scanners open links before the reader does, and a
@@ -175,9 +202,9 @@ class SubscribeController extends Controller
         abort_unless(hash_equals($subscriber->token, (string) $request->query('token')), 403);
     }
 
-    protected function reply()
+    protected function reply(string $channel = 'email')
     {
-        return redirect()->to(PageUrls::route('status'))->with('subscribed', self::REPLY);
+        return redirect()->to(PageUrls::route('status'))->with('subscribed', $channel === 'webhook' ? __(self::WEBHOOK_REPLY) : self::REPLY);
     }
 
     /** @param array<string, mixed> $extra */

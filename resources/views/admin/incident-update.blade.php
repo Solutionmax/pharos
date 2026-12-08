@@ -45,9 +45,9 @@
           <label class="check"><input type="checkbox" name="published" value="1" @checked(old('published', $incident->postmortem_published_at !== null))> {{ __('Published') }}</label>
         </div>
         @if ($incident->postmortem_mailed_at)
-          <p class="help">{{ __('Mailed to subscribers on :date.', ['date' => $incident->postmortem_mailed_at->translatedFormat('j M Y')]) }}</p>
+          <p class="help">{{ __('Sent to subscribers on :date.', ['date' => $incident->postmortem_mailed_at->translatedFormat('j M Y')]) }}</p>
         @elseif ($incident->visibility === 'public')
-          <label class="check"><input type="checkbox" name="mail" value="1" @checked(old('mail'))> {{ $names !== '' ? __('Mail it once to subscribers of :services', ['services' => $names]) : __('Mail it once to subscribers') }}</label>
+          <label class="check"><input type="checkbox" name="mail" value="1" @checked(old('mail'))> {{ $names !== '' ? __('Send it once to subscribers of :services', ['services' => $names]) : __('Send it once to subscribers') }}</label>
         @endif
         <div class="actions"><button class="btn" type="submit">{{ __('Save postmortem') }}</button></div>
       </form>

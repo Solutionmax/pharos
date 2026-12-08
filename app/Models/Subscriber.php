@@ -8,19 +8,25 @@ use App\Models\Concerns\LocalTimestamps;
 use App\Services\PageContext;
 use App\Services\PageUrls;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 /**
- * A visitor who asked to be mailed about incidents. Not Auditable: the public
- * opt-in has no actor, and what an operator does to a subscriber is recorded by
- * name in the controller (removed, confirmation resent).
+ * A visitor who asked to hear about incidents: by email, or by webhook (an
+ * https address of their own system). Not Auditable: the public opt in has no
+ * actor, and what an operator does to a subscriber is recorded by name in the
+ * controller (removed, confirmation resent, resumed).
  *
  * @property bool $all_services
  * @property int $preferences_version
  * @property int $status_page_id
+ * @property string $channel
+ * @property string|null $webhook_url
+ * @property string|null $webhook_secret
+ * @property int $webhook_failures
  */
 class Subscriber extends Model
 {
@@ -34,12 +40,17 @@ class Subscriber extends Model
 
     protected $guarded = [];
 
-    protected $hidden = ['token'];
+    protected $hidden = ['token', 'webhook_url', 'webhook_key', 'webhook_secret'];
 
     protected $casts = [
         'all_services' => 'boolean',
         'preferences_version' => 'integer',
+        'webhook_url' => 'encrypted',
+        'webhook_secret' => 'encrypted',
+        'webhook_failures' => 'integer',
         'verified_at' => LocalTime::class,
+        'confirm_due_at' => LocalTime::class,
+        'paused_at' => LocalTime::class,
         'unsubscribed_at' => LocalTime::class,
         'created_at' => LocalTime::class,
         'updated_at' => LocalTime::class,
@@ -51,10 +62,10 @@ class Subscriber extends Model
         return $this->hasMany(SubscriberNotification::class);
     }
 
-    /** Confirmed and not opted out: the only people who get incident mail. */
+    /** Confirmed, not opted out and not paused: the only subscribers who hear about incidents. */
     public function scopeActive(Builder $query): Builder
     {
-        return $query->whereNotNull('verified_at')->whereNull('unsubscribed_at');
+        return $query->whereNotNull('verified_at')->whereNull('unsubscribed_at')->whereNull('paused_at');
     }
 
     public function scopePending(Builder $query): Builder
@@ -64,7 +75,32 @@ class Subscriber extends Model
 
     public function isActive(): bool
     {
-        return $this->verified_at !== null && $this->unsubscribed_at === null;
+        return $this->verified_at !== null && $this->unsubscribed_at === null && $this->paused_at === null;
+    }
+
+    public function isWebhook(): bool
+    {
+        return $this->channel === 'webhook';
+    }
+
+    /** Stopped after too many failed deliveries in a row, until an admin resumes it. */
+    public function isPaused(): bool
+    {
+        return $this->paused_at !== null;
+    }
+
+    /**
+     * How a person recognises this subscriber ($subscriber->label, also what the
+     * audit log names): the address, or for a webhook only its host. The rest
+     * of a webhook address can carry the receiver's token.
+     *
+     * @return Attribute<string, never>
+     */
+    protected function label(): Attribute
+    {
+        return Attribute::get(fn () => $this->isWebhook()
+            ? (string) (parse_url((string) $this->webhook_url, PHP_URL_HOST) ?: 'webhook')
+            : (string) $this->email);
     }
 
     public function isPending(): bool

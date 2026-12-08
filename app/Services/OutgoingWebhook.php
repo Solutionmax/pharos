@@ -217,7 +217,7 @@ class OutgoingWebhook
     }
 
     /** @return array<string, mixed> */
-    protected function maintenancePayload(string $format, Maintenance $maintenance, string $event): array
+    public function maintenancePayload(string $format, Maintenance $maintenance, string $event): array
     {
         $headline = match ($event) {
             'maintenance.started' => 'Maintenance started',
@@ -354,7 +354,7 @@ class OutgoingWebhook
     }
 
     /** @return array<string, mixed> */
-    protected function generic(Incident $incident, string $event): array
+    public function generic(Incident $incident, string $event): array
     {
         return [
             'event' => $event,
