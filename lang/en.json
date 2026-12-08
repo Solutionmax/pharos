@@ -2302,5 +2302,8 @@
     "After that the page limit becomes :pages.": "After that the page limit becomes :pages.",
     "This installation has :n active status pages, more than its limit of :limit. They keep running, but no page can be added or reactivated.": "This installation has :n active status pages, more than its limit of :limit. They keep running, but no page can be added or reactivated.",
     "Extra pages": "Extra pages",
-    ":n, no end date": ":n, no end date"
+    ":n, no end date": ":n, no end date",
+    "This picture could not be read. Save it again from an image editor and upload that.": "This picture could not be read. Save it again from an image editor and upload that.",
+    "This server cannot clean :format pictures: its PHP needs the GD extension with :format support. Upload another format, or ask whoever runs the server to add it.": "This server cannot clean :format pictures: its PHP needs the GD extension with :format support. Upload another format, or ask whoever runs the server to add it.",
+    "The picture could not be saved. Check that the storage folder is writable.": "The picture could not be saved. Check that the storage folder is writable."
 }

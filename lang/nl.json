@@ -2302,5 +2302,8 @@
     "After that the page limit becomes :pages.": "Daarna wordt de paginalimiet :pages.",
     "This installation has :n active status pages, more than its limit of :limit. They keep running, but no page can be added or reactivated.": "Deze installatie heeft :n actieve statuspagina’s, meer dan de limiet van :limit. Die blijven draaien, maar er kan geen pagina bij of opnieuw aan.",
     "Extra pages": "Extra pagina’s",
-    ":n, no end date": ":n, geen einddatum"
+    ":n, no end date": ":n, geen einddatum",
+    "This picture could not be read. Save it again from an image editor and upload that.": "Deze afbeelding is niet te lezen. Sla hem opnieuw op vanuit een fotobewerker en upload die versie.",
+    "This server cannot clean :format pictures: its PHP needs the GD extension with :format support. Upload another format, or ask whoever runs the server to add it.": "Deze server kan :format afbeeldingen niet opschonen: PHP heeft hier de GD extensie met :format ondersteuning nodig. Upload een ander formaat, of vraag wie de server beheert om die toe te voegen.",
+    "The picture could not be saved. Check that the storage folder is writable.": "De afbeelding kon niet worden opgeslagen. Controleer of de map storage beschrijfbaar is."
 }

@@ -6,13 +6,17 @@ use App\Http\Controllers\Controller;
 use App\Http\Middleware\SecurityHeaders;
 use App\Models\Setting;
 use App\Services\Branding;
+use App\Services\ImageCleaner;
+use App\Services\ImageNotCleaned;
 use App\Services\License;
 use App\Services\PageContext;
 use App\Services\PageUrls;
 use App\Services\PortalOrders;
 use App\Support\LicencePlan;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 class BrandingController extends Controller
 {
@@ -30,7 +34,7 @@ class BrandingController extends Controller
     /** Setting key per upload field. */
     protected const PATHS = ['logo' => 'brand.logo_path', 'logo_dark' => 'brand.logo_dark_path', 'favicon' => 'brand.favicon_path'];
 
-    public function __construct(protected License $license, protected Branding $branding) {}
+    public function __construct(protected License $license, protected Branding $branding, protected ImageCleaner $images) {}
 
     /** @return list<string> */
     public static function uploadRules(string $field): array
@@ -127,47 +131,70 @@ class BrandingController extends Controller
             'remove_favicon' => ['sometimes', 'boolean'],
         ]);
 
+        // Everything after the name and colour is the paid half. Gated server side;
+        // hiding the inputs alone would only be decoration.
+        $licensed = $this->license->has(License::FEATURE_BRAND_PACK);
+        // Before anything is saved: a picture that cannot be cleaned refuses the form.
+        $pictures = $licensed ? $this->storeUploads($request) : [];
+
         Setting::put('brand.name', $data['name']);
         Setting::put('brand.accent', strtolower($data['accent']));
 
-        // Everything below is the paid half. Gated server side; hiding the inputs
-        // alone would only be decoration.
-        if (! $this->license->has(License::FEATURE_BRAND_PACK)) {
+        if (! $licensed) {
             return redirect()->to(PageUrls::route('admin.branding'))->with('status', 'Branding saved.');
         }
 
         Setting::put('brand.credit_hidden', ($data['credit_hidden'] ?? false) ? '1' : '0');
 
-        if ($request->boolean('remove_logo')) {
-            $this->deleteStored('brand.logo_path');
-        }
-
-        if ($request->hasFile('logo')) {
-            $this->deleteStored('brand.logo_path');
-            Setting::put('brand.logo_path', $request->file('logo')->store('brand/pages/'.app(PageContext::class)->id(), 'public'));
-        }
-
+        // A new picture replaces the old file, which must not stay behind on disk.
         // A dark logo on its own would leave the light theme with the built-in mark
         // next to a custom dark one; harmless, so not forbidden.
-        if ($request->boolean('remove_logo_dark')) {
-            $this->deleteStored('brand.logo_dark_path');
-        }
-
-        if ($request->hasFile('logo_dark')) {
-            $this->deleteStored('brand.logo_dark_path');
-            Setting::put('brand.logo_dark_path', $request->file('logo_dark')->store('brand/pages/'.app(PageContext::class)->id(), 'public'));
-        }
-
-        if ($request->boolean('remove_favicon')) {
-            $this->deleteStored('brand.favicon_path');
-        }
-
-        if ($request->hasFile('favicon')) {
-            $this->deleteStored('brand.favicon_path');
-            Setting::put('brand.favicon_path', $request->file('favicon')->store('brand/pages/'.app(PageContext::class)->id(), 'public'));
+        foreach (self::PATHS as $field => $key) {
+            if ($request->boolean('remove_'.$field) || isset($pictures[$field])) {
+                $this->deleteStored($key);
+            }
+            if (isset($pictures[$field])) {
+                Setting::put($key, $pictures[$field]);
+            }
         }
 
         return redirect()->to(PageUrls::route('admin.branding'))->with('status', 'Branding saved.');
+    }
+
+    /**
+     * Every uploaded picture drawn again (see ImageCleaner) and stored under a
+     * random name, so no EXIF, GPS or appended bytes reach a visitor. All are
+     * cleaned before any is stored: one that fails refuses the whole form.
+     *
+     * @return array<string, string> field => stored path
+     */
+    protected function storeUploads(Request $request): array
+    {
+        $cleaned = [];
+        foreach (array_keys(self::PATHS) as $field) {
+            $file = $request->file($field);
+            if (! $file instanceof UploadedFile) {
+                continue;
+            }
+            try {
+                $cleaned[$field] = [$file, $this->images->clean((string) $file->get(), self::UPLOADS[$field]['max_kb'] * 1024)];
+            } catch (ImageNotCleaned $e) {
+                throw ValidationException::withMessages([$field => $e->getMessage()]);
+            }
+        }
+
+        $stored = [];
+        foreach ($cleaned as $field => [$file, $bytes]) {
+            // The name and extension as store() gave them: random, from the content.
+            $path = $file->hashName('brand/pages/'.app(PageContext::class)->id());
+            if (! Storage::disk('public')->put($path, $bytes)) {
+                Storage::disk('public')->delete(array_values($stored));
+                throw ValidationException::withMessages([$field => __('The picture could not be saved. Check that the storage folder is writable.')]);
+            }
+            $stored[$field] = $path;
+        }
+
+        return $stored;
     }
 
     public function activate(Request $request)
