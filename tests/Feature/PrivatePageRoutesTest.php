@@ -14,6 +14,7 @@ use App\Models\StatusPage;
 use App\Models\Subscriber;
 use App\Models\User;
 use App\Services\PageContext;
+use App\Services\SignInStatus;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Route as RouteDefinition;
 use Illuminate\Support\Facades\Route;
@@ -84,11 +85,19 @@ class PrivatePageRoutesTest extends TestCase
         $seen = [];
         foreach (Route::getRoutes()->getRoutes() as $route) {
             $uri = $route->uri();
-            if ($uri === 'admin' || str_starts_with($uri, 'admin/')) {
-                continue;
-            }
             $method = collect($route->methods())->first(fn (string $m) => $m !== 'HEAD');
             $key = $method.' '.$uri;
+            if ($uri === 'admin' || str_starts_with($uri, 'admin/')) {
+                // The administration needs an account. Its doors (sign in, reset,
+                // invitation) answer anyone and may carry the operator's brand,
+                // never what is on the page.
+                if (! in_array('auth', $route->gatherMiddleware(), true)) {
+                    [$url] = $this->urlFor($route, 'default', $page);
+                    $this->assertNamesNoPage($this->call($method, $url), "{$key} ({$url})");
+                }
+
+                continue;
+            }
             if (! in_array(ResolveStatusPage::class, $route->gatherMiddleware(), true)) {
                 $this->assertArrayHasKey($key, self::INSTALLATION_WIDE, "{$key} answers without resolving a status page, so the lock of a private page never sees it. Give it ResolveStatusPage, or list it in INSTALLATION_WIDE with the reason it shows nothing of a page.");
                 $seen[] = $key;
@@ -123,6 +132,8 @@ class PrivatePageRoutesTest extends TestCase
             'private_password' => 'correct horse battery',
         ])->save();
 
+        // The sign in page with its "Right now" panel, the most it can say about the default page.
+        Setting::put(SignInStatus::SETTING, SignInStatus::STATUS);
         app(PageContext::class)->run($page->id, function () {
             Setting::put('brand.name', self::NEEDLE.' Brand');
             $group = ComponentGroup::create(['name' => self::NEEDLE.' Group', 'visible' => true]);
@@ -190,10 +201,7 @@ class PrivatePageRoutesTest extends TestCase
 
         $body = $this->body($response);
         $headers = (string) json_encode($response->headers->all());
-        foreach ([self::NEEDLE, self::EMAIL] as $needle) {
-            $this->assertStringNotContainsStringIgnoringCase($needle, $body, "{$context} and its body names the page.");
-            $this->assertStringNotContainsStringIgnoringCase($needle, $headers, "{$context} and its headers name the page.");
-        }
+        $this->assertNamesNoPage($response, $context, [self::NEEDLE]);
         if ($hideDomain) {
             $this->assertStringNotContainsString(self::DOMAIN, $body.$headers, "{$context} and gives away the page's domain.");
         }
@@ -204,6 +212,23 @@ class PrivatePageRoutesTest extends TestCase
             $this->assertStringContainsString('no-store', $cache, "{$context} without Cache-Control no-store.");
             $this->assertStringContainsString('private', $cache, "{$context} without Cache-Control private.");
             $this->assertSame('noindex', $response->headers->get('X-Robots-Tag'), "{$context} without X-Robots-Tag noindex.");
+        }
+    }
+
+    /**
+     * Neither the body nor a header holds the page's name, its services, its
+     * incidents, its planned work or a subscriber.
+     *
+     * @param  list<string>  $needles  what to look for besides the subscriber; every name by default except the brand
+     */
+    private function assertNamesNoPage(TestResponse $response, string $context, array $needles = []): void
+    {
+        $needles = [...($needles ?: array_map(fn (string $what) => self::NEEDLE.' '.$what, ['Page', 'Database', 'Group', 'Outage', 'Upgrade', 'message', 'work'])), self::EMAIL];
+        $body = $this->body($response);
+        $headers = (string) json_encode($response->headers->all());
+        foreach ($needles as $needle) {
+            $this->assertStringNotContainsStringIgnoringCase($needle, $body, "{$context} and its body names the page ({$needle}).");
+            $this->assertStringNotContainsStringIgnoringCase($needle, $headers, "{$context} and its headers name the page ({$needle}).");
         }
     }
 

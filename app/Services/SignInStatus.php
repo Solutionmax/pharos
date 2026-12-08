@@ -18,7 +18,8 @@ use Illuminate\Support\Collection;
  * The rule is the public page itself: the sign in page shows a subset of what
  * that page shows to anyone, read the same way (public components, public
  * incidents, the page's own modules). While the default page is not published,
- * or hides its headline, there is nothing to say and the sign in page says nothing.
+ * is private or hides its headline, there is nothing to say and the sign in
+ * page says nothing.
  */
 class SignInStatus
 {
@@ -54,7 +55,8 @@ class SignInStatus
     public function read(bool $detailed): ?array
     {
         $page = StatusPage::query()->find(StatusPage::defaultId());
-        if ($page === null || ! $page->is_published || $page->archived_at !== null) {
+        // A private page says nothing to someone who is not signed in, here neither.
+        if ($page === null || ! $page->is_published || $page->archived_at !== null || $page->is_private) {
             return null;
         }
 

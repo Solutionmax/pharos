@@ -123,6 +123,7 @@ class PrivatePageAccessTest extends TestCase
     public function test_signing_out_closes_the_page_again(): void
     {
         $pass = $this->unlock();
+        $this->visit($pass, '/')->assertSee('href="http://localhost/access"', false)->assertSee('Sign out');
 
         $out = $this->call('DELETE', '/access', [], $pass)->assertRedirect('/access');
         $this->assertLessThan(time(), $out->getCookie(PrivatePass::COOKIE, false)->getExpiresTime());
@@ -285,7 +286,7 @@ class PrivatePageAccessTest extends TestCase
     {
         $this->page->forceFill(['is_private' => false])->save();
 
-        $page = $this->get('/')->assertOk()->assertSee('Ledger database');
+        $page = $this->get('/')->assertOk()->assertSee('Ledger database')->assertDontSee('href="http://localhost/access"', false);
         $this->assertStringContainsString('public', (string) $page->headers->get('Cache-Control'));
         $this->assertNull($page->headers->get('X-Robots-Tag'));
         $this->get('/feed.xml')->assertOk();
