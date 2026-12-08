@@ -66,10 +66,11 @@ class BrandingController extends Controller
         }
 
         $plan = LicencePlan::read($this->license);
+        $canOrder = auth()->user()->isAdmin() && PortalOrders::available();
 
         $view = view('admin.branding', [
             'plan' => $plan,
-            'canOrder' => auth()->user()->isAdmin() && PortalOrders::available(),
+            'canOrder' => $canOrder,
             // A quote for a commercial licence travels the way feedback does.
             'canQuote' => auth()->user()->isAdmin() && (string) config('pharos.feedback_url') !== '',
             'orderWaiting' => $collected === false && $orders->waiting(),
@@ -101,10 +102,14 @@ class BrandingController extends Controller
             'boundTo' => $this->license->payload() ? $this->license->boundTo($this->license->payload()) : null,
         ]);
 
-        // The order window ends at Stripe's payment page, by a redirect that follows its
-        // form. Only the page that shows the window may lead there.
-        return request()->session()->has('order')
-            ? response($view)->header('Content-Security-Policy', SecurityHeaders::policy(formAction: PortalOrders::CHECKOUT_ORIGIN))
+        // An order button leads to the website when the shop cannot answer, and the order
+        // window ends at Stripe's payment page, each by a redirect that follows a form.
+        // Only the page that shows the window may lead to Stripe.
+        $formAction = trim(($canOrder ? PortalOrders::websiteOrigin() : '')
+            .(request()->session()->has('order') ? ' '.PortalOrders::CHECKOUT_ORIGIN : ''));
+
+        return $formAction !== ''
+            ? response($view)->header('Content-Security-Policy', SecurityHeaders::policy(formAction: $formAction))
             : $view;
     }
 

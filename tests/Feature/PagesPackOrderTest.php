@@ -245,6 +245,42 @@ class PagesPackOrderTest extends TestCase
         $this->assertNull(Setting::get('license.order_secret'));
     }
 
+    public function test_the_fallback_to_the_website_is_allowed_by_the_page_policy(): void
+    {
+        // Chrome applies form-action to the redirect after a form: without the website in it
+        // the fallback does nothing at all. Stripe stays only on the page with the window.
+        config(['pharos.portal_buy_url' => 'https://shop.example.org:8443/account/buy']);
+        $formAction = fn (string $policy) => preg_match('/form-action ([^;]*)/', $policy, $m) ? $m[1] : '';
+
+        $branding = $this->actingAs($this->user)->get('/admin/branding')->headers->get('Content-Security-Policy');
+        $this->assertStringContainsString(' https://shop.example.org:8443', $formAction($branding));
+        $this->assertStringNotContainsString('stripe', $formAction($branding));
+
+        $pages = $this->actingAs($this->user)->get('/admin/pages')->headers->get('Content-Security-Policy');
+        $this->assertStringContainsString(' https://shop.example.org:8443', $formAction($pages));
+
+        // Room for more pages: no order button, so the plain policy.
+        $this->holds($this->key([], ['extra_pages' => 3]));
+        $roomy = $this->actingAs($this->user)->get('/admin/pages')->headers->get('Content-Security-Policy');
+        $this->assertStringNotContainsString('shop.example.org', $formAction($roomy));
+
+        Http::fake([self::SHOP.'/quote' => Http::response($this->quote())]);
+        $this->actingAs($this->user)->post('/admin/order/pages_pack/quote');
+        $window = $this->actingAs($this->user)->get('/admin/branding')->headers->get('Content-Security-Policy');
+        $this->assertMatchesRegularExpression("/form-action 'self'[^;]* https:\/\/shop\.example\.org:8443 https:\/\/checkout\.stripe\.com(;|$)/", $window);
+    }
+
+    public function test_without_a_public_address_the_policy_stays_plain(): void
+    {
+        config(['app.url' => 'http://localhost']);
+        URL::forceRootUrl('http://localhost');
+        URL::forceScheme('http');
+
+        // The buttons are plain links then, and a link is not a form.
+        $policy = $this->actingAs($this->user)->get('/admin/branding')->headers->get('Content-Security-Policy');
+        $this->assertStringNotContainsString('solutionmax', $policy);
+    }
+
     public function test_an_older_shop_that_does_not_sell_the_pack_falls_back_to_the_website(): void
     {
         // What a shop from before the pack answers: its plan list does not hold it.

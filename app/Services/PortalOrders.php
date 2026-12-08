@@ -44,6 +44,22 @@ class PortalOrders
             && ($plan !== 'pages_pack' || $this->license->statusPageLimit() !== null);
     }
 
+    /**
+     * scheme://host[:port] of the buy pages on the website, where an order goes when the
+     * shop cannot answer. A page with order buttons must let its forms lead there:
+     * browsers apply form-action to the redirect after a form as well.
+     */
+    public static function websiteOrigin(): string
+    {
+        $url = parse_url((string) config('pharos.portal_buy_url'));
+        $host = (string) ($url['host'] ?? '');
+        if (! in_array($url['scheme'] ?? '', ['http', 'https'], true) || ! preg_match('/^[a-z0-9.-]+$/i', $host)) {
+            return '';
+        }
+
+        return $url['scheme'].'://'.$host.(isset($url['port']) ? ':'.$url['port'] : '');
+    }
+
     /** The host of the shop, for the line that says where the key went. */
     public static function shopHost(): string
     {
