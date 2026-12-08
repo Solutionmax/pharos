@@ -2104,9 +2104,7 @@
     "The agent on this server stops reporting until you run the new line on it. The old line stops working at once.": "El agente de este servidor deja de informar hasta que ejecutes la nueva línea en él. La línea antigua deja de funcionar al instante.",
     "Make a new key": "Crear una clave nueva",
     "Remove the unticked containers?": "¿Quitar los contenedores desmarcados?",
-    "stop being components. Their uptime history is deleted with them, and they disappear from the public page. This cannot be undone.": "dejan de ser componentes. Su historial de disponibilidad se borra con ellos y desaparecen de la página pública. No se puede deshacer.",
     "Last report :ago": "Último informe :ago",
-    "Waiting for the first report": "Esperando el primer informe",
     "On :server": "En :server",
     "The agent key stops working": "La clave del agente deja de funcionar",
     "and its :count container components go too": "y sus :count componentes de contenedor también se van",
@@ -2144,7 +2142,6 @@
     "gone": "desaparecido",
     "up :time": "activo desde hace :time",
     "since :time": "desde :time",
-    "100% is one core": "100% es un núcleo",
     ":used of :limit": ":used de :limit",
     ":used, no limit": ":used, sin límite",
     "Restarts": "Reinicios",
@@ -2213,5 +2210,9 @@
     "temperature": "temperatura",
     ":service is back under its limits and has stayed there for :n reports in a row.": ":service ha vuelto a estar por debajo de sus límites y se ha mantenido así durante :n informes seguidos.",
     "Server agent": "Agente de servidor",
-    "Docker container": "Contenedor Docker"
+    "Docker container": "Contenedor Docker",
+    "These stop being components:": "Estos dejan de ser componentes:",
+    "Their uptime history is deleted with them, and they disappear from the public page. This cannot be undone.": "Su historial de disponibilidad se borra con ellos y desaparecen de la página pública. No se puede deshacer.",
+    "No report yet": "Aún no hay informes",
+    "of one core": "de un núcleo"
 }

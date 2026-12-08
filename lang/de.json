@@ -2104,9 +2104,7 @@
     "The agent on this server stops reporting until you run the new line on it. The old line stops working at once.": "Der Agent auf diesem Server meldet sich nicht mehr, bis du die neue Zeile darauf ausführst. Die alte Zeile funktioniert sofort nicht mehr.",
     "Make a new key": "Neuen Schlüssel erstellen",
     "Remove the unticked containers?": "Die abgewählten Container entfernen?",
-    "stop being components. Their uptime history is deleted with them, and they disappear from the public page. This cannot be undone.": "sind dann keine Komponenten mehr. Ihr Uptime Verlauf wird mit gelöscht und sie verschwinden von der öffentlichen Seite. Das lässt sich nicht rückgängig machen.",
     "Last report :ago": "Letzte Meldung :ago",
-    "Waiting for the first report": "Wartet auf die erste Meldung",
     "On :server": "Auf :server",
     "The agent key stops working": "Der Agentenschlüssel funktioniert dann nicht mehr",
     "and its :count container components go too": "und seine :count Containerkomponenten werden mit entfernt",
@@ -2144,7 +2142,6 @@
     "gone": "weg",
     "up :time": "läuft seit :time",
     "since :time": "seit :time",
-    "100% is one core": "100% ist ein Kern",
     ":used of :limit": ":used von :limit",
     ":used, no limit": ":used, kein Limit",
     "Restarts": "Neustarts",
@@ -2213,5 +2210,9 @@
     "temperature": "Temperatur",
     ":service is back under its limits and has stayed there for :n reports in a row.": ":service ist wieder unter seinen Grenzen und dort :n Meldungen in Folge geblieben.",
     "Server agent": "Serveragent",
-    "Docker container": "Docker Container"
+    "Docker container": "Docker Container",
+    "These stop being components:": "Diese sind dann keine Komponenten mehr:",
+    "Their uptime history is deleted with them, and they disappear from the public page. This cannot be undone.": "Ihr Uptime Verlauf wird mit gelöscht und sie verschwinden von der öffentlichen Seite. Das lässt sich nicht rückgängig machen.",
+    "No report yet": "Noch keine Meldung",
+    "of one core": "von einem Kern"
 }

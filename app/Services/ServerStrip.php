@@ -46,7 +46,7 @@ class ServerStrip
                 $disk = $agent->watchedDisk($last['disks'] ?? []);
                 $value = $disk === null ? null : round($disk['used'] / $disk['total'] * 100, 1);
             }
-            $unit = $measure === 'temp' ? ' °C' : '%';
+            $unit = $measure === 'temp' ? '°C' : '%';
             if ($value === null) {
                 $cells[] = ['key' => $names[$measure], 'value' => $measure === 'temp' ? __('no sensor') : __('none'), 'width' => null, 'mark' => null, 'note' => '', 'hi' => false, 'off' => true];
 
@@ -56,7 +56,7 @@ class ServerStrip
             $above = ServerLimits::above($value, $limit) ? $this->limits->aboveFor($agent, $measure, now()) : null;
             $cells[] = [
                 'key' => $names[$measure],
-                'value' => ($measure === 'temp' ? ServerChart::degrees($value) : ServerChart::percent($value)),
+                'value' => $measure === 'temp' ? (int) round($value).$unit : ServerChart::percent($value),
                 'width' => min(100.0, max(0.0, (float) $value)),
                 'mark' => $limit === null ? null : min(100, $limit),
                 'note' => match (true) {
@@ -98,7 +98,7 @@ class ServerStrip
             [
                 'key' => __('CPU'), 'value' => $cpu === null ? __('none') : ServerChart::percent($cpu),
                 'width' => $cpu === null ? null : min(100.0, $cpu), 'mark' => null,
-                'note' => __('100% is one core'), 'hi' => false, 'off' => $cpu === null,
+                'note' => __('of one core'), 'hi' => false, 'off' => $cpu === null,
             ],
             [
                 'key' => __('RAM'), 'value' => $ram === null ? __('none') : ($ram < 1 && $ram > 0 ? number_format($ram, 1).'%' : ServerChart::percent($ram)),

@@ -165,7 +165,7 @@ class ServerAgentRulesTest extends TestCase
             ->assertSee('Checked by Pharos · agent', false)
             ->assertSee('12 min above 90%')
             ->assertSee('limit 85%')
-            ->assertSee('54 °C', false);
+            ->assertSee('54°C', false);
     }
 
     public function test_samples_are_pruned_with_the_check_results(): void

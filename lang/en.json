@@ -2104,9 +2104,7 @@
     "The agent on this server stops reporting until you run the new line on it. The old line stops working at once.": "The agent on this server stops reporting until you run the new line on it. The old line stops working at once.",
     "Make a new key": "Make a new key",
     "Remove the unticked containers?": "Remove the unticked containers?",
-    "stop being components. Their uptime history is deleted with them, and they disappear from the public page. This cannot be undone.": "stop being components. Their uptime history is deleted with them, and they disappear from the public page. This cannot be undone.",
     "Last report :ago": "Last report :ago",
-    "Waiting for the first report": "Waiting for the first report",
     "On :server": "On :server",
     "The agent key stops working": "The agent key stops working",
     "and its :count container components go too": "and its :count container components go too",
@@ -2144,7 +2142,6 @@
     "gone": "gone",
     "up :time": "up :time",
     "since :time": "since :time",
-    "100% is one core": "100% is one core",
     ":used of :limit": ":used of :limit",
     ":used, no limit": ":used, no limit",
     "Restarts": "Restarts",
@@ -2213,5 +2210,9 @@
     "temperature": "temperature",
     ":service is back under its limits and has stayed there for :n reports in a row.": ":service is back under its limits and has stayed there for :n reports in a row.",
     "Server agent": "Server agent",
-    "Docker container": "Docker container"
+    "Docker container": "Docker container",
+    "These stop being components:": "These stop being components:",
+    "Their uptime history is deleted with them, and they disappear from the public page. This cannot be undone.": "Their uptime history is deleted with them, and they disappear from the public page. This cannot be undone.",
+    "No report yet": "No report yet",
+    "of one core": "of one core"
 }

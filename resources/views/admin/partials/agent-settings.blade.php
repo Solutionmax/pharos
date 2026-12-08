@@ -14,7 +14,7 @@
     'temp' => [__('Temperature'), __('hottest CPU sensor'), '°C', [80, 90], $last['temp'] ?? null],
   ];
 @endphp
-<div data-show-for="agent" @if (old('source', $component->source) !== 'agent') hidden @endif id="agent">
+<div class="src-block" data-show-for="agent" @if (old('source', $component->source) !== 'agent') hidden @endif id="agent">
   <div class="field wide">
     <span class="lblrow"><label for="agent-line">{{ __('Agent on this server') }}</label></span>
     <div class="agentbox">

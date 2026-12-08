@@ -94,7 +94,7 @@
               @if ($checked)
                 <span class="op-src-tag auto"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>{{ __('Checked by Pharos ·') }} {{ match ($check->type) { \App\Enums\CheckType::Heartbeat => 'heartbeat', \App\Enums\CheckType::Agent => 'agent', \App\Enums\CheckType::Container => 'Docker', default => strtoupper($check->type->value) } }}</span>
                 @if ($agent)
-                  <small>{{ $agent->reported_at ? __('Last report :ago', ['ago' => \App\Services\ServerStrip::ago($agent->reported_at)]) : __('Waiting for the first report') }}</small>
+                  <small>{{ $agent->reported_at ? __('Last report :ago', ['ago' => \App\Services\ServerStrip::ago($agent->reported_at)]) : __('No report yet') }}</small>
                 @elseif ($container?->agent)
                   <small>{{ __('On :server', ['server' => $container->agent->component?->name]) }}@if ($container->agent->reported_at) · {{ \App\Services\ServerStrip::ago($container->agent->reported_at) }}@endif</small>
                 @elseif ($canEditPage && ! $check->type->isPushed())<small>{{ \Illuminate\Support\Str::limit($check->target, 34) }}</small>@endif

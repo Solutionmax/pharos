@@ -2104,9 +2104,7 @@
     "The agent on this server stops reporting until you run the new line on it. The old line stops working at once.": "De agent op deze server meldt zich niet meer tot je de nieuwe regel erop uitvoert. De oude regel werkt meteen niet meer.",
     "Make a new key": "Nieuwe sleutel maken",
     "Remove the unticked containers?": "De uitgevinkte containers verwijderen?",
-    "stop being components. Their uptime history is deleted with them, and they disappear from the public page. This cannot be undone.": "zijn dan geen component meer. Hun uptimegeschiedenis wordt mee verwijderd en ze verdwijnen van de publieke pagina. Dit kan niet ongedaan worden gemaakt.",
     "Last report :ago": "Laatste melding :ago",
-    "Waiting for the first report": "Wacht op de eerste melding",
     "On :server": "Op :server",
     "The agent key stops working": "De agentsleutel werkt dan niet meer",
     "and its :count container components go too": "en de :count containercomponenten gaan mee",
@@ -2144,7 +2142,6 @@
     "gone": "weg",
     "up :time": "draait :time",
     "since :time": "sinds :time",
-    "100% is one core": "100% is één core",
     ":used of :limit": ":used van :limit",
     ":used, no limit": ":used, geen limiet",
     "Restarts": "Herstarts",
@@ -2213,5 +2210,9 @@
     "temperature": "temperatuur",
     ":service is back under its limits and has stayed there for :n reports in a row.": ":service is weer onder de grenzen en is daar :n meldingen achter elkaar gebleven.",
     "Server agent": "Serveragent",
-    "Docker container": "Docker container"
+    "Docker container": "Docker container",
+    "These stop being components:": "Deze zijn dan geen component meer:",
+    "Their uptime history is deleted with them, and they disappear from the public page. This cannot be undone.": "Hun uptimegeschiedenis wordt mee verwijderd en ze verdwijnen van de publieke pagina. Dit kan niet ongedaan worden gemaakt.",
+    "No report yet": "Nog geen melding",
+    "of one core": "van één core"
 }

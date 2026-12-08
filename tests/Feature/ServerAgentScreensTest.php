@@ -27,7 +27,7 @@ class ServerAgentScreensTest extends TestCase
         $this->get('/')->assertOk()->assertSee('db-01')->assertDontSee('desc mx', false);
 
         $server->serverAgent->update(['show_numbers' => true]);
-        $this->get('/')->assertOk()->assertSeeInOrder(['db-01', 'CPU', '23%', 'RAM', '61%', 'Disk', '94%', 'Temp', '54 °C'], false);
+        $this->get('/')->assertOk()->assertSeeInOrder(['db-01', 'CPU', '23%', 'RAM', '61%', 'Disk', '94%', 'Temp', '54°C'], false);
     }
 
     public function test_the_edit_screen_shows_limits_and_the_server_chart(): void

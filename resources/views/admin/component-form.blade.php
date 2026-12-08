@@ -112,7 +112,7 @@
   </div>
 
   <div class="panel">
-    <div class="panel-hd"><h3>{{ __('How it is checked') }}</h3><span class="hint">{{ $source === 'agent' ? __('An agent on the server reports every minute') : __('Leave on Manual only to set the status by hand') }}</span></div>
+    <div class="panel-hd"><h3>{{ __('How it is checked') }}</h3><span class="hint">{{ in_array($source, ['agent', 'docker'], true) ? __('An agent on the server reports every minute') : __('Leave on Manual only to set the status by hand') }}</span></div>
     <div class="panel-bd">
       <div class="fields">
         <div class="field">
@@ -160,10 +160,10 @@
 
       @include('admin.partials.agent-settings')
       @if ($component->container)
-        <p class="help" data-show-for="docker">{{ __('This container comes from the agent on :server. Untick it there, under Containers on this server, to remove it.', ['server' => $component->container->agent?->component?->name]) }}</p>
+        <span class="help" data-show-for="docker">{{ __('This container comes from the agent on :server. Untick it there, under Containers on this server, to remove it.', ['server' => $component->container->agent?->component?->name]) }}</span>
       @endif
 
-      <div data-hide-for="agent docker" {{ $notFor('agent docker') }}>
+      <div class="src-block" data-hide-for="agent docker" {{ $notFor('agent docker') }}>
       <div class="field wide">
         <span class="lblrow"><label for="check_target">{{ __('Target') }}</label>
           @include('partials.tip', ['text' => 'What to contact: a full URL for HTTP, host:port for TCP. Only used by a Pharos check. Heartbeat generates its own address, and the other sources ignore this.'])</span>
@@ -454,7 +454,7 @@
       dropped.forEach(function (box, i) { list.append((i ? ', ' : ''), Object.assign(document.createElement('strong'), { textContent: box.value })); });
       window.pharosConfirm({
         title: {{ \Illuminate\Support\Js::from(__('Remove the unticked containers?')) }},
-        body: list.innerHTML + ' ' + {{ \Illuminate\Support\Js::from(__('stop being components. Their uptime history is deleted with them, and they disappear from the public page. This cannot be undone.')) }},
+        body: {{ \Illuminate\Support\Js::from(__('These stop being components:')) }} + ' ' + list.innerHTML + '. ' + {{ \Illuminate\Support\Js::from(__('Their uptime history is deleted with them, and they disappear from the public page. This cannot be undone.')) }},
         action: {{ \Illuminate\Support\Js::from(__('Remove')) }},
       }).then(function (agreed) {
         if (!agreed) { return; }
