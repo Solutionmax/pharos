@@ -1,9 +1,9 @@
 {{-- A brand mark tile. Discord, Telegram, Signal, ntfy, n8n, Uptime Kuma and Zapier use their
      Simple Icons glyphs (CC0 data; the marks stay their owners' trademarks). Partners whose
-     guidelines forbid recolouring (Slack, Microsoft Teams) use their official file from
-     public/brand/partners/{mark}.svg, unaltered on a neutral tile; without that file the
-     tile shows letters rather than a homemade logo. Pushover is not in Simple Icons, so it
-     keeps its letters.
+     guidelines forbid recolouring (Slack, Microsoft Teams, Pushover) use their official file
+     from public/brand/partners/{mark}.svg, unaltered on a neutral tile; without that file the
+     tile shows letters rather than a homemade logo. Pushover's rules:
+     https://support.pushover.net/i63-pushover-logos-and-usage
      Usage: @include('partials.brand-mark', ['mark' => 'discord', 'size' => 30]) --}}
 @php
   $markGlyphs = [
@@ -18,7 +18,7 @@
   $markLetters = ['slack' => 'Sl', 'teams' => 'T', 'pushover' => 'Po', 'generic' => '{ }', 'api' => '{ }', 'hb' => '♥', 'check' => '✓', 'manual' => '·'];
   $markKey = $mark ?? 'generic';
   $markPx = (int) round(($size ?? 30) * 0.56);
-  $markFile = in_array($markKey, ['slack', 'teams'], true) && is_file(public_path("brand/partners/{$markKey}.svg"))
+  $markFile = in_array($markKey, ['slack', 'teams', 'pushover'], true) && is_file(public_path("brand/partners/{$markKey}.svg"))
       ? public_path("brand/partners/{$markKey}.svg") : null;
 @endphp
 @if ($markFile)

@@ -19,13 +19,23 @@ class BrandMarkTest extends TestCase
         $this->assertMatchesRegularExpression('#<img src="[^"]*/brand/partners/teams\.svg\?v=\w+" alt=""#', $html);
     }
 
-    public function test_both_official_partner_files_are_used(): void
+    public function test_every_official_partner_file_is_used(): void
     {
-        foreach (['slack', 'teams'] as $mark) {
+        foreach (['slack', 'teams', 'pushover'] as $mark) {
             $html = view('partials.brand-mark', ['mark' => $mark])->render();
             $this->assertStringContainsString("brand/partners/{$mark}.svg", $html, $mark);
             $this->assertStringContainsString('lg-official', $html, $mark);
         }
+    }
+
+    /** Pushover asks for its own file, unchanged: no other colours, nothing added, hosted here. */
+    public function test_the_pushover_file_is_the_published_round_logo(): void
+    {
+        $svg = (string) file_get_contents(public_path('brand/partners/pushover.svg'));
+
+        $this->assertStringContainsString('viewBox="0 0 600 600"', $svg);
+        $this->assertStringContainsString('rgb(36, 157, 241)', $svg, 'the blue it is published with');
+        $this->assertStringNotContainsString('<script', $svg);
     }
 
     public function test_ntfy_shows_its_glyph_on_its_own_colour(): void
@@ -39,12 +49,12 @@ class BrandMarkTest extends TestCase
         $this->assertStringContainsString('.lg-ntfy{background:#317f6f}', (string) file_get_contents(public_path('assets/pharos-ops.css')));
     }
 
-    public function test_a_brand_without_a_published_glyph_keeps_its_letters(): void
+    public function test_a_mark_without_a_glyph_or_a_file_keeps_its_letters(): void
     {
-        $html = view('partials.brand-mark', ['mark' => 'pushover'])->render();
+        $html = view('partials.brand-mark', ['mark' => 'generic'])->render();
 
-        $this->assertStringContainsString('class="lg lg-pushover"', $html);
-        $this->assertStringContainsString('>Po</span>', $html);
+        $this->assertStringContainsString('class="lg lg-generic"', $html);
+        $this->assertStringContainsString('>{ }</span>', $html);
         $this->assertStringNotContainsString('<svg', $html);
     }
 
