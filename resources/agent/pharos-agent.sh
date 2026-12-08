@@ -108,7 +108,8 @@ containers_json() {
     return 0
   fi
   # shellcheck disable=SC2046
-  limited 15 docker inspect --format '{{.Id}}	{{.Name}}	{{.Config.Image}}	{{.State.Status}}	{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}	{{.RestartCount}}	{{.State.StartedAt}}	{{.HostConfig.Memory}}' $(head -n 200 "$work/ids") > "$work/inspect" 2>/dev/null || return 1
+  # .State as JSON: newer Docker refuses .State.Health on a container without a HEALTHCHECK.
+  limited 15 docker inspect --format '{{.Id}}	{{.Name}}	{{.Config.Image}}	{{.State.Status}}	{{.RestartCount}}	{{.State.StartedAt}}	{{.HostConfig.Memory}}	{{json .State}}' $(head -n 200 "$work/ids") > "$work/inspect" 2>/dev/null || return 1
   limited 20 docker stats --no-stream --no-trunc --format '{{.ID}}	{{.CPUPerc}}	{{.MemUsage}}' > "$work/stats" 2>/dev/null || : > "$work/stats"
   awk -F '	' -v cores="$cores" '
     function kib(s,   n, u) {
@@ -143,8 +144,14 @@ containers_json() {
     {
       name = $2; sub(/^\//, "", name)
       if (name !~ /^[A-Za-z0-9][A-Za-z0-9_.-]*$/ || length(name) > 128) next
-      limit = ($8 ~ /^[0-9]+$/ && $8 > 0) ? sprintf("%d", $8 / 1024) : "0"
-      printf "%s{\"name\":%s,\"image\":%s,\"state\":%s,\"health\":%s,\"restarts\":%d,\"started\":%s,\"cpu\":%s,\"mem\":%s,\"mem_limit\":%s}", (n++ ? "," : ""), str(name), str(substr($3, 1, 255)), str($4), str($5), $6, epoch($7), ($1 in cpu ? cpu[$1] : "null"), ($1 in memory ? memory[$1] : "null"), limit
+      limit = ($7 ~ /^[0-9]+$/ && $7 > 0) ? sprintf("%d", $7 / 1024) : "0"
+      # The first "Status" after "Health":{ is the health; the log inside has none.
+      health = "none"
+      if ((at = index($8, "\"Health\":{")) > 0 && match(substr($8, at), /"Status":"[a-z]+"/)) {
+        health = substr(substr($8, at), RSTART + 10, RLENGTH - 11)
+        if (health !~ /^(starting|healthy|unhealthy)$/) health = "none"
+      }
+      printf "%s{\"name\":%s,\"image\":%s,\"state\":%s,\"health\":%s,\"restarts\":%d,\"started\":%s,\"cpu\":%s,\"mem\":%s,\"mem_limit\":%s}", (n++ ? "," : ""), str(name), str(substr($3, 1, 255)), str($4), str(health), $5, epoch($6), ($1 in cpu ? cpu[$1] : "null"), ($1 in memory ? memory[$1] : "null"), limit
     }
   ' "$work/stats" "$work/inspect" > "$work/containers" || return 1
   printf '[%s]' "$(cat "$work/containers")"
