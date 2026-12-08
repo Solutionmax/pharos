@@ -28,6 +28,7 @@ use App\Http\Controllers\Admin\SubscriberController;
 use App\Http\Controllers\Admin\TwoFactorController;
 use App\Http\Controllers\Admin\UpdateController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\PrivatePageController;
 use App\Http\Controllers\StatusPageController;
 use App\Http\Controllers\SubscribeController;
 use App\Http\Middleware\EnsureAdmin;
@@ -57,6 +58,16 @@ Route::get('unsubscribe/{subscriber}', [SubscribeController::class, 'confirmUnsu
 // to the same signed URL, which is also what a mail client sends for one click
 // (RFC 8058): no session, hence no CSRF (see bootstrap/app.php).
 Route::post('unsubscribe/{subscriber}', [SubscribeController::class, 'unsubscribe'])->middleware('signed:relative');
+
+// The lock screen of a private page (App\Services\PrivatePages). Not a visitor
+// page, so it starts the session its forms need. The failed passwords are
+// counted per address and per page in the controller as well.
+Route::get('access', [PrivatePageController::class, 'show'])->middleware('throttle:30,1')->name('private.access');
+Route::post('access', [PrivatePageController::class, 'unlock'])->middleware('throttle:10,1')->name('private.unlock');
+Route::delete('access', [PrivatePageController::class, 'leave'])->middleware('throttle:10,1')->name('private.leave');
+// The link in a subscriber's mail of a private page: signed, with the
+// subscriber's token, it lets that subscriber in.
+Route::get('subscribe/open/{subscriber}', [PrivatePageController::class, 'open'])->middleware(['signed:relative', 'throttle:30,1'])->name('subscribe.open');
 
 Route::prefix('admin')->name('admin.')->middleware(NoStore::class)->group(function () {
     // Outside the guest group on purpose: this route guards itself on whether an
@@ -259,7 +270,7 @@ require __DIR__.'/monitoring.php';
 
 // Register explicit page routes from the same actions, so legacy and page routes
 // cannot drift in validation or middleware. Account/install routes remain central.
-$pageRouteNames = ['status', 'subscribe', 'subscribe.token', 'subscribe.confirm', 'unsubscribe', 'public.badge', 'public.feed', 'public.incident', 'public.widget', 'public.embed', 'subscribe.preferences', 'subscribe.preferences.update', 'public.reports', 'public.reports.csv', 'public.reports.pdf', 'api.features.metrics.web'];
+$pageRouteNames = ['status', 'subscribe', 'subscribe.token', 'subscribe.confirm', 'unsubscribe', 'public.badge', 'public.feed', 'public.incident', 'public.widget', 'public.embed', 'subscribe.preferences', 'subscribe.preferences.update', 'public.reports', 'public.reports.csv', 'public.reports.pdf', 'api.features.metrics.web', 'private.access', 'private.unlock', 'private.leave', 'subscribe.open'];
 $pageAdminPrefixes = ['overview', 'components', 'groups', 'incidents', 'maintenance', 'status-page', 'subscribers', 'integrations', 'branding', 'mail-templates', 'mail', 'reports'];
 $originalRoutes = Route::getRoutes()->getRoutes();
 foreach ($originalRoutes as $original) {
@@ -297,6 +308,7 @@ Route::prefix('admin/pages')->name('admin.pages.')->middleware(['web', 'auth', A
     Route::get('/{statusPage}/edit', [PagesController::class, 'edit'])->name('edit');
     Route::put('/{statusPage}', [PagesController::class, 'update'])->name('update');
     Route::post('/{statusPage}/archive', [PagesController::class, 'archive'])->name('archive');
+    Route::post('/{statusPage}/private-key', [PagesController::class, 'renewKey'])->name('private-key');
     Route::delete('/{statusPage}', [PagesController::class, 'destroy'])->name('destroy');
 });
 Route::get('admin/no-pages', fn () => view('admin.no-pages'))->middleware(['auth', AuthenticateSession::class, UsePersonalTimezone::class, NoStore::class])->name('admin.no-pages');

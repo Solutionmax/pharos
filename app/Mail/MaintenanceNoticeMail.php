@@ -6,7 +6,6 @@ use App\Mail\Concerns\Branded;
 use App\Models\Maintenance;
 use App\Models\Subscriber;
 use App\Services\MailTemplates;
-use App\Services\PageUrls;
 use App\Services\PublicComponents;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -57,7 +56,8 @@ class MaintenanceNoticeMail extends Mailable
             'components' => PublicComponents::query()->whereIn('id', $this->maintenance->components->modelKeys())->pluck('name')->implode(', '),
             'starts' => $this->maintenance->starts_at->translatedFormat('j F Y, H:i'),
             'ends' => $this->maintenance->ends_at->translatedFormat('j F Y, H:i'),
-            'link' => PageUrls::route('status'),
+            'link' => $this->subscriber->pageUrl(),
+            'home' => $this->subscriber->pageUrl(),
             'unsubscribe' => $this->subscriber->unsubscribeUrl(),
             'preferences' => $this->subscriber->preferencesUrl(),
             'name' => MailTemplates::nameFor($this->subscriber->email),

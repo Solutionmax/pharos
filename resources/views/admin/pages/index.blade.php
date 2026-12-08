@@ -37,6 +37,9 @@
             @else
               <span class="pill off">{{ __('Unpublished') }}</span>
             @endif
+            @if ($page->is_private)
+              <span class="pill off">{{ __('Private') }}</span>
+            @endif
           </div>
         </div>
         <span class="pg-live s-tone-{{ $state?->tone() ?? 'n' }}">

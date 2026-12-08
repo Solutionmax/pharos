@@ -6,7 +6,6 @@ use App\Mail\Concerns\Branded;
 use App\Models\Incident;
 use App\Models\Subscriber;
 use App\Services\MailTemplates;
-use App\Services\PageUrls;
 use App\Services\PublicComponents;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -56,7 +55,8 @@ class PostmortemMail extends Mailable
             // Inserted as Markdown; the renderer escapes anything that looks like a tag.
             'message' => $this->incident->postmortemMarkdown(),
             'components' => PublicComponents::query()->whereIn('id', $this->incident->components->modelKeys())->pluck('name')->implode(', '),
-            'link' => PageUrls::route('public.incident', $this->incident).'#postmortem',
+            'link' => $this->subscriber->pageUrl($this->incident).'#postmortem',
+            'home' => $this->subscriber->pageUrl(),
             'unsubscribe' => $this->subscriber->unsubscribeUrl(),
             'preferences' => $this->subscriber->preferencesUrl(),
             'when' => $this->incident->occurred_at->translatedFormat('j F Y, H:i'),

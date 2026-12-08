@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Models\StatusPage;
 use App\Services\Localization;
 use App\Services\PageContext;
+use App\Services\PrivatePages;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -47,7 +48,9 @@ class ResolveStatusPage
             abort_if($writeApi && $page->archived_at, 404);
         }
 
-        if (! $admin && ! $api && $request->isMethod('GET')
+        // A private page stays on the address it was asked on: sending a visitor
+        // who has no pass on to the page's own domain would name that domain.
+        if (! $admin && ! $api && $request->isMethod('GET') && ! $page->is_private
             && in_array($route->getName(), ['status', 'page.status'], true)
             && $page->domain && ($host !== $page->domain || $explicit)) {
             $query = $request->getQueryString();
@@ -60,12 +63,12 @@ class ResolveStatusPage
         $route->forgetParameter('slug');
         $request->attributes->set('explicit_status_page', $explicit);
 
-        return app(PageContext::class)->run($page->id, function () use ($page, $request, $next) {
+        return app(PageContext::class)->run($page->id, function () use ($page, $request, $next, $admin) {
             $publicLocale = ! $request->is('admin/*', 'api/*') || str_ends_with((string) $request->route()->getName(), 'status-page.preview');
             $responseLocale = $publicLocale ? Localization::page() : app()->getLocale();
-            $response = $publicLocale
-                ? Localization::run(Localization::page(), fn () => $next($request))
-                : $next($request);
+            // Every public way into a page passes the lock of a private one here.
+            $handle = $admin ? fn () => $next($request) : fn () => app(PrivatePages::class)->guard($request, $page, $next);
+            $response = $publicLocale ? Localization::run(Localization::page(), $handle) : $handle();
             if ($response instanceof StreamedResponse && $callback = $response->getCallback()) {
                 $response->setCallback(fn () => app(PageContext::class)->run($page->id,
                     fn () => Localization::run($responseLocale, $callback)));

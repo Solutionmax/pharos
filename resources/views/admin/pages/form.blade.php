@@ -67,6 +67,8 @@
         <span class="check"><input name="is_published" type="checkbox" value="1" @checked(old('is_published', $statusPage->is_published))> {{ __('Published') }}</span>
       </label>
 
+      @include('admin.pages.private')
+
       @if ($statusPage->archived_at)
         <label class="switchrow">
           <span class="t"><strong>{{ __('Reactivate this page') }}</strong><span class="s">{{ __('Uses one place under the current multi page licence.') }}</span></span>
@@ -96,4 +98,13 @@
     <a class="btn ghost" href="{{ route('admin.pages.index') }}">{{ __('Cancel') }}</a>
   </div>
 </form>
+
+@if ($editing && $statusPage->is_private)
+  <form id="private-key-form" method="POST" action="{{ route('admin.pages.private-key', $statusPage) }}"
+        data-confirm-title="{{ __('Renew the key?') }}"
+        data-confirm="{{ __('The feed, badges and widget that use the current key stop working. Give the new addresses to whoever uses them.') }}"
+        data-confirm-action="{{ __('Renew key') }}">
+    @csrf
+  </form>
+@endif
 @endsection

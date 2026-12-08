@@ -22,21 +22,23 @@ final class LicencePlan
     public const PLANS = [
         'free' => ['name' => 'Free', 'term' => 'Always', 'slug' => null, 'includes' => ['1 status page', 'Name and accent colour', 'Powered by Pharos in the footer']],
         'brand_pack' => ['name' => 'Brand pack', 'term' => 'One time', 'slug' => 'brand-pack', 'includes' => ['Your logo for light and dark', 'Favicon, email header and wording', 'No footer credit']],
-        'supported' => ['name' => 'Supported', 'term' => 'Yearly', 'slug' => 'supported', 'includes' => ['Up to 5 status pages', 'Support by email, within a working day', 'Brand pack included, yours to keep']],
+        'supported' => ['name' => 'Supported', 'term' => 'Yearly', 'slug' => 'supported', 'includes' => ['Up to 5 status pages', 'Private pages with a password', 'Support by email, within a working day', 'Brand pack included, yours to keep']],
         'commercial' => ['name' => 'Commercial', 'term' => 'Yearly · quoted', 'slug' => 'commercial', 'includes' => ['Unlimited status pages', 'Your own changes may stay private', 'Everything in Supported']],
     ];
 
     /**
-     * What each plan means for the four things a buyer compares. Wording only,
-     * for the lines "from this to that" in the order and quote windows.
+     * What each plan means for the things a buyer compares. Wording only, for
+     * the lines "from this to that" in the order and quote windows. "private"
+     * is the Commercial licence's right to keep your own changes to the code
+     * private; "private_pages" is the password on a status page (multi_pages).
      *
-     * @var array<string, array{pages: string, support: string, branded: bool, private: bool}>
+     * @var array<string, array{pages: string, support: string, branded: bool, private: bool, private_pages: bool}>
      */
     private const MEANS = [
-        'free' => ['pages' => '1', 'support' => 'None', 'branded' => false, 'private' => false],
-        'brand_pack' => ['pages' => '1', 'support' => 'None', 'branded' => true, 'private' => false],
-        'supported' => ['pages' => 'Up to 5', 'support' => 'By email, within a working day', 'branded' => true, 'private' => false],
-        'commercial' => ['pages' => 'Unlimited', 'support' => 'By email, within a working day', 'branded' => true, 'private' => true],
+        'free' => ['pages' => '1', 'support' => 'None', 'branded' => false, 'private' => false, 'private_pages' => false],
+        'brand_pack' => ['pages' => '1', 'support' => 'None', 'branded' => true, 'private' => false, 'private_pages' => false],
+        'supported' => ['pages' => 'Up to 5', 'support' => 'By email, within a working day', 'branded' => true, 'private' => false, 'private_pages' => true],
+        'commercial' => ['pages' => 'Unlimited', 'support' => 'By email, within a working day', 'branded' => true, 'private' => true, 'private_pages' => true],
     ];
 
     /**
@@ -58,6 +60,9 @@ final class LicencePlan
         ];
         if (! $now['branded']) {
             $rows[] = ['label' => 'Footer credit', 'from' => 'Powered by Pharos', 'to' => 'Removed'];
+        }
+        if (! $now['private_pages'] && $then['private_pages']) {
+            $rows[] = ['label' => 'Private status pages', 'from' => 'No', 'to' => 'With a password'];
         }
         if ($then['private']) {
             $rows[] = ['label' => 'Your own changes', 'from' => 'Open licence', 'to' => 'May stay private'];

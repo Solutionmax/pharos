@@ -4,7 +4,7 @@
   the line below). With the credit hidden and no logo of their own there is no
   logo at all, so nothing names Pharos.
 --}}
-@if ($branding->logoUrl() || $branding->logoDarkUrl())
+@if (! ($unbranded ?? false) && ($branding->logoUrl() || $branding->logoDarkUrl()))
   <div class="pa-logo">@include('partials.logo', ['size' => 26])</div>
 @elseif (! $branding->creditHidden())
   <div class="pa-logo">

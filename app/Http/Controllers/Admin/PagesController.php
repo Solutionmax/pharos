@@ -11,16 +11,22 @@ use App\Models\StatusPage;
 use App\Models\StatusPageSetting;
 use App\Models\Subscriber;
 use App\Models\User;
+use App\Services\Audit;
+use App\Services\FallbackCopy;
 use App\Services\License;
 use App\Services\PageContext;
 use App\Services\PageDeletion;
 use App\Services\PageStatus;
+use App\Services\PrivatePages;
+use App\Services\PrivatePass;
 use App\Services\Subscriptions;
 use App\Services\Uptime;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class PagesController extends Controller
@@ -75,7 +81,7 @@ class PagesController extends Controller
             $this->lockDefaultPage();
             $this->ensureCapacity($license);
 
-            $page = StatusPage::query()->create([
+            $page = new StatusPage([
                 'name' => $data['name'],
                 'slug' => $data['slug'],
                 'tag_label' => $data['tag_label'] ?? null,
@@ -83,9 +89,12 @@ class PagesController extends Controller
                 'domain' => $data['domain'] ?? null,
                 'is_published' => $data['is_published'] ?? false,
             ]);
+            $access = $this->applyPrivate($page, $data);
+            $page->save();
             $page->users()->sync($data['user_ids'] ?? []);
             // Opt in per page: a new page must not start mailing people until someone decides it should.
             app(PageContext::class)->run($page->id, fn () => Setting::put(Subscriptions::KEY, '0'));
+            $this->recordPrivate($page, $access);
         });
 
         return redirect()->route('admin.pages.index')->with('status', "{$data['name']} created.");
@@ -103,6 +112,7 @@ class PagesController extends Controller
     public function update(Request $request, StatusPage $statusPage, License $license): RedirectResponse
     {
         $data = $this->validated($request, $statusPage);
+        $wasPrivate = $statusPage->is_private;
 
         DB::transaction(function () use ($request, $statusPage, $data, $license): void {
             $reactivate = $statusPage->archived_at !== null && $request->boolean('reactivate');
@@ -127,11 +137,29 @@ class PagesController extends Controller
                 $statusPage->archived_at = null;
             }
 
+            $access = $this->applyPrivate($statusPage, $data);
             $statusPage->save();
             $statusPage->users()->sync($data['user_ids'] ?? []);
+            $this->recordPrivate($statusPage, $access);
         });
 
+        if ($statusPage->is_private && ! $wasPrivate) {
+            app(FallbackCopy::class)->forget($statusPage);
+        }
+
         return redirect()->route('admin.pages.index')->with('status', "{$data['name']} saved.");
+    }
+
+    /** A new key for the feed, badges and widget of a private page; the old one stops working. */
+    public function renewKey(StatusPage $statusPage): RedirectResponse
+    {
+        abort_unless($statusPage->is_private, 404);
+
+        PrivatePages::renewKey($statusPage);
+        Audit::record('status_page.key_renewed', $statusPage);
+
+        return redirect()->route('admin.pages.edit', $statusPage)
+            ->with('status', 'New key made. The feed, badges and widget with the old key stop working.');
     }
 
     public function archive(StatusPage $statusPage): RedirectResponse
@@ -167,7 +195,7 @@ class PagesController extends Controller
         $domainChanged = $domain !== $statusPage?->domain;
         $domainConfirmation = $domain !== null && $domainChanged ? ['required', 'accepted'] : ['nullable'];
 
-        return $request->validate([
+        $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'tag_label' => ['nullable', 'string', 'max:24', ...($statusPage?->getKey() === StatusPage::defaultId() ? [] : ['not_regex:/^default$/i'])],
             'tag_color' => ['nullable', Rule::in(array_keys(StatusPage::TAG_COLORS))],
@@ -196,7 +224,67 @@ class PagesController extends Controller
             'reactivate' => ['sometimes', 'boolean'],
             'user_ids' => ['sometimes', 'array'],
             'user_ids.*' => ['integer', 'distinct', Rule::exists('users', 'id')],
+            'is_private' => ['sometimes', 'boolean'],
+            'private_password' => ['nullable', 'string', 'min:8', 'max:64'],
+            'private_remember' => ['sometimes', Rule::in(array_keys(PrivatePass::REMEMBER))],
         ]);
+
+        // Switching private on takes the Supported plan, and a password the
+        // first time. A page that is private already keeps its lock, and its
+        // controls, when the plan ends: it never opens by itself.
+        if ($data['is_private'] ?? false) {
+            if (! $statusPage?->is_private && ! PrivatePages::available()) {
+                throw ValidationException::withMessages(['is_private' => __('Private pages are part of the Supported plan.')]);
+            }
+            if (blank($data['private_password'] ?? null) && blank($statusPage?->private_password)) {
+                throw ValidationException::withMessages(['private_password' => __('Choose a password of at least 8 characters.')]);
+            }
+        }
+
+        return $data;
+    }
+
+    /**
+     * The lock of a page as the form left it. An empty password keeps the one
+     * there is; a new one signs every visitor out (PrivatePass).
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed> what changed, for the audit log, without the password
+     */
+    protected function applyPrivate(StatusPage $page, array $data): array
+    {
+        $changes = [];
+        $private = (bool) ($data['is_private'] ?? false);
+        if ($private !== (bool) $page->is_private) {
+            $changes['private'] = ['from' => $page->is_private ? 'On' : 'Off', 'to' => $private ? 'On' : 'Off'];
+        }
+        $page->is_private = $private;
+
+        if (filled($data['private_password'] ?? null)) {
+            // Hashed here, not left to the cast: a password that happens to look like a hash stays a password.
+            $page->private_password = Hash::make($data['private_password']);
+            $changes['password'] = 'changed';
+        }
+
+        $remember = $data['private_remember'] ?? $page->private_remember ?? '30d';
+        if ($remember !== $page->private_remember) {
+            $changes['remember'] = ['from' => $page->private_remember, 'to' => $remember];
+        }
+        $page->private_remember = $remember;
+
+        return $changes;
+    }
+
+    /** @param  array<string, mixed>  $changes */
+    protected function recordPrivate(StatusPage $page, array $changes): void
+    {
+        // The feed, badges and widget need a key from the moment the page closes.
+        if ($page->is_private && PrivatePages::key($page) === null) {
+            PrivatePages::renewKey($page);
+        }
+        if ($changes !== []) {
+            Audit::record('status_page.private_access', $page, $changes);
+        }
     }
 
     protected function normaliseDomain(mixed $domain): ?string

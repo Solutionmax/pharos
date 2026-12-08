@@ -104,6 +104,25 @@ class Subscriber extends Model
         ));
     }
 
+    /**
+     * Where a mail sends its reader: the status page, or one incident on it.
+     * For a private page a signed link with this subscriber's token, which lets
+     * them in without the password (PrivatePageController::open) and stops
+     * working once they leave. A forwarded mail lets in whoever holds it, the
+     * way its unsubscribe link does.
+     */
+    public function pageUrl(?Incident $incident = null): string
+    {
+        return app(PageContext::class)->run($this->status_page_id, function () use ($incident) {
+            if (! app(PageContext::class)->page()->is_private) {
+                return $incident ? PageUrls::route('public.incident', $incident) : PageUrls::route('status');
+            }
+
+            return PageUrls::signedRoute('subscribe.open', ['subscriber' => $this->id, 'token' => $this->token]
+                + ($incident ? ['incident' => $incident->id] : []));
+        });
+    }
+
     /** No expiry: the link in a mail from last year must still work. */
     public function unsubscribeUrl(): string
     {
