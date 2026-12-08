@@ -2172,7 +2172,6 @@
     "hottest CPU sensor": "heißester CPU Sensor",
     "Agent on this server": "Agent auf diesem Server",
     "Save the component first: the line to run on the server appears here.": "Speichere zuerst die Komponente: die Zeile für den Server erscheint hier.",
-    "The key cannot be read any more (the app key of this installation changed). Make a new key to get a line.": "Der Schlüssel ist nicht mehr lesbar (der App Key dieser Installation hat sich geändert). Erstelle einen neuen Schlüssel, um eine Zeile zu bekommen.",
     "Last report :ago from :host": "Letzte Meldung :ago von :host",
     ":count core|:count cores": ":count Kern|:count Kerne",
     "No report yet. Run the line on the server; the first report arrives within a minute.": "Noch keine Meldung. Führe die Zeile auf dem Server aus; die erste Meldung kommt innerhalb einer Minute.",
@@ -2214,5 +2213,9 @@
     "These stop being components:": "Diese sind dann keine Komponenten mehr:",
     "Their uptime history is deleted with them, and they disappear from the public page. This cannot be undone.": "Ihr Uptime Verlauf wird mit gelöscht und sie verschwinden von der öffentlichen Seite. Das lässt sich nicht rückgängig machen.",
     "No report yet": "Noch keine Meldung",
-    "of one core": "von einem Kern"
+    "of one core": "von einem Kern",
+    "Copy the line now. It is shown only this once: Pharos keeps only a fingerprint of the key.": "Kopiere die Zeile jetzt. Sie wird nur dieses eine Mal angezeigt: Pharos speichert nur einen Fingerabdruck des Schlüssels.",
+    "No report yet, and the line was shown only once. Make a new key to get a new line.": "Noch keine Meldung, und die Zeile wurde nur einmal angezeigt. Erstelle einen neuen Schlüssel für eine neue Zeile.",
+    "The line is shown once, right after a key is made. Make a new key to get a new line.": "Die Zeile wird einmal angezeigt, direkt nachdem ein Schlüssel erstellt wurde. Erstelle einen neuen Schlüssel für eine neue Zeile.",
+    "Component :name saved. Now run the line below on the server.": "Komponente :name gespeichert. Führe jetzt die Zeile unten auf dem Server aus."
 }

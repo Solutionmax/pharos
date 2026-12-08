@@ -7,13 +7,12 @@ use App\Enums\ComponentStatus;
 use App\Models\Check;
 use App\Models\Component;
 use App\Models\ServerAgent;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Str;
 
 /**
  * A server as a component: its agent row, its key and the check the runner judges it by.
- * The key is shown again on the edit screen (the install line), so it is kept encrypted
- * with APP_KEY like the webhook signing secret, and found by its sha256 like an API token.
+ * The key is shown once, on the screen right after it is made, and then only its sha256
+ * is kept, like an API token. Lost the line? Make a new key.
  */
 class ServerAgents
 {
@@ -56,9 +55,18 @@ class ServerAgents
     /** A new key; the old one stops working on the next report. */
     public function renew(ServerAgent $agent): void
     {
-        [$hash, $encrypted] = self::newKey();
-        $agent->forceFill(['key_hash' => $hash, 'key_encrypted' => $encrypted])->save();
+        $key = self::newKey();
+        $agent->forceFill(['key_hash' => ServerAgent::hashKey($key)])->save();
+        self::reveal($agent, $key);
         Audit::record('server_agent.key_renewed', $agent->component);
+    }
+
+    /** The key made during this request or the one before, for the line on the edit screen. */
+    public static function revealedKey(Component $component): ?string
+    {
+        $shown = session('agent_key');
+
+        return is_array($shown) && (int) ($shown['component'] ?? 0) === (int) $component->id ? (string) $shown['key'] : null;
     }
 
     /**
@@ -118,16 +126,21 @@ class ServerAgents
 
     private function issue(Component $component): ServerAgent
     {
-        [$hash, $encrypted] = self::newKey();
+        $key = self::newKey();
+        $agent = ServerAgent::create(['component_id' => $component->id, 'key_hash' => ServerAgent::hashKey($key)]);
+        self::reveal($agent, $key);
 
-        return ServerAgent::create(['component_id' => $component->id, 'key_hash' => $hash, 'key_encrypted' => $encrypted]);
+        return $agent;
     }
 
-    /** @return array{0: string, 1: string} hash and encrypted key */
-    private static function newKey(): array
+    private static function newKey(): string
     {
-        $key = 'pa_'.Str::random(32);
+        return 'pa_'.Str::random(32);
+    }
 
-        return [ServerAgent::hashKey($key), Crypt::encryptString($key)];
+    /** Only the next screen gets the plain key: flash data, gone after one page view. */
+    private static function reveal(ServerAgent $agent, string $key): void
+    {
+        session()->flash('agent_key', ['component' => $agent->component_id, 'key' => $key]);
     }
 }

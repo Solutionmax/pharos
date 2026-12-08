@@ -40,7 +40,13 @@ trait ServerAgentHelpers
 
         $component = Component::where('name', $name)->firstOrFail();
 
-        return [$component, (string) $component->serverAgent->installKey()];
+        return [$component, $this->shownKey()];
+    }
+
+    /** The key of the line the last request showed once; Pharos itself only keeps its hash. */
+    protected function shownKey(): string
+    {
+        return (string) (session('agent_key')['key'] ?? '');
     }
 
     /** @param  array<string, mixed>  $override */

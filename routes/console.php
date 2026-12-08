@@ -26,6 +26,7 @@ Schedule::call(fn () => Audit::prune())->dailyAt('03:20')->name('prune-audit-log
 Schedule::call(fn () => CheckResult::prune())->dailyAt('03:25')->name('prune-check-results');
 // What server agents reported, kept as long as the check results.
 Schedule::call(fn () => ServerSample::prune())->dailyAt('03:30')->name('prune-server-samples');
+Schedule::call(fn () => ServerSample::thin())->dailyAt('03:40')->name('thin-server-samples');
 
 // Components that something else keeps up to date have no probe to count; this credits
 // the time they spent in their reported status. Never overlaps itself, or one minute counts twice.

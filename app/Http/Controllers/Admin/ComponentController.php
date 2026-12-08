@@ -161,6 +161,12 @@ class ComponentController extends Controller
             }
         });
 
+        // Switched to the agent just now: the line with the new key is shown once, on the edit screen.
+        if (ServerAgents::revealedKey($component) !== null) {
+            return redirect()->to(PageUrls::route('admin.components.edit', $component))
+                ->with('status', __('Component :name saved. Now run the line below on the server.', ['name' => $component->name]));
+        }
+
         return redirect()->to(PageUrls::route('admin.components'))
             ->with('status', "Component {$component->name} saved.");
     }

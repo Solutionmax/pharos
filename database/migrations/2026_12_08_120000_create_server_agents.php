@@ -15,9 +15,8 @@ return new class extends Migration
         Schema::create('server_agents', function (Blueprint $t) {
             $t->id();
             $t->foreignId('component_id')->unique()->constrained()->cascadeOnDelete();
-            // sha256 of the key to find it, and the key encrypted with APP_KEY to show the install line again.
+            // Only the sha256 of the key: the line with the key is shown once, when the key is made.
             $t->string('key_hash', 64)->unique();
-            $t->text('key_encrypted');
             // Limits in percent (temperature in °C); empty means only show the number.
             $t->unsignedTinyInteger('cpu_degraded')->nullable()->default(85);
             $t->unsignedTinyInteger('cpu_outage')->nullable()->default(98);

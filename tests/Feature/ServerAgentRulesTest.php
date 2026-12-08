@@ -180,4 +180,24 @@ class ServerAgentRulesTest extends TestCase
         $this->assertSame(1, ServerSample::where('component_id', $server->id)->count());
         $this->artisan('schedule:list')->expectsOutputToContain('prune-server-samples')->assertSuccessful();
     }
+
+    public function test_samples_older_than_two_days_are_thinned_to_one_per_quarter_hour(): void
+    {
+        Carbon::setTestNow('2026-12-08 12:00:00');
+        [$server] = $this->server();
+        $row = fn (string $at, ?int $cpu, ?int $temp) => ['component_id' => $server->id, 'reported_at' => $at, 'cpu' => $cpu, 'ram' => 500, 'disk' => 700, 'temp' => $temp];
+        ServerSample::insert([
+            $row('2026-12-05 10:00:00', 100, null), $row('2026-12-05 10:01:00', 300, null), $row('2026-12-05 10:14:59', 200, null),
+            $row('2026-12-05 10:15:00', 400, 500),
+            $row('2026-12-07 11:00:00', 100, null), $row('2026-12-07 11:01:00', 300, null),
+        ]);
+
+        $this->assertSame(2, ServerSample::thin());
+        $this->assertSame(0, ServerSample::thin());
+
+        $old = ServerSample::where('reported_at', '<', '2026-12-06')->orderBy('reported_at')->get();
+        $this->assertSame([[200, 500, null], [400, 500, 500]], $old->map(fn ($s) => [$s->cpu, $s->ram, $s->temp])->all());
+        $this->assertSame(2, ServerSample::where('reported_at', '>', '2026-12-07')->count());
+        $this->artisan('schedule:list')->expectsOutputToContain('thin-server-samples')->assertSuccessful();
+    }
 }

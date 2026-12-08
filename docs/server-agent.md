@@ -28,9 +28,9 @@ the key can send numbers for this server, so treat the line like a password. **M
 on the edit screen gives a new line; the old key stops working at once and the agent stops
 reporting until you run the new line on the server.
 
-Pharos keeps the key encrypted with the `APP_KEY` of the installation, so it can show the line
-again, and finds an incoming key by its SHA 256 hash. If the `APP_KEY` changes the line cannot be
-shown any more; make a new key.
+The line is shown once, on the screen right after the key is made. Copy it then. Pharos keeps
+only the SHA 256 hash of the key, like an API token, so it cannot show the line again. Lost it, or
+want the agent on a server again? **Make a new key** and run the new line.
 
 The address in the line is the installation URL (`APP_URL`), where the API answers. It has to be
 reachable from the server.
@@ -165,9 +165,10 @@ uptime. Tick **Show the numbers on the public page** to add the line
 ## History and storage
 
 Each report is one row (CPU, RAM, the watched disk and temperature), about 76 bytes in SQLite with
-its index. They are kept as long as check results (`PHAROS_CHECK_RESULT_DAYS`, 40 days by default)
-and pruned every night. Twenty servers reporting every minute come to about 1.15 million rows,
-some 90 MB. The server and each ticked container also keep one check result per report, as a
+its index. After two days each quarter hour keeps one row with the average of its reports, which
+is all the 7 and 30 day charts show. Rows are kept as long as check results
+(`PHAROS_CHECK_RESULT_DAYS`, 40 days by default); both happen every night. Twenty servers reporting
+every minute come to about 130,000 rows, some 10 MB. The server and each ticked container also keep one check result per report, as a
 check that runs every minute does.
 
 The chart on the edit screen shows one measure over 24 hours (per 15 minutes), 7 days (per hour) or

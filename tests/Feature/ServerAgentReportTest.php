@@ -19,14 +19,15 @@ class ServerAgentReportTest extends TestCase
 {
     use RefreshDatabase, ServerAgentHelpers;
 
-    public function test_a_new_server_gets_its_own_key_stored_hashed_and_encrypted(): void
+    public function test_a_new_server_gets_its_own_key_stored_only_as_a_hash(): void
     {
         [$server, $key] = $this->server();
 
         $this->assertMatchesRegularExpression('/^pa_[A-Za-z0-9]{32}$/', $key);
         $row = DB::table('server_agents')->where('component_id', $server->id)->first();
         $this->assertSame(hash('sha256', $key), $row->key_hash);
-        $this->assertStringNotContainsString($key, $row->key_encrypted);
+        $this->assertStringNotContainsString($key, (string) json_encode($row));
+        $this->assertStringNotContainsString(substr($key, 3), (string) json_encode(AuditEntry::all()->toArray()));
         $this->assertSame(CheckType::Agent, $server->check->type);
         $this->assertSame('agent', $server->source);
 
@@ -92,7 +93,7 @@ class ServerAgentReportTest extends TestCase
         $this->report($old)->assertNoContent();
 
         $this->actingAs($this->admin())->post('/admin/components/'.$server->id.'/agent-key')->assertRedirect();
-        $new = (string) $server->serverAgent->fresh()->installKey();
+        $new = $this->shownKey();
 
         $this->assertNotSame($old, $new);
         $this->report($old)->assertUnauthorized();
@@ -233,7 +234,7 @@ class ServerAgentReportTest extends TestCase
         ])->assertRedirect()->assertSessionHasNoErrors();
         $agent = ServerAgent::sole();
 
-        $this->report((string) $agent->installKey())->assertNoContent();
+        $this->report($this->shownKey())->assertNoContent();
 
         $this->assertSame($page->id, DB::table('components')->where('id', $agent->component_id)->value('status_page_id'));
         $this->assertSame(1, ServerSample::where('component_id', $agent->component_id)->count());

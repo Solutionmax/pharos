@@ -59,6 +59,34 @@ class ServerAgentScreensTest extends TestCase
         ])->assertRedirect('/admin/components/'.Component::where('name', 'mx-01')->value('id').'/edit');
     }
 
+    public function test_the_line_with_the_key_is_shown_once(): void
+    {
+        [$server, $key] = $this->server();
+        $edit = '/admin/components/'.$server->id.'/edit';
+
+        $this->get($edit)->assertOk()->assertSee($key)->assertSee('Copy the line now');
+        $this->get($edit)->assertOk()->assertDontSee($key)->assertSee('Make a new key to get a new line');
+
+        $this->post('/admin/components/'.$server->id.'/agent-key')->assertRedirect();
+        $new = $this->shownKey();
+        $this->get($edit)->assertOk()->assertSee($new)->assertDontSee($key);
+        $this->get($edit)->assertOk()->assertDontSee($new);
+    }
+
+    public function test_switching_a_component_to_the_agent_lands_on_the_line(): void
+    {
+        $this->actingAs($this->admin())->post('/admin/components', [
+            'name' => 'mx-02', 'status' => 1, 'source' => 'manual', 'enabled' => 1,
+        ])->assertRedirect();
+        $component = Component::where('name', 'mx-02')->firstOrFail();
+
+        $this->put('/admin/components/'.$component->id, [
+            'name' => 'mx-02', 'status' => 1, 'source' => 'agent', 'enabled' => 1,
+        ])->assertRedirect('/admin/components/'.$component->id.'/edit');
+
+        $this->get('/admin/components/'.$component->id.'/edit')->assertSee($this->shownKey());
+    }
+
     public function test_the_limits_are_bounded(): void
     {
         [$server] = $this->server();

@@ -3,7 +3,7 @@
 @php
   $agent = $component->serverAgent;
   $last = $agent?->last ?? [];
-  $installKey = $agent?->installKey();
+  $installKey = $agent ? \App\Services\ServerAgents::revealedKey($component) : null;
   $silent = $agent?->isSilent();
   $value = fn (string $field, $default) => old($field, $agent ? $agent->getAttribute($field) : $default);
   $disk = $agent?->watchedDisk($last['disks'] ?? []);
@@ -20,14 +20,17 @@
     <div class="agentbox">
       @if ($agent === null)
         <div class="ok wait"><i></i>{{ __('Save the component first: the line to run on the server appears here.') }}</div>
-      @elseif ($installKey === null)
-        <div class="ok late"><i></i>{{ __('The key cannot be read any more (the app key of this installation changed). Make a new key to get a line.') }}</div>
       @else
-        <code id="agent-line" tabindex="0">{{ \App\Services\AgentScript::installLine($installKey) }}</code>
+        @if ($installKey !== null)
+          <code id="agent-line" tabindex="0">{{ \App\Services\AgentScript::installLine($installKey) }}</code>
+          <div class="ok wait"><i></i>{{ __('Copy the line now. It is shown only this once: Pharos keeps only a fingerprint of the key.') }}</div>
+        @endif
         @if ($agent->reported_at)
           <div @class(['ok', 'late' => $silent])><i></i>{{ __('Last report :ago from :host', ['ago' => \App\Services\ServerStrip::ago($agent->reported_at), 'host' => $last['host'] ?? '']) }}@if (! empty($last['os'])) · {{ $last['os'] }}@endif @if (isset($last['cores'])) · {{ trans_choice(':count core|:count cores', $last['cores'], ['count' => $last['cores']]) }}@endif @if (isset($last['mem_total'])) · {{ \App\Services\ServerChart::size($last['mem_total']) }}@endif</div>
-        @else
+        @elseif ($installKey !== null)
           <div class="ok wait"><i></i>{{ __('No report yet. Run the line on the server; the first report arrives within a minute.') }}</div>
+        @else
+          <div class="ok late"><i></i>{{ __('No report yet, and the line was shown only once. Make a new key to get a new line.') }}</div>
         @endif
       @endif
       @if ($agent)
@@ -37,7 +40,7 @@
         </div>
       @endif
     </div>
-    <span class="help">{{ __('Run this once on the server. The agent only sends out, so nothing on the server has to be open. The key in the line belongs to this component only.') }} {{ __('Linux only.') }}</span>
+    <span class="help">{{ __('Run this once on the server. The agent only sends out, so nothing on the server has to be open. The key in the line belongs to this component only.') }} {{ __('The line is shown once, right after a key is made. Make a new key to get a new line.') }} {{ __('Linux only.') }}</span>
   </div>
 
   <div class="field wide">
