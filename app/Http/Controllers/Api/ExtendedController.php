@@ -117,7 +117,8 @@ class ExtendedController extends Controller
     {
         $this->subscriberAuthority($request);
         $data = $request->validate(['per_page' => ['sometimes', 'integer', 'between:1,100'], 'page' => ['sometimes', 'integer', 'between:1,100000']]);
-        $rows = Subscriber::orderBy('id')->paginate($data['per_page'] ?? 50);
+        // Email subscribers only, as documented: a webhook's address can carry its receiver's token.
+        $rows = Subscriber::where('channel', 'email')->orderBy('id')->paginate($data['per_page'] ?? 50);
 
         return response()->json(['data' => $rows->map($this->subscriberData(...)), 'meta' => ['pagination' => ['total' => $rows->total(), 'per_page' => $rows->perPage(), 'current_page' => $rows->currentPage()]]]);
     }
@@ -125,6 +126,7 @@ class ExtendedController extends Controller
     public function subscriber(Request $request, Subscriber $subscriber)
     {
         $this->subscriberAuthority($request);
+        abort_if($subscriber->isWebhook(), 404);
 
         return response()->json(['data' => $this->subscriberData($subscriber)]);
     }
@@ -150,6 +152,7 @@ class ExtendedController extends Controller
     public function updateSubscriber(Request $request, Subscriber $subscriber)
     {
         $this->subscriberAuthority($request);
+        abort_if($subscriber->isWebhook(), 404);
         SubscriberPreferences::save($subscriber, SubscriberPreferences::validate($request));
 
         return response()->json(['data' => $this->subscriberData($subscriber->fresh())]);
@@ -158,6 +161,7 @@ class ExtendedController extends Controller
     public function deleteSubscriber(Request $request, Subscriber $subscriber)
     {
         $this->subscriberAuthority($request);
+        abort_if($subscriber->isWebhook(), 404);
         $subscriber->delete();
 
         return response()->noContent();

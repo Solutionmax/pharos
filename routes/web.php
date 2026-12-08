@@ -148,6 +148,7 @@ Route::prefix('admin')->name('admin.')->middleware(NoStore::class)->group(functi
         Route::get('subscribers/export', [SubscriberController::class, 'export'])->name('subscribers.export');
         Route::post('subscribers/enabled', [SubscriberController::class, 'toggle'])->name('subscribers.toggle');
         Route::post('subscribers/{subscriber}/resend', [SubscriberController::class, 'resend'])->name('subscribers.resend');
+        Route::post('subscribers/{subscriber}/resume', [SubscriberController::class, 'resume'])->name('subscribers.resume');
         Route::delete('subscribers/{subscriber}', [SubscriberController::class, 'destroy'])->name('subscribers.destroy');
 
         // The old single Integrations screen redirects to the part a link meant.

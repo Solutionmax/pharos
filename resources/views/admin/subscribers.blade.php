@@ -4,16 +4,16 @@
 @php $canEditPage = auth()->user()->canEditPage(app(\App\Services\PageContext::class)->id()); $switchPage = app(\App\Services\PageContext::class)->page()->name; @endphp
 @include('partials.pagehead', [
   'title' => __('Subscribers'),
-  'sub' => __('Who gets an email when an incident is reported or resolved, or maintenance is planned'),
+  'sub' => __('Who hears it when an incident is reported or resolved, or maintenance is planned'),
 ])
 
 @include('partials.page-context', [
   'contextTitle' => __('Subscribers for'),
-  'contextHelp' => __('The switch and the addresses below belong only to this page. Every page has its own subscribers and its own switch.'),
+  'contextHelp' => __('The switches and the addresses below belong only to this page. Every page has its own subscribers and its own switches.'),
 ])
 
 <div class="op-kpis">
-  <div class="op-kpi good"><span class="k">{{ __('Active') }}</span><span class="v">{{ $summary['active'] }}</span><span class="n">{{ __('confirmed, receiving mail') }}</span></div>
+  <div class="op-kpi good"><span class="k">{{ __('Active') }}</span><span class="v">{{ $summary['active'] }}</span><span class="n">@if ($summary['active_webhooks'] > 0){{ $summary['active'] - $summary['active_webhooks'] }} {{ __('email') }} · {{ $summary['active_webhooks'] }} {{ __('webhook') }}@else{{ __('confirmed, receiving mail') }}@endif</span></div>
   <div class="op-kpi {{ $summary['pending'] > 0 ? 'warn' : '' }}"><span class="k">{{ __('Pending confirmation') }}</span><span class="v">{{ $summary['pending'] }}</span><span class="n">{{ __('forgotten after') }} {{ \App\Models\Subscriber::PENDING_DAYS }} {{ __('days') }}</span></div>
   <div class="op-kpi"><span class="k">{{ __('Unsubscribed') }}</span><span class="v">{{ $summary['unsubscribed'] }}</span><span class="n">{{ __('kept so they are not mailed again') }}</span></div>
 </div>
@@ -61,8 +61,11 @@
     <input id="q" name="q" type="text" value="{{ $search }}" placeholder="{{ __('Part of an email address') }}">
     <button class="btn op-sm" type="submit">{{ __('Search') }}</button>
     @if ($search !== '')<a class="btn ghost op-sm" href="{{ \App\Services\PageUrls::route('admin.subscribers') }}">{{ __('Clear') }}</a>@endif
-    @if ($canEditPage && $summary['active'] > 0)
+    @if ($canEditPage && $summary['active'] > $summary['active_webhooks'])
       <a class="btn ghost op-sm push" href="{{ \App\Services\PageUrls::route('admin.subscribers.export') }}" title="{{ __('Every active address, as CSV') }}">{{ __('Export CSV') }}</a>
+    @endif
+    @if ($canEditPage && $summary['active_webhooks'] > 0)
+      <a class="btn ghost op-sm {{ $summary['active'] > $summary['active_webhooks'] ? '' : 'push' }}" href="{{ \App\Services\PageUrls::route('admin.subscribers.export', ['channel' => 'webhook']) }}" title="{{ __('Every active webhook address, in full, as CSV') }}">{{ __('Export webhooks') }}</a>
     @endif
   </form>
 
@@ -77,13 +80,23 @@
   @else
     <div class="scroll">
       <table class="op-table">
-        <thead><tr><th>{{ __('Email') }}</th><th>{{ __('Status') }}</th><th class="hide-sm">{{ __('Subscribed') }}</th><th class="hide-sm">{{ __('Last notification') }}</th><th><span class="sr-only">{{ __('Actions') }}</span></th></tr></thead>
+        <thead><tr><th>{{ __('Address') }}</th><th class="hide-sm">{{ __('Channel') }}</th><th>{{ __('Status') }}</th><th class="hide-sm">{{ __('Subscribed') }}</th><th class="hide-sm">{{ __('Last notification') }}</th><th><span class="sr-only">{{ __('Actions') }}</span></th></tr></thead>
         <tbody>
         @foreach ($subscribers as $s)
           <tr>
-            <td class="mono" style="font-size:13px;overflow-wrap:anywhere">{{ $s->email }}</td>
+            {{-- A webhook shows its host only: the rest of the address can carry the receiver's token. --}}
+            <td class="mono" style="font-size:13px;overflow-wrap:anywhere">
+              {{ $s->label }}
+              @if ($s->isWebhook() && $s->webhook_error !== null && ! $s->isActive() && $s->unsubscribed_at === null)
+                <span class="op-dim" style="display:block;font-family:var(--sans);font-size:12px">{{ $s->isPaused()
+                  ? __('Paused after :n failed calls in a row. Last answer: :error', ['n' => $s->webhook_failures, 'error' => $s->webhook_error])
+                  : __('Last test call: :error', ['error' => $s->webhook_error]) }}</span>
+              @endif
+            </td>
+            <td class="hide-sm">{{ $s->isWebhook() ? __('Webhook') : __('Email') }}</td>
             <td>
               @if ($s->isActive())<span class="ix-state ok">{{ __('Active') }}</span>
+              @elseif ($s->isPaused() && $s->unsubscribed_at === null)<span class="ix-state b">{{ __('Paused') }}</span>
               @elseif ($s->isPending())<span class="ix-state w">{{ __('Pending') }}</span>
               @else<span class="ix-state off">{{ __('Unsubscribed') }}</span>@endif
             </td>
@@ -100,11 +113,17 @@
                 @if ($s->isPending())
                   <form method="POST" action="{{ \App\Services\PageUrls::route('admin.subscribers.resend', $s) }}">
                     @csrf
-                    <button type="submit">{{ __('Resend confirmation') }}</button>
+                    <button type="submit">{{ $s->isWebhook() ? __('New test call') : __('Resend confirmation') }}</button>
+                  </form>
+                @endif
+                @if ($s->isPaused() && $s->unsubscribed_at === null)
+                  <form method="POST" action="{{ \App\Services\PageUrls::route('admin.subscribers.resume', $s) }}">
+                    @csrf
+                    <button type="submit">{{ __('Resume') }}</button>
                   </form>
                 @endif
                 <form method="POST" action="{{ \App\Services\PageUrls::route('admin.subscribers.destroy', $s) }}"
-                      data-confirm-title="Remove {{ $s->email }}?"
+                      data-confirm-title="Remove {{ $s->label }}?"
                       data-confirm="{{ __('The address and its notification history are <strong>deleted</strong>. This is how you honour a request to be forgotten.') }}"
                       data-confirm-action="{{ __('Remove address') }}">
                   @csrf @method('DELETE')

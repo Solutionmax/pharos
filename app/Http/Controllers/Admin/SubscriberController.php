@@ -11,14 +11,16 @@ use App\Services\MailConfig;
 use App\Services\PageContext;
 use App\Services\PageUrls;
 use App\Services\Subscriptions;
+use App\Services\WebhookSubscribers;
 use App\Support\Csv;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 
 /**
- * Who gets incident mail. Open to every account: subscribers are part of
- * running the page, like incidents, not part of installing it.
+ * Who hears about incidents, by mail or by webhook. Open to every account:
+ * subscribers are part of running the page, like incidents, not part of
+ * installing it.
  */
 class SubscriberController extends Controller
 {
@@ -39,6 +41,7 @@ class SubscriberController extends Controller
             'channels' => array_combine(array_keys(Subscriptions::CHANNELS), array_map(Subscriptions::on(...), array_keys(Subscriptions::CHANNELS))),
             'summary' => [
                 'active' => Subscriber::active()->count(),
+                'active_webhooks' => Subscriber::active()->where('channel', 'webhook')->count(),
                 'pending' => Subscriber::pending()->count(),
                 'unsubscribed' => Subscriber::whereNotNull('unsubscribed_at')->count(),
             ],
@@ -80,14 +83,23 @@ class SubscriberController extends Controller
         $subscriber->delete();
 
         return redirect()->to(PageUrls::route('admin.subscribers'))
-            ->with('status', "{$subscriber->email} removed, along with their notification history.");
+            ->with('status', "{$subscriber->label} removed, along with their notification history.");
     }
 
-    public function resend(Subscriber $subscriber)
+    public function resend(Subscriber $subscriber, WebhookSubscribers $webhooks)
     {
         if (! $subscriber->isPending()) {
             return redirect()->to(PageUrls::route('admin.subscribers'))
-                ->withErrors(['resend' => "{$subscriber->email} is already confirmed."]);
+                ->withErrors(['resend' => "{$subscriber->label} is already confirmed."]);
+        }
+
+        // A webhook proves itself again with a new test call, carrying a new code and a new secret.
+        if ($subscriber->isWebhook()) {
+            $webhooks->startConfirmation($subscriber);
+            Audit::record('subscriber.confirmation_resent', $subscriber);
+
+            return redirect()->to(PageUrls::route('admin.subscribers'))
+                ->with('status', __('A new signed test call goes to :host within a minute.', ['host' => $subscriber->label]));
         }
 
         // Fresh token: the mail they lost stops working, the one they get now does.
@@ -99,27 +111,46 @@ class SubscriberController extends Controller
             ->with('status', "Confirmation sent again to {$subscriber->email}.");
     }
 
-    /** Active addresses only: what a data-portability request, or a move to another tool, needs. */
-    public function export()
+    /** Lets a paused webhook receive again, counting its failures from nought. */
+    public function resume(Subscriber $subscriber, WebhookSubscribers $webhooks)
     {
-        $name = 'pharos-subscribers-'.Clock::now()->format('Ymd-Hi').'.csv';
-        $count = Subscriber::active()->count();
+        if (! $subscriber->isPaused()) {
+            return redirect()->to(PageUrls::route('admin.subscribers'))
+                ->withErrors(['resume' => "{$subscriber->label} is not paused."]);
+        }
 
-        Audit::record('subscribers.exported', null, ['active' => ['from' => '', 'to' => (string) $count]]);
+        $webhooks->resume($subscriber);
+        Audit::record('subscriber.resumed', $subscriber);
+
+        return redirect()->to(PageUrls::route('admin.subscribers'))
+            ->with('status', __(':host receives updates again.', ['host' => $subscriber->label]));
+    }
+
+    /**
+     * Active subscribers only: what a data-portability request, or a move to another tool, needs.
+     * Webhooks come in a file of their own, so the email file people import elsewhere stays as it was.
+     */
+    public function export(Request $request)
+    {
+        $channel = $request->query('channel') === 'webhook' ? 'webhook' : 'email';
+        $name = 'pharos-'.($channel === 'webhook' ? 'webhook-subscribers' : 'subscribers').'-'.Clock::now()->format('Ymd-Hi').'.csv';
+        $count = Subscriber::active()->where('channel', $channel)->count();
+
+        Audit::record('subscribers.exported', null, ['active' => ['from' => '', 'to' => (string) $count]] + ($channel === 'webhook' ? ['channel' => ['from' => '', 'to' => 'webhook']] : []));
 
         // The body streams after the request's middleware has finished, so the
         // zone of the person downloading is captured now. The header stays plain
         // "subscribed_at" (people import this file elsewhere); ISO 8601 carries the offset.
         $zone = Clock::timezone();
 
-        return response()->streamDownload(fn () => Clock::withZone($zone, function () {
+        return response()->streamDownload(fn () => Clock::withZone($zone, function () use ($channel) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF"); // BOM: Excel then reads the arrows and dashes as UTF-8
-            fputcsv($out, ['email', 'subscribed_at'], ',', '"', '');
+            fputcsv($out, [$channel === 'webhook' ? 'webhook_url' : 'email', 'subscribed_at'], ',', '"', '');
 
-            Subscriber::active()->chunkById(500, function ($rows) use ($out) {
+            Subscriber::active()->where('channel', $channel)->chunkById(500, function ($rows) use ($out, $channel) {
                 foreach ($rows as $s) {
-                    fputcsv($out, [Csv::cell($s->email), $s->verified_at->toIso8601String()], ',', '"', '');
+                    fputcsv($out, [Csv::cell((string) ($channel === 'webhook' ? $s->webhook_url : $s->email)), $s->verified_at->toIso8601String()], ',', '"', '');
                 }
             });
 
