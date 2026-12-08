@@ -409,16 +409,16 @@ class SubscribersTest extends TestCase
     public function test_the_screen_and_the_sidebar_show_the_state_and_the_way_back_on(): void
     {
         $this->actingAs($this->user)->get('/admin/subscribers')->assertOk()
-            ->assertSee('Subscriptions')
-            ->assertSee('visitors can subscribe')
-            ->assertSee('Switch off')
+            ->assertSee('Channels')
+            ->assertSee('Every public incident update, and every maintenance announcement, is mailed.')
+            ->assertSeeInOrder(['Email', 'On for', 'Switch off'])
             ->assertDontSee('<span class="navhint">off</span>', false);
 
         $this->flip('0');
 
         $this->actingAs($this->user)->get('/admin/subscribers')->assertOk()
-            ->assertSee('no button, no mail, existing addresses kept')
-            ->assertSee('Switch on')
+            ->assertSee('No sign ups by email and no new mail. Existing addresses are kept')
+            ->assertSeeInOrder(['Email', 'Off for', 'Switch on'])
             ->assertSee('<span class="navhint">off</span>', false)
             // The tiles stay: the numbers are still true.
             ->assertSee('Pending confirmation');

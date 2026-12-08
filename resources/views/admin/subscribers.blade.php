@@ -18,27 +18,39 @@
   <div class="op-kpi"><span class="k">{{ __('Unsubscribed') }}</span><span class="v">{{ $summary['unsubscribed'] }}</span><span class="n">{{ __('kept so they are not mailed again') }}</span></div>
 </div>
 
+@php
+  $channelCopy = [
+    'email' => [
+      'name' => __('Email'),
+      'on' => __('Visitors subscribe with an address and confirm it from a mail. Every public incident update, and every maintenance announcement, is mailed.'),
+      'off' => __('No sign ups by email and no new mail. Existing addresses are kept, anything queued before still goes out, and unsubscribe links keep working.'),
+    ],
+    'webhook' => [
+      'name' => __('Webhook'),
+      'on' => __('Visitors subscribe an https address of their own system. After a signed test call, every public incident update and maintenance announcement is posted to it.'),
+      'off' => __('Off by default. Switched on, visitors can subscribe their own system the way a person subscribes by email. Existing addresses are kept while it is off.'),
+    ],
+  ];
+@endphp
 <section class="op-card" id="switch" aria-labelledby="switch-title">
-  <header><h3 id="switch-title">{{ __('Subscriptions') }}</h3><span class="ix-state {{ $enabled ? 'ok' : 'off' }}">{{ $enabled ? __('On') : __('Off') }}</span></header>
-  <div class="bd">
-    <div class="switchrow">
-      <span class="t">
-        @if ($enabled)
-          <strong><span class="ix-state ok">{{ __('On for') }} {{ $switchPage }}</span> {{ __('Right now visitors can subscribe') }}</strong>
-          <span class="s">{{ __('The "Get notified" button is on the status page. Every public incident update, and every maintenance announcement, is mailed.') }}</span>
-        @else
-          <strong><span class="ix-state off">{{ __('Off for') }} {{ $switchPage }}</span> {{ __('Right now: no button, no mail, existing addresses kept') }}</strong>
-          <span class="s">{{ __('Nothing new is queued while this is off; anything queued before still goes out, and unsubscribe links keep working.') }}</span>
+  <header><h3 id="switch-title">{{ __('Channels') }}</h3><span class="hint">{{ __('Every way this page sends news, each with its own switch') }}</span></header>
+  <div class="bd" style="display:grid;gap:10px">
+    @foreach ($channels as $channel => $on)
+      <div class="switchrow" id="channel-{{ $channel }}">
+        <span class="t">
+          <strong>{{ $channelCopy[$channel]['name'] }} <span class="ix-state {{ $on ? 'ok' : 'off' }}">{{ $on ? __('On for') : __('Off for') }} {{ $switchPage }}</span></strong>
+          <span class="s">{{ $channelCopy[$channel][$on ? 'on' : 'off'] }}</span>
+        </span>
+        @if ($canEditPage)
+          <form method="POST" action="{{ \App\Services\PageUrls::route('admin.subscribers.toggle') }}" style="margin-left:auto">
+            @csrf
+            <input type="hidden" name="channel" value="{{ $channel }}">
+            <input type="hidden" name="enabled" value="{{ $on ? '0' : '1' }}">
+            <button class="btn {{ $on ? 'ghost' : '' }}" type="submit" aria-label="{{ ($on ? __('Switch off') : __('Switch on')).': '.$channelCopy[$channel]['name'] }}">{{ $on ? __('Switch off') : __('Switch on') }}</button>
+          </form>
         @endif
-      </span>
-      @if ($canEditPage)
-        <form method="POST" action="{{ \App\Services\PageUrls::route('admin.subscribers.toggle') }}" style="margin-left:auto">
-          @csrf
-          <input type="hidden" name="enabled" value="{{ $enabled ? '0' : '1' }}">
-          <button class="btn {{ $enabled ? 'ghost' : '' }}" type="submit">{{ $enabled ? __('Switch off') : __('Switch on') }}</button>
-        </form>
-      @endif
-    </div>
+      </div>
+    @endforeach
   </div>
 </section>
 

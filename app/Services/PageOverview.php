@@ -60,7 +60,7 @@ class PageOverview
                 $resolved->avg(fn (Incident $i) => $i->occurred_at->diffInMinutes($i->resolved_at)),
             ),
             'subscribers' => Subscriber::query()->active()->count(),
-            'subscriptions' => Subscriptions::enabled(),
+            'subscriptions' => Subscriptions::anyOn(),
             'services' => $this->services($components, $bars),
         ];
     }

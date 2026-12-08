@@ -14,6 +14,7 @@ use App\Services\Subscriptions;
 use App\Support\Csv;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\Rule;
 
 /**
  * Who gets incident mail. Open to every account: subscribers are part of
@@ -35,7 +36,7 @@ class SubscriberController extends Controller
         return view('admin.subscribers', [
             'subscribers' => $subscribers,
             'search' => $search,
-            'enabled' => Subscriptions::enabled(),
+            'channels' => array_combine(array_keys(Subscriptions::CHANNELS), array_map(Subscriptions::on(...), array_keys(Subscriptions::CHANNELS))),
             'summary' => [
                 'active' => Subscriber::active()->count(),
                 'pending' => Subscriber::pending()->count(),
@@ -44,18 +45,32 @@ class SubscriberController extends Controller
         ]);
     }
 
-    /** The master switch. Operational, like the rest of this screen: pausing mail is not installing. */
+    /**
+     * A channel's switch. Operational, like the rest of this screen: pausing mail is not installing.
+     * A form from before channels existed sends no channel and means email.
+     */
     public function toggle(Request $request)
     {
-        $data = $request->validate(['enabled' => ['required', 'boolean']]);
+        $data = $request->validate([
+            'enabled' => ['required', 'boolean'],
+            'channel' => ['sometimes', 'string', Rule::in(array_keys(Subscriptions::CHANNELS))],
+        ]);
         $enabled = (bool) $data['enabled'];
+        $channel = $data['channel'] ?? 'email';
 
-        Subscriptions::set($enabled);
+        Subscriptions::set($enabled, $channel);
         $name = app(PageContext::class)->page()->name;
 
-        return redirect()->to(PageUrls::route('admin.subscribers'))->with('status', $enabled
-            ? "Subscriptions are on for {$name}: the button is back on its status page and new updates are mailed."
-            : "Subscriptions are off for {$name}: no button, no new mail. Existing addresses are kept, and unsubscribing still works.");
+        $message = match ($channel) {
+            'webhook' => $enabled
+                ? 'Webhooks are on for :name: visitors can subscribe an address of their own system, and new updates are posted to it.'
+                : 'Webhooks are off for :name: no new sign ups, nothing new posted. Existing addresses are kept, and unsubscribing still works.',
+            default => $enabled
+                ? 'Email is on for :name: visitors can subscribe on its status page and new updates are mailed.'
+                : 'Email is off for :name: no sign ups by email, no new mail. Existing addresses are kept, and unsubscribing still works.',
+        };
+
+        return redirect()->to(PageUrls::route('admin.subscribers'))->with('status', __($message, ['name' => $name]));
     }
 
     /** Erasure on request, in one click: the row and its notification history go together. */
