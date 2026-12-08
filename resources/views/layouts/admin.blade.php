@@ -13,8 +13,13 @@ $navLayout = in_array(auth()->user()?->nav_layout, \App\Models\User::NAV_LAYOUTS
 @include('partials.theme-early', ['theme' => $adminTheme])
 @auth @include('partials.layout-early', ['layout' => $navLayout]) @endauth
 <meta name="csrf-token" content="{{ csrf_token() }}">
+@if (View::hasSection('unbranded'))
+<title>@yield('title', 'Admin')</title>
+@unless ($branding->creditHidden())<link rel="icon" href="{{ $branding->builtInAssetUrl('pharos-favicon.svg') }}">@endunless
+@else
 <title>@yield('title', 'Admin') · {{ $branding->name() }}</title>
 <link rel="icon" href="{{ $branding->faviconUrl() }}">
+@endif
 @if ($branding->name() === 'Pharos' && ! $branding->logoUrl())
 <link rel="apple-touch-icon" href="{{ $branding->builtInAssetUrl('apple-touch-icon.png') }}">
 @endif

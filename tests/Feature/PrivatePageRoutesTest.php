@@ -89,8 +89,8 @@ class PrivatePageRoutesTest extends TestCase
             $key = $method.' '.$uri;
             if ($uri === 'admin' || str_starts_with($uri, 'admin/')) {
                 // The administration needs an account. Its doors (sign in, reset,
-                // invitation) answer anyone and may carry the operator's brand,
-                // never what is on the page.
+                // invitation) answer anyone. With a private default page they carry
+                // neither its brand nor what is on it.
                 if (! in_array('auth', $route->gatherMiddleware(), true)) {
                     [$url] = $this->urlFor($route, 'default', $page);
                     $this->assertNamesNoPage($this->call($method, $url), "{$key} ({$url})");
@@ -223,7 +223,7 @@ class PrivatePageRoutesTest extends TestCase
      */
     private function assertNamesNoPage(TestResponse $response, string $context, array $needles = []): void
     {
-        $needles = [...($needles ?: array_map(fn (string $what) => self::NEEDLE.' '.$what, ['Page', 'Database', 'Group', 'Outage', 'Upgrade', 'message', 'work'])), self::EMAIL];
+        $needles = [...($needles ?: array_map(fn (string $what) => self::NEEDLE.' '.$what, ['Page', 'Brand', 'Database', 'Group', 'Outage', 'Upgrade', 'message', 'work'])), self::EMAIL];
         $body = $this->body($response);
         $headers = (string) json_encode($response->headers->all());
         foreach ($needles as $needle) {

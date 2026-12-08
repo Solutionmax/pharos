@@ -6,14 +6,17 @@
   password, reset password and two factor use the column alone.
 
   Built from the operator's brand tokens; with the credit hidden nothing here
-  names Pharos. Without JavaScript every form posts the normal way;
+  names Pharos. With a private default page its name, logo and favicon stay off. Without JavaScript every form posts the normal way;
   pharos-auth.js takes over the sign in and two factor forms.
 --}}
 @php
   $whiteLabel = $branding->creditHidden();
   $split = View::hasSection('aside');
   $hasLine = View::hasSection('line');
+  // A private default page is often made for one customer, and its brand names them.
+  $unbranded = ! auth()->check() && \App\Services\PrivatePages::defaultIsPrivate();
 @endphp
+@if ($unbranded) @section('unbranded', '1') @endif
 @push('head-assets')
 <link rel="stylesheet" href="{{ asset('assets/pharos-signin.css') }}?v={{ @filemtime(public_path('assets/pharos-signin.css')) }}">
 @endpush
@@ -22,7 +25,7 @@
   <main class="pa-side">
     <div class="pa-col" data-pa-side>
       @include('partials.auth.logo')
-      <p class="pa-lbl pa-where"><b>{{ $branding->name() }}</b><span>{{ request()->getHost() }}</span></p>
+      <p class="pa-lbl pa-where">@unless ($unbranded)<b>{{ $branding->name() }}</b>@endunless<span>{{ request()->getHost() }}</span></p>
       @yield('card')
       @yield('line')
     </div>

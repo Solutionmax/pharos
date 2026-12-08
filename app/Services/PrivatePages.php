@@ -40,6 +40,12 @@ class PrivatePages
         return app(License::class)->has(License::FEATURE_MULTI_PAGES);
     }
 
+    /** The page at the root is private: the signed out admin screens then carry none of its brand. */
+    public static function defaultIsPrivate(): bool
+    {
+        return (bool) StatusPage::query()->whereKey(StatusPage::defaultId())->value('is_private');
+    }
+
     public function guard(Request $request, StatusPage $page, Closure $next): Response
     {
         if (! $page->is_private) {

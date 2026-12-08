@@ -47,6 +47,16 @@ class PrivatePageAccessTest extends TestCase
         $this->incident->components()->attach($this->component->id, ['status' => 2]);
     }
 
+    public function test_the_sign_in_page_carries_the_brand_only_while_the_default_page_is_public(): void
+    {
+        app(PageContext::class)->run($this->page->id, fn () => Setting::put('brand.name', 'Ledger Bank'));
+
+        $this->get('/admin/login')->assertOk()->assertDontSee('Ledger Bank')->assertSee('<title>Sign in</title>', false);
+
+        $this->page->forceFill(['is_private' => false])->save();
+        $this->get('/admin/login')->assertOk()->assertSee('Ledger Bank');
+    }
+
     public function test_the_right_password_opens_the_page_and_everything_on_it(): void
     {
         $this->get('/incidents/'.$this->incident->id)->assertRedirect('/access?to=%2Fincidents%2F'.$this->incident->id);
