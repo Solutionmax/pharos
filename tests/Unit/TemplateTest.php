@@ -45,4 +45,10 @@ class TemplateTest extends TestCase
             $this->template('We are investigating.')->render('body_template', ['server' => 'web-06']),
         );
     }
+
+    public function test_it_lists_the_placeholders_still_in_a_text_once_each_in_order(): void
+    {
+        $this->assertSame(['server', 'who'], IncidentTemplate::placeholders('{{ server }} down for {{who}}, {{server}} again, {x}, {{ }} and {{ two words }}.'));
+        $this->assertSame([], IncidentTemplate::placeholders('Outage on web-06.'));
+    }
 }

@@ -279,7 +279,6 @@
     "Choose none to let backups go there again.": "Kies geen bestemming om er weer back-ups naartoe te sturen.",
     "Choose services": "Diensten kiezen",
     "Choose your password": "Kies je wachtwoord",
-    "Choosing Resolved also puts the affected components back to operational.": "Als je Opgelost kiest, worden de getroffen componenten ook weer operationeel.",
     "Clear": "Wissen",
     "Clear it": "Wissen",
     "Clear recent": "Recente wissen",
@@ -2319,5 +2318,13 @@
     "Skipped, another backup is still running.": "Overgeslagen, er loopt nog een andere backup.",
     "This picture could not be read. Save it again from an image editor and upload that.": "Deze afbeelding is niet te lezen. Sla hem opnieuw op vanuit een fotobewerker en upload die versie.",
     "This server cannot clean :format pictures: its PHP needs the GD extension with :format support. Upload another format, or ask whoever runs the server to add it.": "Deze server kan :format afbeeldingen niet opschonen: PHP heeft hier de GD extensie met :format ondersteuning nodig. Upload een ander formaat, of vraag wie de server beheert om die toe te voegen.",
-    "The picture could not be saved. Check that the storage folder is writable.": "De afbeelding kon niet worden opgeslagen. Controleer of de map storage beschrijfbaar is."
+    "The picture could not be saved. Check that the storage folder is writable.": "De afbeelding kon niet worden opgeslagen. Controleer of de map storage beschrijfbaar is.",
+    "Choosing Resolved also puts the affected components back to operational, unless another open incident still affects them.": "Als je Opgelost kiest, worden de getroffen componenten ook weer operationeel, tenzij een ander open incident ze nog raakt.",
+    "Incident \":name\" resolved.": "Incident \":name\" opgelost.",
+    "Its components are operational again.": "De componenten zijn weer operationeel.",
+    "Another open incident still affects :components.": "Een ander open incident raakt nog :components.",
+    "Maintenance is still under way on :components.": "Aan :components loopt nog onderhoud.",
+    "An incident cannot start in the future: it goes live and reaches subscribers at once. For planned work, schedule maintenance instead.": "Een incident kan niet in de toekomst beginnen: het staat meteen live en gaat meteen naar abonnees. Plan werk dat nog moet komen als onderhoud.",
+    "The template still needs values in vars for: :names.": "Het sjabloon heeft nog waarden in vars nodig voor: :names.",
+    "Fill in what the template left open before publishing: :names.": "Vul vóór publicatie in wat het sjabloon openliet: :names."
 }

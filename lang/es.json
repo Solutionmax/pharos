@@ -279,7 +279,6 @@
     "Choose none to let backups go there again.": "No elijas ninguno para que las copias de seguridad vuelvan a ir allí.",
     "Choose services": "Elegir servicios",
     "Choose your password": "Elige tu contraseña",
-    "Choosing Resolved also puts the affected components back to operational.": "Elegir Resuelto también devuelve los componentes afectados al estado operativo.",
     "Clear": "Borrar",
     "Clear it": "Borrarlo",
     "Clear recent": "Borrar recientes",
@@ -2319,5 +2318,13 @@
     "Skipped, another backup is still running.": "Omitido, otra copia de seguridad sigue en curso.",
     "This picture could not be read. Save it again from an image editor and upload that.": "No se puede leer esta imagen. Guárdala de nuevo desde un editor de imágenes y sube esa versión.",
     "This server cannot clean :format pictures: its PHP needs the GD extension with :format support. Upload another format, or ask whoever runs the server to add it.": "Este servidor no puede limpiar imágenes :format: su PHP necesita la extensión GD con soporte para :format. Sube otro formato o pide a quien gestiona el servidor que la añada.",
-    "The picture could not be saved. Check that the storage folder is writable.": "No se pudo guardar la imagen. Comprueba que la carpeta storage tenga permisos de escritura."
+    "The picture could not be saved. Check that the storage folder is writable.": "No se pudo guardar la imagen. Comprueba que la carpeta storage tenga permisos de escritura.",
+    "Choosing Resolved also puts the affected components back to operational, unless another open incident still affects them.": "Elegir Resuelto también devuelve los componentes afectados al estado operativo, salvo que otro incidente abierto todavía los afecte.",
+    "Incident \":name\" resolved.": "Incidente \":name\" resuelto.",
+    "Its components are operational again.": "Sus componentes vuelven a estar operativos.",
+    "Another open incident still affects :components.": "Otro incidente abierto todavía afecta a :components.",
+    "Maintenance is still under way on :components.": "Todavía hay un mantenimiento en curso en :components.",
+    "An incident cannot start in the future: it goes live and reaches subscribers at once. For planned work, schedule maintenance instead.": "Un incidente no puede empezar en el futuro: se publica y llega a los suscriptores al instante. Para trabajos planificados, programa un mantenimiento.",
+    "The template still needs values in vars for: :names.": "La plantilla todavía necesita valores en vars para: :names.",
+    "Fill in what the template left open before publishing: :names.": "Completa antes de publicar lo que la plantilla dejó pendiente: :names."
 }

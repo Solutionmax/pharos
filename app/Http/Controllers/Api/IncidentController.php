@@ -10,6 +10,8 @@ use App\Models\Component;
 use App\Models\Incident;
 use App\Models\IncidentTemplate;
 use App\Models\IncidentUpdate;
+use App\Rules\StartedAlready;
+use App\Services\ComponentRecovery;
 use App\Services\OutgoingWebhook;
 use App\Services\PageContext;
 use App\Services\PublicComponents;
@@ -63,7 +65,7 @@ class IncidentController extends Controller
             'components' => ['sometimes', 'array', 'max:500'],
             'auto_resolve' => ['sometimes', 'boolean'],
             'notify' => ['sometimes', 'boolean'],
-            'occurred_at' => ['sometimes', 'date'],
+            'occurred_at' => ['sometimes', 'date', new StartedAlready],
         ]);
 
         $status = $this->parseStatus($data['status']);
@@ -80,8 +82,18 @@ class IncidentController extends Controller
         if (isset($data['template'])) {
             $template = IncidentTemplate::where('slug', $data['template'])->firstOrFail();
             $vars = $data['vars'] ?? [];
-            $name ??= $template->render('title_template', $vars);
-            $message ??= $template->render('body_template', $vars);
+            $filled = [];
+            if ($name === null) {
+                $name = $filled[] = $template->render('title_template', $vars);
+            }
+            if ($message === null) {
+                $message = $filled[] = $template->render('body_template', $vars);
+            }
+            // A variable left out would go public and to every subscriber as "{{ who }}".
+            $missing = IncidentTemplate::placeholders(implode("\n", $filled));
+            if ($missing !== []) {
+                throw ValidationException::withMessages(['vars' => __('The template still needs values in vars for: :names.', ['names' => implode(', ', $missing)])]);
+            }
         }
 
         $components = $this->componentMap($data);
@@ -152,16 +164,15 @@ class IncidentController extends Controller
             ]);
 
             // Same rule as the admin: closing an incident puts its components
-            // back, unless this request said otherwise explicitly.
+            // back, as far as the incidents still open allow, unless this request
+            // set them itself (by id or by name).
             if ($status === IncidentStatus::Resolved) {
-                foreach ($incident->components as $component) {
-                    if (! array_key_exists($component->id, $data['components'] ?? [])) {
-                        $component->update([
-                            'status' => ComponentStatus::Operational,
-                            ...$component->reportedAttributes($request->attributes->get('api_token'), 'webhook'),
-                        ]);
-                    }
-                }
+                $token = $request->attributes->get('api_token');
+                $named = array_values(array_filter(array_map(
+                    fn ($key) => $this->findComponent($key)?->id,
+                    array_keys($data['components'] ?? []),
+                )));
+                ComponentRecovery::restore($incident, $named, fn (Component $component) => $component->reportedAttributes($token, 'webhook'));
             }
         });
 

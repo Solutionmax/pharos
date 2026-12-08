@@ -156,6 +156,50 @@ class ApiTest extends TestCase
             ->assertJsonPath('data.updates.0.message', 'We identified an outage on web-06.example.net, starting at 16:50.');
     }
 
+    public function test_an_incident_cannot_start_in_the_future(): void
+    {
+        $post = fn (string $startedAt) => $this->withHeader('Authorization', "Bearer {$this->token}")->postJson('/api/v1/incidents', [
+            'name' => 'Planned work', 'status' => 'investigating', 'message' => 'Later on.', 'occurred_at' => $startedAt,
+        ]);
+
+        $post(now()->addDays(12)->toIso8601String())
+            ->assertStatus(422)
+            ->assertJsonPath('errors.occurred_at.0', 'An incident cannot start in the future: it goes live and reaches subscribers at once. For planned work, schedule maintenance instead.');
+        $post(now()->addMinutes(30)->toIso8601String())->assertStatus(422);
+        $this->assertSame(0, Incident::count());
+
+        $post(now()->addMinutes(2)->toIso8601String())->assertCreated();
+        // Now, written in a zone ahead of UTC: the offset counts, not the wall clock.
+        $post(now()->setTimezone('Asia/Tokyo')->toIso8601String())->assertCreated();
+        $post(now()->subDay()->toIso8601String())->assertCreated();
+    }
+
+    /** A variable left out published "SMTP is down for {{ who }}" and mailed it to every subscriber. */
+    public function test_a_template_with_a_variable_left_out_is_refused_and_names_it(): void
+    {
+        IncidentTemplate::create([
+            'name' => 'Mail down', 'slug' => 'mail-down',
+            'title_template' => '{{ component }} is down for {{ who }}',
+            'body_template' => 'Mail on {{component}} waits for {{ who }} until {{ until }}.',
+        ]);
+        $post = fn (array $body) => $this->withHeader('Authorization', "Bearer {$this->token}")
+            ->postJson('/api/v1/incidents', $body + ['template' => 'mail-down', 'status' => 'investigating']);
+
+        $post(['vars' => ['component' => 'SMTP']])
+            ->assertStatus(422)
+            ->assertJsonPath('errors.vars.0', 'The template still needs values in vars for: who, until.');
+        // A title of its own leaves only the message to the template.
+        $post(['name' => 'SMTP is down', 'vars' => ['component' => 'SMTP', 'who' => 'everyone']])
+            ->assertStatus(422)
+            ->assertJsonPath('errors.vars.0', 'The template still needs values in vars for: until.');
+        $this->assertSame(0, Incident::count());
+
+        $post(['vars' => ['component' => 'SMTP', 'who' => 'everyone', 'until' => '18:00']])
+            ->assertCreated()
+            ->assertJsonPath('data.name', 'SMTP is down for everyone')
+            ->assertJsonPath('data.updates.0.message', 'Mail on SMTP waits for everyone until 18:00.');
+    }
+
     public function test_an_unknown_status_is_refused_with_a_helpful_message(): void
     {
         $this->withHeader('Authorization', "Bearer {$this->token}")
@@ -185,6 +229,37 @@ class ApiTest extends TestCase
             ->assertJsonPath('data.status_name', 'Resolved');
 
         $this->assertNotNull($incident->fresh()->resolved_at);
+    }
+
+    public function test_a_resolved_update_keeps_a_component_that_another_open_incident_still_affects(): void
+    {
+        $this->component->update(['status' => ComponentStatus::MajorOutage]);
+        $second = Component::create(['name' => 'web-08', 'status' => ComponentStatus::MajorOutage]);
+        $closing = Incident::create(['name' => 'Rack power', 'status' => IncidentStatus::Investigating, 'occurred_at' => now()]);
+        $closing->components()->attach([$this->component->id => ['status' => 4], $second->id => ['status' => 4]]);
+        Incident::create(['name' => 'web-06 disk', 'status' => IncidentStatus::Identified, 'occurred_at' => now()])
+            ->components()->attach($this->component->id, ['status' => ComponentStatus::PartialOutage->value]);
+
+        $this->withHeader('Authorization', "Bearer {$this->token}")
+            ->postJson("/api/v1/incidents/{$closing->id}/updates", ['status' => 'resolved', 'message' => 'Power is back.'])
+            ->assertOk();
+
+        $this->assertSame(ComponentStatus::PartialOutage, $this->component->fresh()->status);
+        $this->assertSame(ComponentStatus::Operational, $second->fresh()->status);
+    }
+
+    public function test_a_status_sent_with_the_resolved_update_still_wins(): void
+    {
+        $closing = Incident::create(['name' => 'Rack power', 'status' => IncidentStatus::Investigating, 'occurred_at' => now()]);
+        $closing->components()->attach($this->component->id, ['status' => 4]);
+        Incident::create(['name' => 'web-06 disk', 'status' => IncidentStatus::Identified, 'occurred_at' => now()])
+            ->components()->attach($this->component->id, ['status' => ComponentStatus::PartialOutage->value]);
+
+        $this->withHeader('Authorization', "Bearer {$this->token}")
+            ->postJson("/api/v1/incidents/{$closing->id}/updates", ['status' => 'resolved', 'message' => 'Back.', 'components' => [$this->component->id => 'degraded']])
+            ->assertOk();
+
+        $this->assertSame(ComponentStatus::PerformanceIssues, $this->component->fresh()->status);
     }
 
     public function test_internal_incidents_stay_out_of_the_public_feed(): void

@@ -16,7 +16,7 @@
         @csrf
         <div class="field">
           @include('partials.incident-status-choice', ['selectedStatus' => $incident->status->value])
-          <span class="help">{{ __('Choosing Resolved also puts the affected components back to operational.') }}</span>
+          <span class="help">{{ __('Choosing Resolved also puts the affected components back to operational, unless another open incident still affects them.') }}</span>
         </div>
         <div class="field">
           <label for="message">{{ __('Message') }}</label>

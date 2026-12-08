@@ -279,7 +279,6 @@
     "Choose none to let backups go there again.": "Choose none to let backups go there again.",
     "Choose services": "Choose services",
     "Choose your password": "Choose your password",
-    "Choosing Resolved also puts the affected components back to operational.": "Choosing Resolved also puts the affected components back to operational.",
     "Clear": "Clear",
     "Clear it": "Clear it",
     "Clear recent": "Clear recent",
@@ -2319,5 +2318,13 @@
     "Skipped, another backup is still running.": "Skipped, another backup is still running.",
     "This picture could not be read. Save it again from an image editor and upload that.": "This picture could not be read. Save it again from an image editor and upload that.",
     "This server cannot clean :format pictures: its PHP needs the GD extension with :format support. Upload another format, or ask whoever runs the server to add it.": "This server cannot clean :format pictures: its PHP needs the GD extension with :format support. Upload another format, or ask whoever runs the server to add it.",
-    "The picture could not be saved. Check that the storage folder is writable.": "The picture could not be saved. Check that the storage folder is writable."
+    "The picture could not be saved. Check that the storage folder is writable.": "The picture could not be saved. Check that the storage folder is writable.",
+    "Choosing Resolved also puts the affected components back to operational, unless another open incident still affects them.": "Choosing Resolved also puts the affected components back to operational, unless another open incident still affects them.",
+    "Incident \":name\" resolved.": "Incident \":name\" resolved.",
+    "Its components are operational again.": "Its components are operational again.",
+    "Another open incident still affects :components.": "Another open incident still affects :components.",
+    "Maintenance is still under way on :components.": "Maintenance is still under way on :components.",
+    "An incident cannot start in the future: it goes live and reaches subscribers at once. For planned work, schedule maintenance instead.": "An incident cannot start in the future: it goes live and reaches subscribers at once. For planned work, schedule maintenance instead.",
+    "The template still needs values in vars for: :names.": "The template still needs values in vars for: :names.",
+    "Fill in what the template left open before publishing: :names.": "Fill in what the template left open before publishing: :names."
 }

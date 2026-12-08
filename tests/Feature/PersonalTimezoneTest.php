@@ -124,6 +124,17 @@ class PersonalTimezoneTest extends TestCase
         $this->assertSame($madrid, $tokyo);
     }
 
+    public function test_a_start_in_the_future_is_judged_in_the_zone_it_was_typed_in(): void
+    {
+        // 21:00 in Tokyo is now; in UTC it would read as nine hours ahead.
+        $this->actingAs($this->tokyo)->post('/admin/incidents', $this->incidentForm('2026-08-28T21:00', 'Now in Tokyo'))->assertSessionHasNoErrors();
+        $this->actingAs($this->tokyo)->post('/admin/incidents', $this->incidentForm('2026-08-28T21:30', 'Later in Tokyo'))->assertSessionHasErrors('occurred_at');
+        $this->actingAs($this->plain)->post('/admin/incidents', $this->incidentForm('2026-08-28T14:00', 'Now in Madrid'))->assertSessionHasNoErrors();
+        $this->actingAs($this->plain)->post('/admin/incidents', $this->incidentForm('2026-08-28T15:00', 'Later in Madrid'))->assertSessionHasErrors('occurred_at');
+
+        $this->assertSame(['Now in Tokyo', 'Now in Madrid'], Incident::orderBy('id')->pluck('name')->all());
+    }
+
     public function test_a_maintenance_window_typed_in_tokyo_is_stored_as_utc_and_shown_back_as_typed(): void
     {
         $this->actingAs($this->tokyo)->post('/admin/maintenance', [

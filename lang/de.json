@@ -279,7 +279,6 @@
     "Choose none to let backups go there again.": "Wählen Sie kein Ziel, damit wieder Backups dorthin gehen.",
     "Choose services": "Dienste auswählen",
     "Choose your password": "Wählen Sie Ihr Passwort",
-    "Choosing Resolved also puts the affected components back to operational.": "Wenn du Behoben auswählst, werden die betroffenen Komponenten auch wieder betriebsbereit.",
     "Clear": "Leeren",
     "Clear it": "Leeren",
     "Clear recent": "Zuletzt verwendete löschen",
@@ -2319,5 +2318,13 @@
     "Skipped, another backup is still running.": "Übersprungen, eine andere Sicherung läuft noch.",
     "This picture could not be read. Save it again from an image editor and upload that.": "Dieses Bild lässt sich nicht lesen. Speichere es in einem Bildbearbeitungsprogramm neu und lade diese Version hoch.",
     "This server cannot clean :format pictures: its PHP needs the GD extension with :format support. Upload another format, or ask whoever runs the server to add it.": "Dieser Server kann :format Bilder nicht bereinigen: PHP braucht hier die GD Erweiterung mit :format Unterstützung. Lade ein anderes Format hoch oder bitte die Person, die den Server betreut, sie hinzuzufügen.",
-    "The picture could not be saved. Check that the storage folder is writable.": "Das Bild konnte nicht gespeichert werden. Prüfe, ob der Ordner storage beschreibbar ist."
+    "The picture could not be saved. Check that the storage folder is writable.": "Das Bild konnte nicht gespeichert werden. Prüfe, ob der Ordner storage beschreibbar ist.",
+    "Choosing Resolved also puts the affected components back to operational, unless another open incident still affects them.": "Wenn du Behoben auswählst, werden die betroffenen Komponenten auch wieder betriebsbereit, außer ein anderer offener Vorfall betrifft sie noch.",
+    "Incident \":name\" resolved.": "Vorfall \":name\" behoben.",
+    "Its components are operational again.": "Seine Komponenten sind wieder betriebsbereit.",
+    "Another open incident still affects :components.": "Ein anderer offener Vorfall betrifft noch :components.",
+    "Maintenance is still under way on :components.": "An :components laufen noch Wartungsarbeiten.",
+    "An incident cannot start in the future: it goes live and reaches subscribers at once. For planned work, schedule maintenance instead.": "Ein Vorfall kann nicht in der Zukunft beginnen: Er ist sofort sichtbar und geht sofort an die Abonnenten. Plane Arbeiten, die noch anstehen, stattdessen als Wartung.",
+    "The template still needs values in vars for: :names.": "Die Vorlage braucht noch Werte in vars für: :names.",
+    "Fill in what the template left open before publishing: :names.": "Fülle vor der Veröffentlichung aus, was die Vorlage offen gelassen hat: :names."
 }
