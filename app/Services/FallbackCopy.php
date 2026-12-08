@@ -13,8 +13,9 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * A self-hosted status page goes down with its server. This keeps a static
- * copy of every published page at one of the remote backup destinations, so
- * a bucket website or another web server can still show the last state.
+ * copy of every published page that is not private at one of the remote
+ * backup destinations, so a bucket website or another web server can still
+ * show the last state.
  * Runs every minute; a page is uploaded only when what it says has changed.
  */
 class FallbackCopy
@@ -37,6 +38,9 @@ class FallbackCopy
 
     /** All uploads of one run share this, well inside the minute between runs. */
     public const BUDGET_SECONDS = 45;
+
+    /** Removing one copy while an admin waits for the page form to save. */
+    public const FORGET_SECONDS = 10;
 
     public function __construct(private RemoteBackup $remote, private StaticPage $static) {}
 
@@ -114,11 +118,26 @@ class FallbackCopy
                 return $this->failed(__('Choose a backup destination for the fallback copy.'), $uploaded);
             }
             $stored = json_decode((string) Setting::get(self::HASHES, '{}'), true);
-            $known = ! $force && is_array($stored) ? $stored : [];
+            $stored = is_array($stored) ? $stored : [];
+            $known = $force ? [] : $stored;
             $filesystem = null;
+            // A private page has no copy: one in a bucket anyone can read would undo its password.
+            foreach (StatusPage::where('is_private', true)->orderBy('id')->get() as $private) {
+                $path = self::path($private);
+                if (array_key_exists($path, $stored)) {
+                    $filesystem ??= $this->remote->filesystem($destination, self::MAX_BYTES, microtime(true) + self::BUDGET_SECONDS);
+                    $filesystem->delete($path);
+                    unset($stored[$path], $known[$path]);
+                    Setting::put(self::HASHES, json_encode($known, JSON_UNESCAPED_SLASHES));
+                }
+            }
             $savedAt = now();
-            $pages = StatusPage::where('is_published', true)->whereNull('archived_at')->orderBy('id')->get();
+            $pages = StatusPage::where('is_published', true)->where('is_private', false)->whereNull('archived_at')->orderBy('id')->get();
             foreach ($pages as $page) {
+                // Made private while this run was under way: no copy after all.
+                if (StatusPage::whereKey($page->getKey())->value('is_private')) {
+                    continue;
+                }
                 $path = self::path($page);
                 // The slug becomes a folder at the destination: only the shape the page form allows.
                 if ($path !== 'index.html' && ! preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', (string) $page->slug)) {
@@ -158,6 +177,29 @@ class FallbackCopy
             return $this->failed(__('The last copy failed. Check the destination, its credentials and that this server can reach it.'), $uploaded);
         } finally {
             $lock->release();
+        }
+    }
+
+    /**
+     * Takes the copy of a page that just became private away from the
+     * destination, instead of leaving it there until the next run. Never
+     * throws: what fails here the next run removes.
+     */
+    public function forget(StatusPage $page): void
+    {
+        $path = self::path($page);
+        $known = json_decode((string) Setting::get(self::HASHES, '{}'), true);
+        $destination = self::destination();
+        if (! is_array($known) || ! array_key_exists($path, $known) || $destination === null) {
+            return;
+        }
+
+        try {
+            $this->remote->filesystem($destination, self::MAX_BYTES, microtime(true) + self::FORGET_SECONDS)->delete($path);
+            unset($known[$path]);
+            Setting::put(self::HASHES, json_encode($known, JSON_UNESCAPED_SLASHES));
+        } catch (\Throwable $e) {
+            Log::warning('Fallback copy of a private page could not be removed yet', ['type' => get_class($e)]);
         }
     }
 
