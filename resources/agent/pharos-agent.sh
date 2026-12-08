@@ -49,19 +49,24 @@ read_conf() {
 }
 
 # ---- what it reads ------------------------------------------------------------------
+#
+# Every number leaves awk through printf "%.0f" (or "%.1f"), never print or %d: the mawk
+# of Debian and Ubuntu prints a number above 2^31 as 4.16545e+09 and clamps %d at
+# 2147483647, and busybox awk turns %d above 2^31 negative. Jiffies pass 2^31 after a
+# few weeks of uptime, and a disk above 2 TiB has more KiB than that.
 
 # Percent of all cores together, from two readings of /proc/stat a second apart.
 cpu_percent() {
-  first=$(awk '/^cpu /{print $2+$3+$4+$5+$6+$7+$8+$9, $5+$6; exit}' /proc/stat)
+  first=$(awk '/^cpu /{printf "%.0f %.0f\n", $2+$3+$4+$5+$6+$7+$8+$9, $5+$6; exit}' /proc/stat)
   sleep 1
-  second=$(awk '/^cpu /{print $2+$3+$4+$5+$6+$7+$8+$9, $5+$6; exit}' /proc/stat)
+  second=$(awk '/^cpu /{printf "%.0f %.0f\n", $2+$3+$4+$5+$6+$7+$8+$9, $5+$6; exit}' /proc/stat)
   printf '%s %s\n' "$first" "$second" | awk '{t=$3-$1; i=$4-$2; if (t <= 0) {print "0.0"} else {v=(t-i)*100/t; if (v < 0) v=0; if (v > 100) v=100; printf "%.1f\n", v}}'
 }
 
 # Total and used memory in KiB; used is what is not available, as free(1) counts it.
 memory_kib() {
   awk '/^MemTotal:/{t=$2} /^MemAvailable:/{a=$2; have=1} /^MemFree:/{f=$2} /^Buffers:/{b=$2} /^Cached:/{c=$2}
-       END{if (!have) a=f+b+c; if (a > t) a=t; printf "%d %d\n", t, t-a}' /proc/meminfo
+       END{if (!have) a=f+b+c; if (a > t) a=t; printf "%.0f %.0f\n", t, t-a}' /proc/meminfo
 }
 
 # Local filesystems only: no network shares (a hung share would hang df), no pseudo or
@@ -72,7 +77,7 @@ disk_lines() {
        !seen[$1]++ {print $2}' /proc/mounts | head -n 32 | while IFS= read -r raw; do
     # /proc/mounts writes a space as \040.
     mnt=$(printf '%b' "$(printf '%s' "$raw" | sed 's/\\\([0-7][0-7][0-7]\)/\\0\1/g')")
-    limited 5 df -P -k "$mnt" 2>/dev/null | awk -v m="$raw" 'NR==2 && $3+$4 > 0 {printf "%d %d %s\n", $3, $3+$4, m}'
+    limited 5 df -P -k "$mnt" 2>/dev/null | awk -v m="$raw" 'NR==2 && $3+$4 > 0 {printf "%.0f %.0f %s\n", $3, $3+$4, m}'
   done
 }
 
@@ -131,27 +136,27 @@ containers_json() {
       y -= (m <= 2); era = int(y / 400); yoe = y - era * 400
       doy = int((153 * (m > 2 ? m - 3 : m + 9) + 2) / 5) + d - 1
       doe = yoe * 365 + int(yoe / 4) - int(yoe / 100) + doy
-      return (era * 146097 + doe - 719468) * 86400 + substr(s, 12, 2) * 3600 + substr(s, 15, 2) * 60 + substr(s, 18, 2)
+      return sprintf("%.0f", (era * 146097 + doe - 719468) * 86400 + substr(s, 12, 2) * 3600 + substr(s, 15, 2) * 60 + substr(s, 18, 2))
     }
     function str(s) { gsub(/[\\"]/, "", s); gsub(/[^ -~]/, "", s); return "\"" s "\"" }
     FILENAME == ARGV[1] {
       c = $2; sub(/%$/, "", c)
       split($3, mem, " / "); used = kib(mem[1])
       if (c ~ /^[0-9.]+$/ && c + 0 <= cores * 100) cpu[$1] = sprintf("%.1f", c)
-      if (used >= 0) memory[$1] = sprintf("%d", used)
+      if (used >= 0) memory[$1] = sprintf("%.0f", used)
       next
     }
     {
       name = $2; sub(/^\//, "", name)
       if (name !~ /^[A-Za-z0-9][A-Za-z0-9_.-]*$/ || length(name) > 128) next
-      limit = ($7 ~ /^[0-9]+$/ && $7 > 0) ? sprintf("%d", $7 / 1024) : "0"
+      limit = ($7 ~ /^[0-9]+$/ && $7 > 0) ? sprintf("%.0f", ($7 - $7 % 1024) / 1024) : "0"
       # The first "Status" after "Health":{ is the health; the log inside has none.
       health = "none"
       if ((at = index($8, "\"Health\":{")) > 0 && match(substr($8, at), /"Status":"[a-z]+"/)) {
         health = substr(substr($8, at), RSTART + 10, RLENGTH - 11)
         if (health !~ /^(starting|healthy|unhealthy)$/) health = "none"
       }
-      printf "%s{\"name\":%s,\"image\":%s,\"state\":%s,\"health\":%s,\"restarts\":%d,\"started\":%s,\"cpu\":%s,\"mem\":%s,\"mem_limit\":%s}", (n++ ? "," : ""), str(name), str(substr($3, 1, 255)), str($4), str(health), $5, epoch($6), ($1 in cpu ? cpu[$1] : "null"), ($1 in memory ? memory[$1] : "null"), limit
+      printf "%s{\"name\":%s,\"image\":%s,\"state\":%s,\"health\":%s,\"restarts\":%.0f,\"started\":%s,\"cpu\":%s,\"mem\":%s,\"mem_limit\":%s}", (n++ ? "," : ""), str(name), str(substr($3, 1, 255)), str($4), str(health), $5, epoch($6), ($1 in cpu ? cpu[$1] : "null"), ($1 in memory ? memory[$1] : "null"), limit
     }
   ' "$work/stats" "$work/inspect" > "$work/containers" || return 1
   printf '[%s]' "$(cat "$work/containers")"
@@ -166,10 +171,10 @@ build_report() {
   [ -r /etc/os-release ] && os=$(sed -n 's/^PRETTY_NAME=//p' /etc/os-release | tr -d '\\"' | tr -cd ' -~' | cut -c1-120)
   cores=$(getconf _NPROCESSORS_ONLN 2>/dev/null || grep -c '^processor' /proc/cpuinfo)
   case $cores in ''|*[!0-9]*|0) cores=1 ;; esac
-  uptime=$(awk '{printf "%d", $1}' /proc/uptime)
+  uptime=$(awk '{printf "%.0f", $1 - $1 % 1}' /proc/uptime)
   mem=$(memory_kib)
   cpu=$(cpu_percent)
-  disks=$(disk_lines | awk '{m=$0; sub(/^[0-9]+ [0-9]+ /, "", m); gsub(/\\040/, " ", m); gsub(/[\\"]/, "", m); printf "%s{\"mount\":\"%s\",\"total\":%d,\"used\":%d}", (n++ ? "," : ""), m, $2, $1}')
+  disks=$(disk_lines | awk '{m=$0; sub(/^[0-9]+ [0-9]+ /, "", m); gsub(/\\040/, " ", m); gsub(/[\\"]/, "", m); printf "%s{\"mount\":\"%s\",\"total\":%.0f,\"used\":%.0f}", (n++ ? "," : ""), m, $2, $1}')
   temp=$(temperature)
   printf '{"v":1,"host":"%s","os":"%s","cores":%s,"uptime":%s,"cpu":%s,"mem":{"total":%s,"used":%s},"disks":[%s]' \
     "$host" "$os" "$cores" "$uptime" "$cpu" "${mem% *}" "${mem#* }" "$disks"

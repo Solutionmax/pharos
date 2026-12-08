@@ -27,6 +27,7 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 - On a phone the buttons at the top of a screen wrap instead of running off it, and wide tables scroll inside their card.
 - The order buttons under **Appearance › Branding** did nothing in Chrome when the shop could not be reached (since 1.4.2). The link to the website opens again.
 - Status page: pointing at a day no longer draws the day column across a service's response time card.
+- Server agent: on Debian and Ubuntu the CPU read 0.0 or 100.0 once a server had been up for a few weeks, which could open a false "CPU above" incident, and a disk or memory above 2 TiB read as full. Large numbers now arrive exactly, also on Alpine. A server keeps the agent it installed: make a new key on the component and run the new line to get the fixed one.
 
 ## [1.4.2] — 2026-12-04
 
