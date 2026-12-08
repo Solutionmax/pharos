@@ -335,7 +335,7 @@ a.ix-node:hover{border-color:color-mix(in srgb,var(--brand) 45%,var(--line));tra
   .ix-card > header,.op-card > header{padding:14px 16px}.ix-card > .bd,.op-card > .bd{padding:16px}
   .ix-steps > li{grid-template-columns:26px minmax(0,1fr);gap:10px}.ix-steps > li::before{width:24px;height:24px;font-size:12px}
   .ix-filters form{margin-left:0}}
-@media(max-width:760px){.op-actor span{white-space:normal;overflow-wrap:anywhere}.op-table td,.op-table th{padding:10px 12px}.op-change span{overflow-wrap:anywhere}}
+@media(max-width:760px){.op-actor{min-width:150px}.op-actor span{white-space:normal;overflow-wrap:anywhere}.op-table td,.op-table th{padding:10px 12px}.op-change span{overflow-wrap:anywhere}}
 @media(max-width:760px){
   .ix-flow{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:16px}.ix-arrow{display:none}
   .ix-node{flex-direction:column;align-items:flex-start;gap:6px;padding:10px}.ix-node .ic{width:28px;height:28px}.ix-node span span{display:none}.ix-node b{font-size:12px}

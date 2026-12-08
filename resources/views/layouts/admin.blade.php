@@ -117,7 +117,7 @@ button{color:inherit;background:none;border:0;cursor:pointer}
 .head .sub{font-size:13.5px;color:var(--ink-3)}
 .backlink{display:inline-block;font-size:12.5px;font-weight:600;color:var(--ink-3);text-decoration:none;margin-bottom:3px}
 .backlink:hover{color:var(--brand)}
-.head .act{margin-left:auto;display:flex;gap:9px;align-items:center;padding-top:4px}
+.head .act{margin-left:auto;display:flex;flex-wrap:wrap;gap:9px;align-items:center;padding-top:4px}
 .theme-toggle{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;border:1px solid var(--line);color:var(--ink-3);flex:none;transition:.15s var(--ease)}
 .theme-toggle:hover{color:var(--ink);border-color:var(--ink-3);background:var(--card)}
 
@@ -185,7 +185,7 @@ button{color:inherit;background:none;border:0;cursor:pointer}
 .panel-hd h3{font-size:14.5px}
 .panel-hd .hint{margin-left:auto;font-size:12.5px;color:var(--ink-3)}
 .panel-bd{padding:20px;display:flex;flex-direction:column;gap:18px}
-.scroll{overflow-x:auto;border-radius:0 0 var(--radius) var(--radius)}
+.scroll{position:relative;overflow-x:auto;border-radius:0 0 var(--radius) var(--radius)}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th{position:sticky;top:0;z-index:1;background:var(--card);text-align:left;font-family:var(--mono);font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-3);font-weight:500;padding:15px 20px 11px;white-space:nowrap;border-bottom:1px solid var(--line)}
 td{padding:14px 20px;border-top:1px solid var(--line);vertical-align:middle}
