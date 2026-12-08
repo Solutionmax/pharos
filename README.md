@@ -308,6 +308,11 @@ in the command field. If the host's default `php` is not 8.3, use the full path
 `/opt/plesk/php/8.3/bin/php` on Plesk). Pharos shows a warning in the admin until it sees the
 first run.
 
+Add the line to the crontab of the user the website runs as, never to root's. On a server of
+your own that is usually `crontab -u www-data -e`; with Docker on the host,
+`docker exec -u www-data`. A scheduler that runs as root leaves files in `bootstrap/cache` and
+`storage` that the website cannot replace, and the next update stops on them.
+
 #### A specific version
 
 Both installers take the newest release unless you pin one: `--version 1.4.2` on the command,

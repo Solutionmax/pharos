@@ -25,6 +25,14 @@ class SelfUpdater
     /** Never replaced: this is the customer's data and configuration. */
     public const KEEP = ['.env', 'storage', 'database/database.sqlite', 'public/storage'];
 
+    /**
+     * Never copied over the install, by an update or a rollback: KEEP, and the
+     * files Laravel writes into bootstrap/cache itself. A scheduler that runs as
+     * root leaves those owned by root; copying over them stopped the update
+     * halfway and then the copy back on the same file.
+     */
+    public const LEAVE = [...self::KEEP, 'bootstrap/cache'];
+
     public function __construct(protected Updater $updater) {}
 
     /** @var resource|null held while apply() or rollback() runs in this instance */
@@ -372,12 +380,12 @@ class SelfUpdater
             $this->within = null;
 
             // One tick per file, plus one for the database step — as in backupCurrent().
-            $sample['total'] = $this->countTree($backup, self::KEEP) + 1;
+            $sample['total'] = $this->countTree($backup, self::LEAVE) + 1;
             [$tick, $stage] = $this->ticker($sample);
 
             $stage('code');
             $resetNeeded = true;
-            $this->copyTree($backup, $target, [...self::KEEP, 'vendor'], $tick);
+            $this->copyTree($backup, $target, [...self::LEAVE, 'vendor'], $tick);
             if (is_dir($backup.'/vendor')) {
                 $stage('vendor');
                 $this->copyTree($backup.'/vendor', $target.'/vendor', [], $tick);
@@ -552,20 +560,29 @@ class SelfUpdater
                 return $refuse('That archive does not look like a Pharos release.');
             }
 
+            // The test-only source override stands in for base_path() here as well.
+            $target = config('pharos.update.backup_source') ?? base_path();
+
+            // Before the backup and before the first file: a copy that stops
+            // halfway is the one failure this screen cannot always undo.
+            if (($blocked = $this->blocked($root, $target, self::LEAVE)) !== []) {
+                return $refuse('The web user cannot replace '.implode(', ', $blocked).'. Nothing was installed. '
+                    .'These files usually belong to another user, for example after a cron job that runs as root. '
+                    .'Give them back to the web user and try again.');
+            }
+
             // The backup's own samples show as this one stage, counts included.
             $this->within = 'backup';
             $backup = $this->backupCurrent();
             $this->within = null;
 
-            $sample = [...$sample, 'stage' => 'install', 'done' => 0, 'total' => $this->countTree($root, self::KEEP), 'name' => basename($backup)];
+            $sample = [...$sample, 'stage' => 'install', 'done' => 0, 'total' => $this->countTree($root, self::LEAVE), 'name' => basename($backup)];
             [$tick, $stage] = $this->ticker($sample);
-            // The test-only source override stands in for base_path() here as well.
-            $target = config('pharos.update.backup_source') ?? base_path();
 
             try {
                 $stage('install');
                 $resetNeeded = true;
-                $this->copyTree($root, $target, skip: self::KEEP, tick: $tick);
+                $this->copyTree($root, $target, skip: self::LEAVE, tick: $tick);
 
                 $stage('migrate');
                 $this->migrate();
@@ -651,7 +668,7 @@ class SelfUpdater
     /** Delete from $target what $root brought in and $backup never had. */
     protected function removeAdded(string $root, string $backup, string $target): void
     {
-        foreach ($this->walk($root, self::KEEP) as $path) {
+        foreach ($this->walk($root, self::LEAVE) as $path) {
             if (! str_ends_with($path, '/') && ! file_exists($backup.'/'.$path) && is_file($target.'/'.$path)) {
                 File::delete($target.'/'.$path);
             }
@@ -720,6 +737,42 @@ class SelfUpdater
                 $tick();
             }
         }
+    }
+
+    /**
+     * The first few files copyTree() could not write: the same walk again, so
+     * what is tested is what would be copied.
+     *
+     * @param  string[]  $skip
+     * @return string[] paths relative to $to
+     */
+    protected function blocked(string $from, string $to, array $skip = [], int $limit = 5): array
+    {
+        $blocked = [];
+        foreach ($this->walk($from, $skip) as $path) {
+            if (! str_ends_with($path, '/') && ! $this->replaceable($to.'/'.$path)) {
+                $blocked[] = $path;
+                if (count($blocked) >= $limit) {
+                    break;
+                }
+            }
+        }
+
+        return $blocked;
+    }
+
+    /** An existing file must be writable; a new one needs its nearest existing folder to be. */
+    protected function replaceable(string $path): bool
+    {
+        if (file_exists($path)) {
+            return is_writable($path);
+        }
+        $folder = dirname($path);
+        while (! is_dir($folder) && dirname($folder) !== $folder) {
+            $folder = dirname($folder);
+        }
+
+        return is_writable($folder);
     }
 
     /** How many files copyTree() would copy: the same walk, so the two never disagree. */

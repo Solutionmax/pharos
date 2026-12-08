@@ -263,6 +263,16 @@ class UpdateTest extends TestCase
             ->assertSee('Faster checks.');
     }
 
+    public function test_the_screen_asks_quietly_for_a_star(): void
+    {
+        Http::fake(['releases.example.net/*' => Http::response($this->manifest())]);
+
+        $this->actingAs($this->user)->get('/admin/updates')
+            ->assertOk()
+            ->assertSee('A star on GitHub helps other people find it.')
+            ->assertSee('<a class="integration-link" href="https://github.com/Solutionmax/pharos" target="_blank" rel="noopener">', false);
+    }
+
     public function test_a_managed_install_is_told_the_host_owns_the_image(): void
     {
         File::ensureDirectoryExists(storage_path('app/testing'));
@@ -494,6 +504,110 @@ class UpdateTest extends TestCase
         $this->assertFileExists($site.'/app/Old.php');
         $this->assertFileDoesNotExist($site.'/app/New.php');
         $this->assertSame('failed', app(SelfUpdater::class)->progress()['state']);
+    }
+
+    /** A small site to update: one old file, and the two files Laravel writes into bootstrap/cache itself. */
+    protected function fakeSite(): string
+    {
+        $site = storage_path('app/testing/site');
+        File::deleteDirectory($site);
+        foreach (['artisan' => '#!/usr/bin/env php', 'app/Old.php' => 'old', 'bootstrap/cache/services.php' => 'written by this install'] as $file => $content) {
+            File::ensureDirectoryExists(dirname($site.'/'.$file));
+            File::put($site.'/'.$file, $content);
+        }
+        config(['pharos.update.backup_source' => $site]);
+        $this->fakeBackupsDir();
+
+        return $site;
+    }
+
+    /**
+     * A scheduler that runs as root leaves bootstrap/cache files the web user
+     * cannot replace. A release never brings those files: Laravel writes them.
+     */
+    public function test_an_update_leaves_bootstrap_cache_to_the_install(): void
+    {
+        $site = $this->fakeSite();
+        $mock = \Mockery::mock(SelfUpdater::class, [app(Updater::class)])->makePartial()->shouldAllowMockingProtectedMethods();
+        $mock->shouldReceive('migrate')->once();
+        $mock->shouldReceive('resetOpcodeCache')->once()->andReturn('');
+        $this->instance(SelfUpdater::class, $mock);
+
+        $result = $this->applyArchive($this->archive(function (\ZipArchive $zip) {
+            $zip->addFromString('pharos/artisan', '#!/usr/bin/env php');
+            $zip->addFromString('pharos/app/New.php', 'new');
+            $zip->addFromString('pharos/bootstrap/cache/services.php', 'from the release');
+        }));
+
+        $this->assertTrue($result['ok'], $result['message']);
+        $this->assertFileExists($site.'/app/New.php');
+        $this->assertSame('written by this install', File::get($site.'/bootstrap/cache/services.php'));
+    }
+
+    public function test_a_rollback_leaves_bootstrap_cache_to_the_install(): void
+    {
+        $site = $this->fakeSite();
+        $updater = app(SelfUpdater::class);
+        $backup = basename($updater->backupCurrent($site, storage_path('app/testing/none.sqlite')));
+        $this->travel(1)->minutes(); // the safety backup gets a name of its own
+        File::put($site.'/bootstrap/cache/services.php', 'written after the backup');
+        File::put($site.'/app/Old.php', 'changed');
+
+        $mock = \Mockery::mock(SelfUpdater::class, [app(Updater::class)])->makePartial()->shouldAllowMockingProtectedMethods();
+        $mock->shouldReceive('resetOpcodeCache')->andReturn('');
+        $result = $mock->rollback($backup, $site, storage_path('app/testing/none.sqlite'));
+
+        $this->assertTrue($result['ok'], $result['message']);
+        $this->assertSame('old', File::get($site.'/app/Old.php'));
+        $this->assertSame('written after the backup', File::get($site.'/bootstrap/cache/services.php'));
+    }
+
+    /**
+     * One file that belongs to another user used to stop the copy halfway, and
+     * then the copy back on the same file. Now nothing is touched at all.
+     */
+    public function test_a_file_the_web_user_cannot_replace_stops_the_update_before_anything_is_copied(): void
+    {
+        $site = $this->fakeSite();
+        File::put($site.'/app/Locked.php', 'old');
+        $mock = \Mockery::mock(SelfUpdater::class, [app(Updater::class)])->makePartial()->shouldAllowMockingProtectedMethods();
+        $mock->shouldReceive('replaceable')->andReturnUsing(fn (string $path) => ! str_ends_with($path, '/app/Locked.php'));
+        $mock->shouldReceive('migrate')->never();
+        $this->instance(SelfUpdater::class, $mock);
+
+        $result = $this->applyArchive($this->archive(function (\ZipArchive $zip) {
+            $zip->addFromString('pharos/artisan', '#!/usr/bin/env php');
+            $zip->addFromString('pharos/app/Locked.php', 'new');
+            $zip->addFromString('pharos/app/New.php', 'new');
+        }));
+
+        $this->assertFalse($result['ok']);
+        $this->assertStringContainsString('app/Locked.php', $result['message']);
+        $this->assertStringContainsString('Nothing was installed', $result['message']);
+        $this->assertFileDoesNotExist($site.'/app/New.php');
+        $this->assertSame('old', File::get($site.'/app/Locked.php'));
+        $this->assertSame([], $mock->backups(), 'no backup is made for an update that cannot start');
+    }
+
+    /** The real check, on real files: an existing file must be writable, a new one needs a writable folder. */
+    public function test_replaceable_reads_the_file_or_the_nearest_existing_folder(): void
+    {
+        $site = $this->fakeSite();
+        $check = new class(app(Updater::class)) extends SelfUpdater
+        {
+            public function check(string $path): bool
+            {
+                return $this->replaceable($path);
+            }
+        };
+
+        $this->assertTrue($check->check($site.'/app/Old.php'));
+        $this->assertTrue($check->check($site.'/app/Sub/Deeper/New.php'));
+        if (function_exists('posix_geteuid') && posix_geteuid() !== 0) {
+            chmod($site.'/app/Old.php', 0444);
+            $this->assertFalse($check->check($site.'/app/Old.php'));
+            chmod($site.'/app/Old.php', 0644);
+        }
     }
 
     public function test_an_archive_that_climbs_out_of_its_folder_is_refused(): void
