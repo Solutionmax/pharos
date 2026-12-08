@@ -138,7 +138,9 @@
               <p>
                 {{ $plan->expired ? __('Since then') : __('After that') }}:
                 @if ($keepsBrand) {{ __('the Brand pack stays,') }} @endif
-                @if ($plan->signed(\App\Services\License::FEATURE_MULTI_PAGES))
+                @if ($plan->extraPages > 0)
+                  {{ __($plan->expired ? 'the page limit is :pages,' : 'the page limit becomes :pages,', ['pages' => \App\Support\LicencePlan::split(1, $plan->extraPages)]) }}
+                @elseif ($plan->signed(\App\Services\License::FEATURE_MULTI_PAGES))
                   {{ __('extra pages') }} {{ $plan->expired ? 'keep' : __('will keep') }} {{ __('running but new pages cannot be created and archived pages cannot be reactivated,') }}
                 @endif
                 {{ __('and support') }} {{ $plan->expired ? __('has ended') : 'ends' }}.
@@ -190,7 +192,33 @@
             </div>
           @endforeach
         </div>
-        @if ($plan->multiPageEnded())
+
+        {{-- Bought beside the ladder, not a step on it: three more pages on any plan with a ceiling. --}}
+        @if ($plan->pageLimit !== null)
+          @php($pack = \App\Support\LicencePlan::PAGES_PACK)
+          <div class="pk" data-item="pages_pack">
+            <div class="pk-txt">
+              <p class="pk-hd"><strong>{{ $pack['name'] }}</strong><span class="pl-term">{{ __($pack['term']) }}</span></p>
+              <p>{{ __($pack['includes'][0]) }}</p>
+              @if ($split = $plan->pagesSplit())
+                <span class="pl-own">{{ __('Status pages: :pages, :n in use', ['pages' => $split, 'n' => $plan->activePages]) }}</span>
+              @endif
+            </div>
+            @if ($canOrder)
+              <form method="POST" action="{{ route('admin.order.quote', 'pages_pack') }}" class="pk-order">@csrf
+                <button class="btn ghost" type="submit">{{ __('Order :plan', ['plan' => $pack['name']]) }}</button>
+              </form>
+            @elseif ($url = \App\Support\LicencePlan::buyUrl('pages_pack'))
+              <a class="btn ghost" href="{{ $url }}" target="_blank" rel="noopener">{{ __('Order :plan', ['plan' => $pack['name']]) }}</a>
+            @endif
+          </div>
+        @endif
+
+        @if ($plan->extraPages > 0)
+          @if ($plan->pageLimit !== null && $plan->activePages > $plan->pageLimit)
+            <p class="bx-fine">{{ __('This installation has :n active status pages, more than its limit of :limit. They keep running, but no page can be added or reactivated.', ['n' => $plan->activePages, 'limit' => $plan->pageLimit]) }}</p>
+          @endif
+        @elseif ($plan->multiPageEnded())
           <p class="bx-fine">{{ __('Ended with the term. Existing pages keep running (') }}{{ $plan->activePages }} {{ __('in use); new pages cannot be created and archived pages cannot be reactivated.') }}</p>
         @elseif (! $plan->multiPage && $plan->activePages > 1)
           <p class="bx-fine">{{ __('This installation has :n active status pages. They keep running, but without Supported no page can be added or reactivated.', ['n' => $plan->activePages]) }}</p>
@@ -335,7 +363,11 @@
                 <b>{{ $daysLeft === 0 ? __('Runs out today.') : __('Runs out in ').$daysLeft.' '.\App\Services\Localization::plural('day', $daysLeft).'.' }}</b>
                 {{ __('On') }} {{ $expiresAt->translatedFormat('j F Y') }} {{ __('the term ends.') }}
                 @if ($plan->signed(\App\Services\License::FEATURE_BRAND_PACK)) {{ __('The Brand pack is yours to keep.') }} @endif
-                @if ($plan->signed(\App\Services\License::FEATURE_MULTI_PAGES)) {{ __('After that no new pages can be created or reactivated.') }} @endif
+                @if ($plan->extraPages > 0)
+                  {{ __('After that the page limit becomes :pages.', ['pages' => \App\Support\LicencePlan::split(1, $plan->extraPages)]) }}
+                @elseif ($plan->signed(\App\Services\License::FEATURE_MULTI_PAGES))
+                  {{ __('After that no new pages can be created or reactivated.') }}
+                @endif
                 {{ __('Renew and paste the new key below.') }}
               </x-note>
             @endif
@@ -385,7 +417,7 @@
 {{-- ============ order window ============ --}}
 @if ($canOrder && is_array($order = session('order')) && isset(\App\Services\PortalOrders::PLANS[$order['key'] ?? '']))
   {{-- Inline on purpose: a block @php after the inline ones above would be read as one long block. --}}
-  @php($ordered = \App\Support\LicencePlan::PLANS[$order['key']])
+  @php($ordered = \App\Support\LicencePlan::item($order['key']))
   @php($currency = strtolower((string) $order['currency']))
   @php($money = fn ($cents) => ($currency === 'eur' ? '€ ' : strtoupper($currency).' ').number_format(((int) $cents) / 100, 2))
   @php($yearlyOrder = is_int($order['renews'] ?? null))

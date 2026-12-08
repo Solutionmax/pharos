@@ -2292,5 +2292,15 @@
     "Copy the line now. It is shown only this once: Pharos keeps only a fingerprint of the key.": "Copia la línea ahora. Solo se muestra esta vez: Pharos guarda solo una huella de la clave.",
     "No report yet, and the line was shown only once. Make a new key to get a new line.": "Aún no hay informe, y la línea solo se mostró una vez. Crea una clave nueva para obtener una línea nueva.",
     "The line is shown once, right after a key is made. Make a new key to get a new line.": "La línea se muestra una vez, justo después de crear una clave. Crea una clave nueva para obtener una línea nueva.",
-    "Component :name saved. Now run the line below on the server.": "Componente :name guardado. Ahora ejecuta la línea de abajo en el servidor."
+    "Component :name saved. Now run the line below on the server.": "Componente :name guardado. Ahora ejecuta la línea de abajo en el servidor.",
+    "Three extra status pages, bought once. For when you need more pages and no yearly plan.": "Tres páginas de estado adicionales, con un solo pago. Para cuando necesitas más páginas y ningún plan anual.",
+    ":base + :extra from the Pages pack": ":base + :extra del Pages pack",
+    "Status pages: :pages, :n in use": "Páginas de estado: :pages, :n en uso",
+    "Status pages: :pages.": "Páginas de estado: :pages.",
+    "the page limit is :pages,": "el límite de páginas es :pages,",
+    "the page limit becomes :pages,": "el límite de páginas pasa a :pages,",
+    "After that the page limit becomes :pages.": "Después el límite de páginas pasa a :pages.",
+    "This installation has :n active status pages, more than its limit of :limit. They keep running, but no page can be added or reactivated.": "Esta instalación tiene :n páginas de estado activas, más que su límite de :limit. Siguen funcionando, pero no se puede añadir ni reactivar ninguna.",
+    "Extra pages": "Páginas adicionales",
+    ":n, no end date": ":n, sin fecha de fin"
 }

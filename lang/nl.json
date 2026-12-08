@@ -2292,5 +2292,15 @@
     "Copy the line now. It is shown only this once: Pharos keeps only a fingerprint of the key.": "Kopieer de regel nu. Hij wordt maar één keer getoond: Pharos bewaart alleen een vingerafdruk van de sleutel.",
     "No report yet, and the line was shown only once. Make a new key to get a new line.": "Nog geen melding, en de regel werd maar één keer getoond. Maak een nieuwe sleutel voor een nieuwe regel.",
     "The line is shown once, right after a key is made. Make a new key to get a new line.": "De regel wordt één keer getoond, direct nadat een sleutel is gemaakt. Maak een nieuwe sleutel voor een nieuwe regel.",
-    "Component :name saved. Now run the line below on the server.": "Component :name opgeslagen. Voer nu de regel hieronder uit op de server."
+    "Component :name saved. Now run the line below on the server.": "Component :name opgeslagen. Voer nu de regel hieronder uit op de server.",
+    "Three extra status pages, bought once. For when you need more pages and no yearly plan.": "Drie extra statuspagina’s, één keer gekocht. Voor als je meer pagina’s nodig hebt en geen jaarabonnement.",
+    ":base + :extra from the Pages pack": ":base + :extra uit het Pages pack",
+    "Status pages: :pages, :n in use": "Statuspagina’s: :pages, :n in gebruik",
+    "Status pages: :pages.": "Statuspagina’s: :pages.",
+    "the page limit is :pages,": "de paginalimiet is :pages,",
+    "the page limit becomes :pages,": "de paginalimiet wordt :pages,",
+    "After that the page limit becomes :pages.": "Daarna wordt de paginalimiet :pages.",
+    "This installation has :n active status pages, more than its limit of :limit. They keep running, but no page can be added or reactivated.": "Deze installatie heeft :n actieve statuspagina’s, meer dan de limiet van :limit. Die blijven draaien, maar er kan geen pagina bij of opnieuw aan.",
+    "Extra pages": "Extra pagina’s",
+    ":n, no end date": ":n, geen einddatum"
 }

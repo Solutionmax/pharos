@@ -192,7 +192,18 @@
 .pl-order{margin-top:14px;display:flex} .pl-order .btn{margin-top:0;flex:1}
 .pl-note+.pl-order{margin-top:8px}
 .pl-ended{margin-top:14px;font-size:12px;font-weight:700;color:var(--amber-ink)}
-.pl+.bx-fine{margin:0}
+.pl+.bx-fine,.pk+.bx-fine{margin:0}
+/* the Pages pack: a one time item under the ladder, joined to it by a hairline, not a fifth step */
+.pk{display:flex;align-items:center;gap:12px 20px;margin-top:-8px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.pk-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.pk-txt p{margin:0;font-size:13px;line-height:1.5;color:var(--ink-2)}
+.pk-hd{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.pk-hd strong{font-size:15.5px;letter-spacing:-.015em;color:var(--ink)}
+.pk-hd .pl-term{margin-top:0}
+.pk .pl-own{margin-top:4px}
+.pk-order{display:flex;flex:none}
+.pk .btn{flex:none;padding:8px 14px;font-size:13px}
+@media(max-width:560px){.pk{flex-direction:column;align-items:stretch}.pk .btn{width:100%;justify-content:center;text-align:center}}
 .bx-waiting .btn{align-self:flex-start;margin-top:2px;padding:6px 12px;font-size:12.5px}
 
 /* ---------- order and quote windows: what changes on the left, the order on the right ---------- */

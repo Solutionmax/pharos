@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Http;
 class PortalOrders
 {
     /** Plan as the app names it => plan as the shop sells it. A commercial licence is quoted by hand. */
-    public const PLANS = ['brand_pack' => 'brand-pack', 'supported' => 'supported'];
+    public const PLANS = ['brand_pack' => 'brand-pack', 'supported' => 'supported', 'pages_pack' => 'pages-pack'];
 
     /** Where Stripe hosts its payment page; the order window's policy allows exactly this. */
     public const CHECKOUT_ORIGIN = 'https://checkout.stripe.com';
@@ -35,6 +35,29 @@ class PortalOrders
     public static function available(): bool
     {
         return str_contains((string) License::thisHost(), '.') && (string) config('pharos.portal_order_url') !== '';
+    }
+
+    /** Something this installation can order here. A Pages pack adds nothing to an unlimited plan. */
+    public function orderable(string $plan): bool
+    {
+        return isset(self::PLANS[$plan]) && self::available()
+            && ($plan !== 'pages_pack' || $this->license->statusPageLimit() !== null);
+    }
+
+    /**
+     * scheme://host[:port] of the buy pages on the website, where an order goes when the
+     * shop cannot answer. A page with order buttons must let its forms lead there:
+     * browsers apply form-action to the redirect after a form as well.
+     */
+    public static function websiteOrigin(): string
+    {
+        $url = parse_url((string) config('pharos.portal_buy_url'));
+        $host = (string) ($url['host'] ?? '');
+        if (! in_array($url['scheme'] ?? '', ['http', 'https'], true) || ! preg_match('/^[a-z0-9.-]+$/i', $host)) {
+            return '';
+        }
+
+        return $url['scheme'].'://'.$host.(isset($url['port']) ? ':'.$url['port'] : '');
     }
 
     /** The host of the shop, for the line that says where the key went. */

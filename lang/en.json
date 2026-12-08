@@ -2292,5 +2292,15 @@
     "Copy the line now. It is shown only this once: Pharos keeps only a fingerprint of the key.": "Copy the line now. It is shown only this once: Pharos keeps only a fingerprint of the key.",
     "No report yet, and the line was shown only once. Make a new key to get a new line.": "No report yet, and the line was shown only once. Make a new key to get a new line.",
     "The line is shown once, right after a key is made. Make a new key to get a new line.": "The line is shown once, right after a key is made. Make a new key to get a new line.",
-    "Component :name saved. Now run the line below on the server.": "Component :name saved. Now run the line below on the server."
+    "Component :name saved. Now run the line below on the server.": "Component :name saved. Now run the line below on the server.",
+    "Three extra status pages, bought once. For when you need more pages and no yearly plan.": "Three extra status pages, bought once. For when you need more pages and no yearly plan.",
+    ":base + :extra from the Pages pack": ":base + :extra from the Pages pack",
+    "Status pages: :pages, :n in use": "Status pages: :pages, :n in use",
+    "Status pages: :pages.": "Status pages: :pages.",
+    "the page limit is :pages,": "the page limit is :pages,",
+    "the page limit becomes :pages,": "the page limit becomes :pages,",
+    "After that the page limit becomes :pages.": "After that the page limit becomes :pages.",
+    "This installation has :n active status pages, more than its limit of :limit. They keep running, but no page can be added or reactivated.": "This installation has :n active status pages, more than its limit of :limit. They keep running, but no page can be added or reactivated.",
+    "Extra pages": "Extra pages",
+    ":n, no end date": ":n, no end date"
 }

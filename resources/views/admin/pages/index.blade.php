@@ -7,9 +7,15 @@
   'title' => __('Status pages'),
   'sub' => $pageLimit === null
       ? $pages->count().' '.\App\Services\Localization::plural('page', $pages->count()).' on this installation'
-      : $activePages.' of '.$pageLimit.' pages in use',
+      : $activePages.' of '.$pageLimit.' pages in use'.($pagesSplit ? ' ('.$pagesSplit.')' : ''),
   'actions' => $pageLimit !== null && $activePages >= $pageLimit
-      ? [['url' => \App\Services\PageUrls::route('admin.branding').'#plan', 'label' => __('Page limit reached, see plans'), 'ghost' => true]]
+      ? [
+          ['url' => \App\Services\PageUrls::route('admin.branding').'#plan', 'label' => __('Page limit reached, see plans'), 'ghost' => true],
+          // Three more pages without changing plan: ordered here, paid in the same window as on Branding.
+          $canOrder
+              ? ['post' => route('admin.order.quote', 'pages_pack'), 'label' => __('Order :plan', ['plan' => \App\Support\LicencePlan::PAGES_PACK['name']])]
+              : ['url' => \App\Support\LicencePlan::buyUrl('pages_pack'), 'label' => __('Order :plan', ['plan' => \App\Support\LicencePlan::PAGES_PACK['name']]), 'external' => true],
+        ]
       : [['url' => route('admin.pages.create'), 'label' => __('Create page')]],
 ])
 

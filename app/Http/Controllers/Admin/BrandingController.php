@@ -54,21 +54,23 @@ class BrandingController extends Controller
         $collected = auth()->user()->isAdmin() ? $orders->collect() : null;
         if ($collected === true) {
             $to = $this->license->issuedTo();
+            $plan = LicencePlan::read($this->license);
 
             return redirect()->to(PageUrls::route('admin.branding'))
-                ->with('status', $to
-                    ? __('Payment received. Key activated for :to. Plan: :plan.', ['to' => $to, 'plan' => LicencePlan::read($this->license)->name()])
-                    : __('Payment received. Key activated. Plan: :plan.', ['plan' => LicencePlan::read($this->license)->name()]));
+                ->with('status', ($to
+                    ? __('Payment received. Key activated for :to. Plan: :plan.', ['to' => $to, 'plan' => $plan->name()])
+                    : __('Payment received. Key activated. Plan: :plan.', ['plan' => $plan->name()])).$this->pagesLine($plan));
         }
         if (is_string($collected)) {
             return redirect()->to(PageUrls::route('admin.branding'))->withErrors(['order' => $collected]);
         }
 
         $plan = LicencePlan::read($this->license);
+        $canOrder = auth()->user()->isAdmin() && PortalOrders::available();
 
         $view = view('admin.branding', [
             'plan' => $plan,
-            'canOrder' => auth()->user()->isAdmin() && PortalOrders::available(),
+            'canOrder' => $canOrder,
             // A quote for a commercial licence travels the way feedback does.
             'canQuote' => auth()->user()->isAdmin() && (string) config('pharos.feedback_url') !== '',
             'orderWaiting' => $collected === false && $orders->waiting(),
@@ -100,10 +102,14 @@ class BrandingController extends Controller
             'boundTo' => $this->license->payload() ? $this->license->boundTo($this->license->payload()) : null,
         ]);
 
-        // The order window ends at Stripe's payment page, by a redirect that follows its
-        // form. Only the page that shows the window may lead there.
-        return request()->session()->has('order')
-            ? response($view)->header('Content-Security-Policy', SecurityHeaders::policy(formAction: PortalOrders::CHECKOUT_ORIGIN))
+        // An order button leads to the website when the shop cannot answer, and the order
+        // window ends at Stripe's payment page, each by a redirect that follows a form.
+        // Only the page that shows the window may lead to Stripe.
+        $formAction = trim(($canOrder ? PortalOrders::websiteOrigin() : '')
+            .(request()->session()->has('order') ? ' '.PortalOrders::CHECKOUT_ORIGIN : ''));
+
+        return $formAction !== ''
+            ? response($view)->header('Content-Security-Policy', SecurityHeaders::policy(formAction: $formAction))
             : $view;
     }
 
@@ -174,9 +180,18 @@ class BrandingController extends Controller
 
         // Not "Brand pack activated": a Multi page key carries no Brand pack.
         $to = $this->license->issuedTo();
+        $plan = LicencePlan::read($this->license);
 
         return redirect()->to(PageUrls::route('admin.branding'))
-            ->with('status', 'Key activated'.($to ? ' for '.$to : '').'. Plan: '.LicencePlan::read($this->license)->name().'.');
+            ->with('status', 'Key activated'.($to ? ' for '.$to : '').'. Plan: '.$plan->name().'.'.$this->pagesLine($plan));
+    }
+
+    /** " Status pages: 1 + 3 from the Pages pack." after the plan, for a key that carries packs. */
+    protected function pagesLine(LicencePlan $plan): string
+    {
+        $split = $plan->pagesSplit();
+
+        return $split === null ? '' : ' '.__('Status pages: :pages.', ['pages' => $split]);
     }
 
     /** Takes the key out; uploads stay on disk so pasting it back restores everything. */

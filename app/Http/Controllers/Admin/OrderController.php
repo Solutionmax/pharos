@@ -9,7 +9,10 @@ use App\Support\LicencePlan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
-/** Ordering a plan from Admin → Branding. The Branding screen shows the window and collects the key. */
+/**
+ * Ordering a plan or a Pages pack from Admin → Branding (the pack also from Status pages).
+ * The Branding screen shows the window and collects the key.
+ */
 class OrderController extends Controller
 {
     public function __construct(private PortalOrders $orders) {}
@@ -17,7 +20,7 @@ class OrderController extends Controller
     /** Asks the shop for the price and opens the order window with it. */
     public function quote(string $plan): RedirectResponse
     {
-        abort_unless(isset(PortalOrders::PLANS[$plan]) && PortalOrders::available(), 404);
+        abort_unless($this->orders->orderable($plan), 404);
         if ($this->orders->waiting()) {
             return $this->toPlans();
         }
@@ -34,7 +37,7 @@ class OrderController extends Controller
     /** Sends the buyer to the payment page. */
     public function start(string $plan): RedirectResponse
     {
-        abort_unless(isset(PortalOrders::PLANS[$plan]) && PortalOrders::available(), 404);
+        abort_unless($this->orders->orderable($plan), 404);
         // A paid order still waits for its key: a new one would take the place of its secret.
         if ($this->orders->waiting()) {
             return $this->toPlans();

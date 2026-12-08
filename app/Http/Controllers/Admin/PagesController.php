@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\SecurityHeaders;
 use App\Models\Component;
 use App\Models\Incident;
 use App\Models\Setting;
@@ -17,12 +18,15 @@ use App\Services\License;
 use App\Services\PageContext;
 use App\Services\PageDeletion;
 use App\Services\PageStatus;
+use App\Services\PortalOrders;
 use App\Services\PrivatePages;
 use App\Services\PrivatePass;
 use App\Services\Subscriptions;
 use App\Services\Uptime;
+use App\Support\LicencePlan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
@@ -31,13 +35,19 @@ use Illuminate\View\View;
 
 class PagesController extends Controller
 {
-    public function index(Uptime $uptime, License $license, PageDeletion $deletion): View
+    public function index(Uptime $uptime, License $license, PageDeletion $deletion, PortalOrders $orders): View|Response
     {
         $pages = StatusPage::query()->withCount('users')->orderBy('name')->get();
+        $limit = $license->statusPageLimit();
+        $active = $pages->whereNull('archived_at')->count();
+        // At the limit a Pages pack is ordered from here; the window itself opens on Branding.
+        $canOrder = $orders->orderable('pages_pack');
 
-        return view('admin.pages.index', [
-            'pageLimit' => $license->statusPageLimit(),
-            'activePages' => $pages->whereNull('archived_at')->count(),
+        $view = view('admin.pages.index', [
+            'pageLimit' => $limit,
+            'pagesSplit' => LicencePlan::read($license)->pagesSplit(),
+            'canOrder' => $canOrder,
+            'activePages' => $active,
             'pages' => $pages,
             'states' => PageStatus::worstByPage(),
             // One small query per page for the 90 day figure, inside that page's own scope.
@@ -57,6 +67,12 @@ class PagesController extends Controller
                 ->where('key', Subscriptions::KEY)->where('value', '0')
                 ->pluck('status_page_id')->all(),
         ]);
+
+        // When the shop cannot answer, the order button leads to the website, by a redirect
+        // that follows its form: the page policy has to allow that one origin.
+        return $canOrder && $limit !== null && $active >= $limit
+            ? response($view)->header('Content-Security-Policy', SecurityHeaders::policy(formAction: PortalOrders::websiteOrigin()))
+            : $view;
     }
 
     public function create(License $license): View|RedirectResponse
