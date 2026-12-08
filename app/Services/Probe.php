@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Enums\CheckType;
 use App\Models\Check;
+use App\Models\ServerAgent;
+use App\Models\ServerContainer;
 use GuzzleHttp\TransferStats;
 use Illuminate\Support\Carbon;
 
@@ -31,6 +33,8 @@ class Probe
             CheckType::Tcp => $this->tcp($check),
             CheckType::Dns => $this->dns($check),
             CheckType::Heartbeat => $this->heartbeat($check),
+            CheckType::Agent => $this->agent($check),
+            CheckType::Container => $this->container($check),
         };
     }
 
@@ -171,5 +175,40 @@ class Probe
         return $late
             ? new ProbeResult(false, null, 'No heartbeat since '.$check->last_run_at->diffForHumans())
             : new ProbeResult(true, null, 'Heartbeat received');
+    }
+
+    /**
+     * A server reports by itself; silence for longer than "No report for" means it, or
+     * its agent, has stopped. The limits are judged by the runner, which keeps the incidents.
+     */
+    protected function agent(Check $check): ProbeResult
+    {
+        $agent = ServerAgent::where('component_id', $check->component_id)->first();
+
+        return $agent === null || $agent->isSilent()
+            ? new ProbeResult(false, null, 'No report from the agent')
+            : new ProbeResult(true, null, 'Report received');
+    }
+
+    /**
+     * What the agent last said about a container that was ticked. Running is healthy;
+     * restarting, unhealthy, paused or restarting more often than the server allows is
+     * degraded; stopped, gone or on a silent server is down.
+     */
+    protected function container(Check $check): ProbeResult
+    {
+        $container = ServerContainer::with('agent')->where('component_id', $check->component_id)->first();
+        $agent = $container?->agent;
+
+        return match (true) {
+            $container === null || $agent === null || $container->isGone() => new ProbeResult(false, null, 'Container is gone'),
+            $agent->isSilent() => new ProbeResult(false, null, 'No report from the server'),
+            in_array($container->state, ServerContainer::STOPPED, true) => new ProbeResult(false, null, 'Container stopped'),
+            $container->state === 'restarting' => new ProbeResult(true, null, 'Container is restarting', degraded: true),
+            $container->state === 'paused' => new ProbeResult(true, null, 'Container is paused', degraded: true),
+            $container->health === 'unhealthy' => new ProbeResult(true, null, 'Container is unhealthy', degraded: true),
+            $container->restartsWithin(3600) > (int) $agent->restart_limit => new ProbeResult(true, null, 'Container restarts too often', degraded: true),
+            default => new ProbeResult(true, null, 'Container is running'),
+        };
     }
 }

@@ -1,7 +1,17 @@
 @extends('layouts.admin')
 @section('title', $component->exists ? 'Edit component' : 'Add a component')
 @section('content')
-@php $check = $component->check; @endphp
+@php
+  $check = $component->check;
+  $source = old('source', $component->source);
+  // Fields of one source: shown for it, hidden for the others (the script below keeps it so).
+  $onlyFor = fn (string $sources) => in_array($source, explode(' ', $sources), true) ? '' : 'hidden';
+  $notFor = fn (string $sources) => in_array($source, explode(' ', $sources), true) ? 'hidden' : '';
+  $agentDisks = $component->serverAgent?->last['disks'] ?? [];
+@endphp
+@push('head-assets')
+<link rel="stylesheet" href="{{ asset('assets/pharos-agent.css') }}?v={{ @filemtime(public_path('assets/pharos-agent.css')) }}">
+@endpush
 @include('partials.pagehead', [
   'title' => $component->exists ? 'Edit '.$component->name : 'Add a component',
   'back' => ['url' => \App\Services\PageUrls::route('admin.components'), 'label' => 'Components'],
@@ -102,14 +112,14 @@
   </div>
 
   <div class="panel">
-    <div class="panel-hd"><h3>{{ __('How it is checked') }}</h3><span class="hint">{{ __('Leave on Manual only to set the status by hand') }}</span></div>
+    <div class="panel-hd"><h3>{{ __('How it is checked') }}</h3><span class="hint">{{ in_array($source, ['agent', 'docker'], true) ? __('An agent on the server reports every minute') : __('Leave on Manual only to set the status by hand') }}</span></div>
     <div class="panel-bd">
       <div class="fields">
         <div class="field">
           <span class="lblrow"><label for="source">{{ __('Source') }}</label>
             @include('partials.tip', ['text' => 'Who sets this status. Checked by Pharos: Pharos tests it itself, over HTTP, TCP or a heartbeat from your job. Set from outside: Uptime Kuma, n8n or a script writes it through the API. Manual only: you set it here. Pharos marks a service as set from outside by itself the first time the API or Uptime Kuma writes its status.'])</span>
           <select id="source" name="source">
-            @foreach (['Checked by Pharos' => ['check' => 'HTTP or TCP check', 'heartbeat' => 'Heartbeat from your job'], 'Set from outside' => ['kuma' => 'Uptime Kuma', 'webhook' => 'API or webhook (n8n, scripts)', 'upstream' => 'Upstream provider'], 'Set by hand' => ['manual' => 'Manual only']] as $sourceGroup => $sourceOptions)
+            @foreach ($component->container ? ['Checked by Pharos' => ['docker' => 'Docker container']] : ['Checked by Pharos' => ['check' => 'HTTP or TCP check', 'heartbeat' => 'Heartbeat from your job', 'agent' => 'Server agent'], 'Set from outside' => ['kuma' => 'Uptime Kuma', 'webhook' => 'API or webhook (n8n, scripts)', 'upstream' => 'Upstream provider'], 'Set by hand' => ['manual' => 'Manual only']] as $sourceGroup => $sourceOptions)
               <optgroup label="{{ __($sourceGroup) }}">
                 @foreach ($sourceOptions as $value => $label)
                   <option value="{{ $value }}" @selected(old('source', $component->source) === $value)>{{ __($label) }}</option>
@@ -118,7 +128,20 @@
             @endforeach
           </select>
         </div>
-        <div class="field">
+        <div class="field" data-show-for="agent" {{ $onlyFor('agent') }}>
+          <span class="lblrow"><label for="disk_mount">{{ __('Disk to watch') }}</label>
+            @include('partials.tip', ['text' => 'The disk whose use counts against the limits and shows in the strip. Every disk: the fullest one counts.'])</span>
+          <select id="disk_mount" name="disk_mount">
+            <option value="">{{ __('Every disk: the fullest counts') }}</option>
+            @foreach ($agentDisks as $agentDisk)
+              <option value="{{ $agentDisk['mount'] }}" @selected(old('disk_mount', $component->serverAgent?->disk_mount) === $agentDisk['mount'])>{{ $agentDisk['mount'] }} · {{ \App\Services\ServerChart::size($agentDisk['total']) }}</option>
+            @endforeach
+            @if ($component->serverAgent?->disk_mount && ! collect($agentDisks)->contains('mount', $component->serverAgent->disk_mount))
+              <option value="{{ $component->serverAgent->disk_mount }}" selected>{{ $component->serverAgent->disk_mount }}</option>
+            @endif
+          </select>
+        </div>
+        <div class="field" data-hide-for="agent docker" {{ $notFor('agent docker') }}>
           <span class="lblrow"><label for="check_type">{{ __('Check') }}</label>
             @include('partials.tip', ['text' => 'HTTP GET fetches the URL and counts 200 through 399 as up. TCP port only opens a socket: for mail, databases, anything without a web page.'])</span>
           <select id="check_type" name="check_type">
@@ -127,7 +150,7 @@
             <option value="tcp" @selected(old('check_type', $check?->type->value) === 'tcp')>{{ __('TCP port') }}</option>
           </select>
         </div>
-        <div class="field">
+        <div class="field" data-hide-for="agent docker" {{ $notFor('agent docker') }}>
           <span class="lblrow"><label for="check_interval">{{ __('Interval (seconds)') }}</label>
             @include('partials.tip', ['text' => 'How often to look, minimum 30 seconds. Two failures in a row turn it red and open an incident; the first success turns it green, and three in a row close the incident.'])</span>
           <input id="check_interval" name="check_interval" type="number" min="30" max="86400"
@@ -135,6 +158,12 @@
         </div>
       </div>
 
+      @include('admin.partials.agent-settings')
+      @if ($component->container)
+        <span class="help" data-show-for="docker">{{ __('This container comes from the agent on :server. Untick it there, under Containers on this server, to remove it.', ['server' => $component->container->agent?->component?->name]) }}</span>
+      @endif
+
+      <div class="src-block" data-hide-for="agent docker" {{ $notFor('agent docker') }}>
       <div class="field wide">
         <span class="lblrow"><label for="check_target">{{ __('Target') }}</label>
           @include('partials.tip', ['text' => 'What to contact: a full URL for HTTP, host:port for TCP. Only used by a Pharos check. Heartbeat generates its own address, and the other sources ignore this.'])</span>
@@ -161,6 +190,7 @@
           <div class="mono" style="margin-top:8px;word-break:break-all">{{ \App\Services\PageUrls::api("heartbeat/{$check->target}") }}</div>
         </x-note>
       @endif
+      </div>
 
       <div class="switchrow">
         <span class="t"><strong>{{ __('Component enabled') }}</strong><span class="s">{{ __('Disabled components keep their history but are not checked and not shown.') }}</span></span>
@@ -179,12 +209,30 @@
   </div>
 </form>
 
-@if ($component->exists && $check)
+@if ($component->serverAgent)
+  {{-- Outside the component form: a form inside a form is invalid HTML. --}}
+  <form method="POST" action="{{ \App\Services\PageUrls::route('admin.components.agent-key', $component) }}" id="agent-key-form"
+        data-confirm-title="{{ __('Make a new key?') }}"
+        data-confirm="{{ __('The agent on this server stops reporting until you run the new line on it. The old line stops working at once.') }}"
+        data-confirm-action="{{ __('Make a new key') }}">
+    @csrf
+  </form>
+@endif
+
+@if ($component->exists && $check && ! in_array($check->type, [\App\Enums\CheckType::Agent, \App\Enums\CheckType::Container], true))
 @push('head-assets')
 <link rel="stylesheet" href="{{ asset('assets/pharos-chart.css') }}?v={{ @filemtime(public_path('assets/pharos-chart.css')) }}">
 @endpush
 <script @nonce defer src="{{ asset('assets/pharos-chart.js') }}?v={{ @filemtime(public_path('assets/pharos-chart.js')) }}"></script>
 @include('partials.latency-chart', ['component' => $component, 'limit' => $check->slow_ms, 'style' => \App\Services\LatencyChart::BARS, 'range' => $latencyRange ?? null])
+@endif
+
+@if ($component->exists && ($serverChart ?? null) !== null)
+@push('head-assets')
+<link rel="stylesheet" href="{{ asset('assets/pharos-chart.css') }}?v={{ @filemtime(public_path('assets/pharos-chart.css')) }}">
+@endpush
+@include('admin.partials.server-chart')
+@include('admin.partials.agent-containers')
 @endif
 
 @if ($component->exists && ($recent ?? null) !== null)
@@ -376,6 +424,45 @@
       .catch(function () { fail('Could not display the new service. Reload the page to check whether it was added.'); })
       .finally(function () { save.disabled = false; });
   });
+
+  // ---- source: the fields of the chosen source only ---------------------
+  var source = document.getElementById('source');
+  function paintSource() {
+    document.querySelectorAll('[data-show-for]').forEach(function (el) { el.hidden = el.dataset.showFor.split(' ').indexOf(source.value) < 0; });
+    document.querySelectorAll('[data-hide-for]').forEach(function (el) { el.hidden = el.dataset.hideFor.split(' ').indexOf(source.value) > -1; });
+  }
+  source.addEventListener('change', paintSource);
+
+  var copy = document.querySelector('[data-copy-agent]');
+  if (copy && navigator.clipboard) {
+    copy.addEventListener('click', function () {
+      navigator.clipboard.writeText(document.getElementById('agent-line').textContent.trim()).then(function () {
+        copy.textContent = {{ \Illuminate\Support\Js::from(__('Copied')) }};
+      });
+    });
+  }
+
+  // Unticking a container that is a component deletes that component: ask first, as Delete does.
+  var picker = document.querySelector('[data-containers-form]');
+  if (picker) {
+    picker.addEventListener('submit', function (event) {
+      if (picker.dataset.confirmed === 'yes') { return; }
+      var dropped = Array.prototype.filter.call(picker.querySelectorAll('[data-was-ticked]'), function (box) { return !box.checked; });
+      if (!dropped.length) { return; }
+      event.preventDefault();
+      var list = document.createElement('div');
+      dropped.forEach(function (box, i) { list.append((i ? ', ' : ''), Object.assign(document.createElement('strong'), { textContent: box.value })); });
+      window.pharosConfirm({
+        title: {{ \Illuminate\Support\Js::from(__('Remove the unticked containers?')) }},
+        body: {{ \Illuminate\Support\Js::from(__('These stop being components:')) }} + ' ' + list.innerHTML + '. ' + {{ \Illuminate\Support\Js::from(__('Their uptime history is deleted with them, and they disappear from the public page. This cannot be undone.')) }},
+        action: {{ \Illuminate\Support\Js::from(__('Remove')) }},
+      }).then(function (agreed) {
+        if (!agreed) { return; }
+        picker.dataset.confirmed = 'yes';
+        picker.requestSubmit();
+      });
+    });
+  }
 
   // ---- tags -------------------------------------------------------------
   var tagPicker = document.querySelector('[data-tag-picker]');

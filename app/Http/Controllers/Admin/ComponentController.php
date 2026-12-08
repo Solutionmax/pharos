@@ -4,18 +4,18 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\CheckType;
 use App\Enums\ComponentStatus;
-use App\Enums\IncidentStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Check;
 use App\Models\Component;
 use App\Models\ComponentGroup;
-use App\Models\Incident;
-use App\Models\IncidentUpdate;
+use App\Services\AutoIncidents;
 use App\Services\CheckHistory;
 use App\Services\LatencyHistory;
 use App\Services\PageContext;
 use App\Services\PageUrls;
 use App\Services\PrivateTargets;
+use App\Services\ServerAgents;
+use App\Services\ServerChart;
 use App\Services\Uptime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -28,7 +28,7 @@ class ComponentController extends Controller
 
     public function index()
     {
-        $components = Component::with('group', 'check', 'reportedBy')->orderBy('position')->get();
+        $components = Component::with('group', 'check', 'reportedBy', 'serverAgent', 'container.agent.component')->orderBy('position')->get();
         $groups = ComponentGroup::orderBy('position')->get();
         $enabled = $components->where('enabled', true);
 
@@ -67,14 +67,18 @@ class ComponentController extends Controller
 
     public function edit(Request $request, Component $component)
     {
+        $component->load('check', 'serverAgent.containers.component.group', 'container.agent.component');
+
         return view('admin.component-form', [
-            'component' => $component->load('check'),
+            'component' => $component,
             'groups' => ComponentGroup::orderBy('position')->get(),
             'knownTags' => $this->knownTags(),
             // Only a component with a check has runs to show; a manual one gets no panel.
             'recent' => $component->check ? CheckHistory::strip($component) : null,
             // ?range= of the response time chart: one of the known ranges, anything else is a day.
             'latencyRange' => LatencyHistory::range($request->query('range')),
+            // A server gets its own chart instead: ?measure= picks CPU, RAM, disk or temperature.
+            'serverChart' => $component->serverAgent ? app(ServerChart::class)->build($component->serverAgent, $request->query('measure'), $request->query('range')) : null,
         ]);
     }
 
@@ -130,6 +134,12 @@ class ComponentController extends Controller
             return $component;
         });
 
+        // A server is only useful once the line runs on it, and the line is on its edit screen.
+        if ($component->source === 'agent') {
+            return redirect()->to(PageUrls::route('admin.components.edit', $component))
+                ->with('status', __('Component :name added. Now run the line below on the server.', ['name' => $component->name]));
+        }
+
         return redirect()->to(PageUrls::route('admin.components'))
             ->with('status', "Component {$component->name} added.");
     }
@@ -144,9 +154,18 @@ class ComponentController extends Controller
             $this->syncCheck($component, $data, $savedByAdmin);
             // Without a limit nothing judges the speed any more, so nothing would ever close it.
             if ($component->check()->value('slow_ms') === null) {
-                $this->closeAutoIncidents($component, ['slow:'], 'Closed because the slow limit was removed. This incident could not resolve itself any more.');
+                AutoIncidents::close($component, ['slow:'], 'Closed because the slow limit was removed. This incident could not resolve itself any more.');
+            }
+            if ($component->source !== 'agent') {
+                AutoIncidents::close($component, ['limit:'], 'Closed because the server agent was removed. This incident could not resolve itself any more.');
             }
         });
+
+        // Switched to the agent just now: the line with the new key is shown once, on the edit screen.
+        if (ServerAgents::revealedKey($component) !== null) {
+            return redirect()->to(PageUrls::route('admin.components.edit', $component))
+                ->with('status', __('Component :name saved. Now run the line below on the server.', ['name' => $component->name]));
+        }
 
         return redirect()->to(PageUrls::route('admin.components'))
             ->with('status', "Component {$component->name} saved.");
@@ -166,8 +185,11 @@ class ComponentController extends Controller
     public function destroy(Component $component)
     {
         $name = $component->name;
-        $this->closeAutoIncidents($component);
-        $component->delete();
+        DB::transaction(function () use ($component) {
+            app(ServerAgents::class)->forget($component);
+            AutoIncidents::close($component);
+            $component->delete();
+        });
 
         return redirect()->to(PageUrls::route('admin.components'))
             ->with('status', "Component {$name} deleted, along with its history.");
@@ -203,7 +225,8 @@ class ComponentController extends Controller
             'status' => ['required', 'integer', 'min:1', 'max:5'],
             'enabled' => ['sometimes', 'boolean'],
             'show_uptime' => ['sometimes', 'boolean'],
-            'source' => ['required', Rule::in(['manual', 'check', 'kuma', 'webhook', 'heartbeat', 'upstream'])],
+            // A container component only comes from the picker on its server, and stays one.
+            'source' => ['required', $component?->container ? Rule::in(['docker']) : Rule::in(['manual', 'check', 'kuma', 'webhook', 'heartbeat', 'upstream', 'agent'])],
             'check_type' => ['nullable', Rule::in(array_column(CheckType::cases(), 'value'))],
             'check_target' => ['nullable', 'string', 'max:255'],
             'check_interval' => ['nullable', 'integer', 'min:30', 'max:86400'],
@@ -216,6 +239,10 @@ class ComponentController extends Controller
             'slow_runs' => ['nullable', 'integer', 'min:1', 'max:20'],
             'slow_status' => ['nullable', Rule::in([ComponentStatus::PerformanceIssues->value, ComponentStatus::PartialOutage->value])],
         ];
+
+        if ($request->input('source') === 'agent') {
+            return $rules + ServerAgents::rules();
+        }
 
         if ($request->input('source') === 'check') {
             if ($request->input('check_type') === 'dns') {
@@ -283,6 +310,18 @@ class ComponentController extends Controller
     /** A component whose source is not a check must not keep a stale one around. */
     protected function syncCheck(Component $component, array $data, bool $savedByAdmin = false): void
     {
+        // The picker on the server owns a container's check; the form leaves it alone.
+        if ($data['source'] === 'docker') {
+            return;
+        }
+        if ($data['source'] === 'agent') {
+            app(ServerAgents::class)->sync($component, $data);
+
+            return;
+        }
+        // Leaving the agent: the key stops working and the containers leave with it.
+        app(ServerAgents::class)->forget($component);
+
         $wantsCheck = in_array($data['source'], ['check', 'heartbeat'], true);
 
         if (! $wantsCheck) {
@@ -325,32 +364,5 @@ class ComponentController extends Controller
                 'enabled' => true,
             ],
         );
-    }
-
-    /**
-     * An incident opened by a check resolves itself when that check recovers.
-     * Delete the component and there is nothing left to recover, so the incident
-     * would sit on the public page as "Investigating" forever. Close it with a
-     * reason rather than leaving it, or deleting history nobody asked to lose.
-     *
-     * @param  list<string>  $kinds
-     */
-    protected function closeAutoIncidents(Component $component, array $kinds = ['check:', 'slow:'], string $message = 'Closed because the component was removed. This incident could not resolve itself any more.'): void
-    {
-        $open = Incident::whereIn('grouping_key', array_map(fn (string $kind) => $kind.$component->id, $kinds))
-            ->where('auto_resolve', true)
-            ->whereNull('resolved_at')
-            ->get();
-
-        foreach ($open as $incident) {
-            $incident->update(['status' => IncidentStatus::Resolved, 'resolved_at' => now()]);
-
-            IncidentUpdate::create([
-                'incident_id' => $incident->id,
-                'status' => IncidentStatus::Resolved,
-                'message' => $message,
-                'automatic' => true,
-            ]);
-        }
     }
 }

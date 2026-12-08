@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\MonitoringSystemController;
 use App\Http\Controllers\Admin\PasskeyController;
 use App\Http\Controllers\Admin\ProbeLocationController;
+use App\Http\Controllers\AgentScriptController;
 use App\Http\Controllers\Api\WebCronController;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\NoStore;
@@ -38,4 +39,6 @@ Route::prefix('admin/profile/passkeys')->name('admin.profile.passkeys.')->middle
     Route::post('/', [PasskeyController::class, 'register'])->name('store');
     Route::delete('{passkey}', [PasskeyController::class, 'destroy'])->name('destroy');
 });
+// The server agent, to pipe into sh. No session, no cookie: curl fetches it.
+Route::get('agent', AgentScriptController::class)->middleware('throttle:60,1,pharos-agent-script:')->withoutMiddleware(StatelessRoutes::MIDDLEWARE)->name('agent.script');
 Route::get('cron/run', WebCronController::class)->middleware([NoStore::class, 'throttle:2,1,pharos-web-cron:'])->withoutMiddleware(StatelessRoutes::MIDDLEWARE)->name('cron.run');

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\CheckType;
 use App\Http\Controllers\Controller;
 use App\Models\Check;
 use App\Models\Component;
@@ -23,7 +24,7 @@ class ProbeLocationController extends Controller
     {
         $this->authorizePage($r);
 
-        return view('admin.probe-locations', ['locations' => ProbeLocation::with('checks.component')->orderBy('name')->get(), 'checks' => Check::whereHas('component')->where('type', '!=', 'heartbeat')->with('component')->get()]);
+        return view('admin.probe-locations', ['locations' => ProbeLocation::with('checks.component')->orderBy('name')->get(), 'checks' => Check::whereHas('component')->whereNotIn('type', CheckType::pushedValues())->with('component')->get()]);
     }
 
     public function store(Request $r)

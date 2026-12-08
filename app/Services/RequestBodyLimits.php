@@ -7,12 +7,18 @@ use Symfony\Component\HttpFoundation\Request;
 /** Raw bounds before Illuminate's native capture eagerly decodes JSON. */
 class RequestBodyLimits
 {
+    /** A server agent report: 200 containers and 32 disks fit with room to spare. */
+    public const AGENT_REPORT = 131072;
+
     public static function limit(Request $request): ?int
     {
         // Match Laravel's URI validator: trim literal trailing slashes before decoding.
         $path = rawurldecode(trim($request->getPathInfo(), '/'));
         if (preg_match('~^api/v1/probe/(?:jobs|results)$~D', $path)) {
             return 16384;
+        }
+        if ($path === 'api/v1/agent/report') {
+            return self::AGENT_REPORT;
         }
         $path = preg_replace('~^api/v1/(?:pages/[^/]+/)?~', '', $path, 1, $matched);
         // Illuminate can turn a JSON POST into DELETE via body _method only

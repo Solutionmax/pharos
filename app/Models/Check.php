@@ -61,8 +61,9 @@ class Check extends Model
         if (! $this->enabled) {
             return false;
         }
+        // A server whose agent never reported has nothing to judge yet: no line was run on it.
         if ($this->last_run_at === null) {
-            return true;
+            return $this->type !== CheckType::Agent;
         }
         $now ??= now();
 

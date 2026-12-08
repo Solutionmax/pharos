@@ -20,6 +20,7 @@ use App\Http\Controllers\Admin\PagesController;
 use App\Http\Controllers\Admin\PasswordResetController;
 use App\Http\Controllers\Admin\ProfileController;
 use App\Http\Controllers\Admin\SearchController;
+use App\Http\Controllers\Admin\ServerAgentController;
 use App\Http\Controllers\Admin\SessionController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\SsoController;
@@ -116,6 +117,9 @@ Route::prefix('admin')->name('admin.')->middleware(NoStore::class)->group(functi
         Route::put('components/{component}', [ComponentController::class, 'update'])->name('components.update');
         Route::put('components/{component}/status', [ComponentController::class, 'updateStatus'])->name('components.status');
         Route::delete('components/{component}', [ComponentController::class, 'destroy'])->name('components.destroy');
+        // A server with the agent: a new key, and which of its containers become components.
+        Route::post('components/{component}/agent-key', [ServerAgentController::class, 'renew'])->name('components.agent-key');
+        Route::put('components/{component}/containers', [ServerAgentController::class, 'containers'])->name('components.containers');
 
         Route::get('services', [GroupController::class, 'index'])->name('groups');
         Route::get('services/create', [GroupController::class, 'create'])->name('groups.create');
