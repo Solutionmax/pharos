@@ -13,6 +13,7 @@ use App\Http\Middleware\ShareErrorsIfSession;
 use App\Http\Middleware\StartSessionUnlessVisitor;
 use App\Http\Middleware\UseLocale;
 use App\Http\Middleware\ValidateCsrfTokenIfSession;
+use App\Services\PrivatePass;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -66,6 +67,10 @@ $app = Application::configure(basePath: dirname(__DIR__))
         // One-click unsubscribe is a POST from a mail provider's server, with
         // no session and no form. The signed URL is its credential.
         $middleware->validateCsrfTokens(except: ['unsubscribe/*', 'status/*/unsubscribe/*']);
+
+        // The pass to a private page is signed by PrivatePass itself, so routes
+        // without EncryptCookies (the feed, the downloads, the API) read it too.
+        $middleware->encryptCookies(except: [PrivatePass::COOKIE]);
 
         // The token check has to run before route-model binding, or a request
         // without a token gets a 404 that tells a stranger which ids exist.

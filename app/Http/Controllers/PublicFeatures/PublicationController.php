@@ -10,6 +10,7 @@ use App\Models\Maintenance;
 use App\Services\Branding;
 use App\Services\PageContext;
 use App\Services\PageUrls;
+use App\Services\PrivatePages;
 use App\Services\PublicComponents;
 
 class PublicationController extends Controller
@@ -111,7 +112,11 @@ class PublicationController extends Controller
 
     public function widgetScript()
     {
-        return response(view('public.embed', ['dataUrl' => PageUrls::route('public.widget'), 'statusUrl' => PageUrls::route('status')])->render())
+        // A private page's widget asks for its data with the key the script was loaded with.
+        $key = request()->query('key');
+        $keyed = PrivatePages::keyMatches(app(PageContext::class)->page(), $key) ? ['key' => $key] : [];
+
+        return response(view('public.embed', ['dataUrl' => PageUrls::route('public.widget', $keyed), 'statusUrl' => PageUrls::route('status')])->render())
             ->header('Content-Type', 'application/javascript; charset=UTF-8')->header('Access-Control-Allow-Origin', '*')->header('Cache-Control', 'public, max-age=60');
     }
 }

@@ -207,7 +207,9 @@ class MailTemplates
     public function render(string $key, array $vars, ?string $subject = null, ?string $body = null): array
     {
         $vars = array_map(fn ($v) => str_replace("\r\n", "\n", (string) $v), $vars);
-        $frame = self::frame($vars['unsubscribe'] ?? null, $vars['preferences'] ?? null);
+        $frame = self::frame($vars['unsubscribe'] ?? null, $vars['preferences'] ?? null, $vars['home'] ?? null);
+        // Not a tag either: the frame's own link to the page, personal on a private page.
+        unset($vars['home']);
 
         // Not a tag: the state colour is the frame's business, never something to type.
         $tone = (string) ($vars['tone'] ?? '');
@@ -242,7 +244,7 @@ class MailTemplates
      *
      * @return array{brand: string, accent: string, logo: ?string, link: string, unsubscribe: ?string, preferences: ?string}
      */
-    public static function frame(?string $unsubscribe = null, ?string $preferences = null): array
+    public static function frame(?string $unsubscribe = null, ?string $preferences = null, ?string $home = null): array
     {
         $branding = app(Branding::class);
         $logo = $branding->logoUrl();
@@ -254,7 +256,7 @@ class MailTemplates
             'brand' => $branding->name(),
             'accent' => $branding->accent(),
             'logo' => $logo ? PageUrls::onPage($logo) : null,
-            'link' => PageUrls::route('status'),
+            'link' => $home ?: PageUrls::route('status'),
             'unsubscribe' => $unsubscribe ?: null,
             'preferences' => $preferences ?: null,
         ];

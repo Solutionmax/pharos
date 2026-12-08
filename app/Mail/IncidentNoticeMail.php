@@ -7,7 +7,6 @@ use App\Mail\Concerns\Branded;
 use App\Models\IncidentUpdate;
 use App\Models\Subscriber;
 use App\Services\MailTemplates;
-use App\Services\PageUrls;
 use App\Services\PublicComponents;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -66,7 +65,8 @@ class IncidentNoticeMail extends Mailable
             // Inserted as Markdown; the renderer escapes anything that looks like a tag.
             'message' => (string) $this->update->message,
             'components' => PublicComponents::query()->whereIn('id', $incident->components->modelKeys())->pluck('name')->implode(', '),
-            'link' => PageUrls::route('public.incident', $incident),
+            'link' => $this->subscriber->pageUrl($incident),
+            'home' => $this->subscriber->pageUrl(),
             'unsubscribe' => $this->subscriber->unsubscribeUrl(),
             'preferences' => $this->subscriber->preferencesUrl(),
             'when' => $this->update->created_at->translatedFormat('j F Y, H:i'),

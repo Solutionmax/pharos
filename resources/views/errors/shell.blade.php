@@ -11,7 +11,9 @@
 --}}
 @php
   $safe = fn (callable $read, mixed $fallback) => rescue($read, $fallback, false);
-  $errorName = $safe(fn () => $branding->name(), 'Pharos');
+  // A private page names nothing on an error, whoever asks: not its name, logo or favicon.
+  $hidden = $safe(fn () => app(\App\Services\PageContext::class)->page()->is_private, false);
+  $errorName = $hidden ? null : $safe(fn () => $branding->name(), 'Pharos');
   $errorTheme = $safe(fn () => $branding->theme(), 'system');
   $whiteLabel = $safe(fn () => $branding->creditHidden(), false);
   $asked = \Illuminate\Support\Str::limit('/'.ltrim(request()->decodedPath(), '/'), 60);
@@ -33,8 +35,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 @include('partials.theme-early', ['theme' => $errorTheme])
-<title>{{ $title }} · {{ $errorName }}</title>
-<link rel="icon" href="{{ $safe(fn () => $branding->faviconUrl(), asset('brand/pharos-favicon.svg')) }}">
+<title>{{ $title }}@if ($errorName) · {{ $errorName }}@endif</title>
+@unless ($hidden)<link rel="icon" href="{{ $safe(fn () => $branding->faviconUrl(), asset('brand/pharos-favicon.svg')) }}">@endunless
 <link rel="stylesheet" href="{{ asset('fonts/fonts.css') }}">
 @include('partials.tokens', ['accentOverride' => $safe(fn () => $branding->accent(), '#0079d2')])
 <style>
@@ -52,7 +54,7 @@ h1,p{margin:0}
   <main class="pa-side">
     <div class="pa-body">
       <div class="pa-brand">
-        {!! $safe(fn () => view('partials.logo', ['size' => 28])->render(), '<span>'.e($errorName).'</span>') !!}
+        @unless ($hidden){!! $safe(fn () => view('partials.logo', ['size' => 28])->render(), '<span>'.e($errorName).'</span>') !!}@endunless
         <svg class="pa-trace" viewBox="0 0 120 28" aria-hidden="true" focusable="false"><path d="M0 14h34l6-10 8 20 7-14 5 4h60"/></svg>
       </div>
       <p class="pa-kicker"><i aria-hidden="true"></i>{{ __('Error :code', ['code' => $code]) }}</p>

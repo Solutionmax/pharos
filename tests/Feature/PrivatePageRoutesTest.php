@@ -97,8 +97,11 @@ class PrivatePageRoutesTest extends TestCase
             }
 
             [$url, $central, $door] = $this->urlFor($route, $mode, $page);
-            $response = $this->call($method, $url);
-            $this->assertClosed($response, $key, $url, $door, $mode === 'second' && $central, ! $central && str_starts_with($uri, 'api/'));
+            // A fresh address each time: the throttles count per address, and a
+            // 429 would hide the answer the lock gives.
+            $response = $this->withServerVariables(['REMOTE_ADDR' => '10.20.'.intdiv($walked, 250).'.'.($walked % 250 + 1)])->call($method, $url);
+            $api = str_starts_with($uri, 'api/') || str_contains((string) $route->getName(), 'api.features.');
+            $this->assertClosed($response, $key, $url, $door, $mode === 'second' && $central, ! $central && $api);
             $walked++;
         }
 
