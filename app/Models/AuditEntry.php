@@ -45,11 +45,29 @@ class AuditEntry extends Model
         foreach ((array) ($this->getAttribute('changes') ?: []) as $field => $change) {
             $label = ucfirst(str_replace('_', ' ', (string) $field));
             $lines[] = is_array($change)
-                ? ['field' => $label, 'from' => $change['from'] ?? null, 'to' => $change['to'] ?? null, 'plain' => false]
+                ? ['field' => $label, 'from' => self::text($change['from'] ?? null), 'to' => self::text($change['to'] ?? null), 'plain' => false]
                 : ['field' => $label, 'from' => null, 'to' => (string) $change, 'plain' => true];
         }
 
         return $lines;
+    }
+
+    /**
+     * One side of a change as text. Page access stores a list per side
+     * (page id => role); printed as is, that stops the page and the download.
+     */
+    public static function text(mixed $value): ?string
+    {
+        if (! is_array($value)) {
+            return $value === null ? null : (string) $value;
+        }
+        if ($value === []) {
+            return null;
+        }
+
+        return collect($value)
+            ->map(fn ($item, $key) => (array_is_list($value) ? '' : $key.': ').(is_scalar($item) ? (string) $item : json_encode($item)))
+            ->implode(', ');
     }
 
     /** "component.created" reads as "Component created" in a table. */

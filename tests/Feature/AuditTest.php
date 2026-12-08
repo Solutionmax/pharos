@@ -272,6 +272,20 @@ class AuditTest extends TestCase
         $this->assertStringNotContainsString('— → —', $csv);
     }
 
+    /** Page access stores a list per side (page id => role); the export used to stop there with "Array to string conversion". */
+    public function test_a_page_access_change_reads_as_text_on_the_page_and_in_the_csv(): void
+    {
+        $user = $this->admin();
+        AuditEntry::create(['actor' => 'Anita', 'action' => 'user.page_access_changed', 'subject_label' => 'Bram', 'changes' => ['pages' => ['from' => [], 'to' => [3 => 'editor', 7 => 'viewer']]], 'created_at' => now()]);
+        AuditEntry::create(['actor' => 'Anita', 'action' => 'component.updated', 'subject_label' => 'After the access line', 'changes' => [], 'created_at' => now()]);
+
+        $this->actingAs($user)->get(route('admin.audit'))->assertOk()->assertSee('3: editor, 7: viewer');
+
+        $csv = $this->actingAs($user)->get(route('admin.audit.export'))->streamedContent();
+        $this->assertStringContainsString('pages: empty → 3: editor, 7: viewer', $csv);
+        $this->assertStringContainsString('After the access line', $csv, 'the download goes on past the access line');
+    }
+
     public function test_the_csv_starts_with_a_utf8_bom_so_excel_reads_it(): void
     {
         $csv = $this->actingAs($this->admin())->get(route('admin.audit.export'))->streamedContent();
