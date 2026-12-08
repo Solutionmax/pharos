@@ -216,6 +216,9 @@ php artisan pharos:update</pre>
   backup of its own, so a rollback can be undone too.') }}
 </x-note>
 
+{{-- The one place Pharos asks for something: a quiet line under everything else. --}}
+<p class="note" style="margin-top:18px">{{ __('Pharos is open source. A star on GitHub helps other people find it.') }} <a class="integration-link" href="https://github.com/Solutionmax/pharos" target="_blank" rel="noopener">{{ __('Star Pharos on GitHub') }}</a></p>
+
 {{-- One dialog for the three jobs that rewrite the install: update, backup, rollback.
      Each shows its steps as the server reports them; without JS the forms post as before. --}}
 <dialog class="modal job" id="job-dialog" aria-labelledby="job-title">

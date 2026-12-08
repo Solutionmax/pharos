@@ -2092,5 +2092,7 @@
     "One time": "Eenmalig",
     "Yearly": "Per jaar",
     "Payment received. Key activated for :to. Plan: :plan.": "Betaling ontvangen. Sleutel geactiveerd voor :to. Pakket: :plan.",
-    "Payment received. Key activated. Plan: :plan.": "Betaling ontvangen. Sleutel geactiveerd. Pakket: :plan."
+    "Payment received. Key activated. Plan: :plan.": "Betaling ontvangen. Sleutel geactiveerd. Pakket: :plan.",
+    "Pharos is open source. A star on GitHub helps other people find it.": "Pharos is open source. Een ster op GitHub helpt anderen het te vinden.",
+    "Star Pharos on GitHub": "Geef Pharos een ster op GitHub"
 }

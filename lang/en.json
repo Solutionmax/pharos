@@ -2092,5 +2092,7 @@
     "One time": "One time",
     "Yearly": "Yearly",
     "Payment received. Key activated for :to. Plan: :plan.": "Payment received. Key activated for :to. Plan: :plan.",
-    "Payment received. Key activated. Plan: :plan.": "Payment received. Key activated. Plan: :plan."
+    "Payment received. Key activated. Plan: :plan.": "Payment received. Key activated. Plan: :plan.",
+    "Pharos is open source. A star on GitHub helps other people find it.": "Pharos is open source. A star on GitHub helps other people find it.",
+    "Star Pharos on GitHub": "Star Pharos on GitHub"
 }
