@@ -27,30 +27,78 @@ final class LicencePlan
     ];
 
     /**
+     * Three more status pages on top of any plan with a ceiling, bought once and
+     * as often as needed. Sold beside the ladder, not as a step on it.
+     *
+     * @var array{name: string, term: string, slug: string, includes: list<string>}
+     */
+    public const PAGES_PACK = ['name' => 'Pages pack', 'term' => 'One time', 'slug' => 'pages-pack', 'includes' => ['Three extra status pages, bought once. For when you need more pages and no yearly plan.']];
+
+    /**
      * What each plan means for the four things a buyer compares. Wording only,
      * for the lines "from this to that" in the order and quote windows.
      *
-     * @var array<string, array{pages: string, support: string, branded: bool, private: bool}>
+     * @var array<string, array{pages: string, limit: ?int, support: string, branded: bool, private: bool}>
      */
     private const MEANS = [
-        'free' => ['pages' => '1', 'support' => 'None', 'branded' => false, 'private' => false],
-        'brand_pack' => ['pages' => '1', 'support' => 'None', 'branded' => true, 'private' => false],
-        'supported' => ['pages' => 'Up to 5', 'support' => 'By email, within a working day', 'branded' => true, 'private' => false],
-        'commercial' => ['pages' => 'Unlimited', 'support' => 'By email, within a working day', 'branded' => true, 'private' => true],
+        'free' => ['pages' => '1', 'limit' => 1, 'support' => 'None', 'branded' => false, 'private' => false],
+        'brand_pack' => ['pages' => '1', 'limit' => 1, 'support' => 'None', 'branded' => true, 'private' => false],
+        'supported' => ['pages' => 'Up to 5', 'limit' => 5, 'support' => 'By email, within a working day', 'branded' => true, 'private' => false],
+        'commercial' => ['pages' => 'Unlimited', 'limit' => null, 'support' => 'By email, within a working day', 'branded' => true, 'private' => true],
     ];
 
     /**
-     * What changes when this installation moves to another plan, line by line.
+     * A plan or the Pages pack, by the key the order routes use.
+     *
+     * @return array{name: string, term: string, slug: ?string, includes: list<string>}|null
+     */
+    public static function item(string $key): ?array
+    {
+        return self::PLANS[$key] ?? ($key === 'pages_pack' ? self::PAGES_PACK : null);
+    }
+
+    /** "1 + 3 from the Pages pack": the plan's own pages, then the bought ones. */
+    public static function split(int $base, int $extra): string
+    {
+        return __(':base + :extra from the Pages pack', ['base' => $base, 'extra' => $extra]);
+    }
+
+    /** The page count in those words, or null without a pack or without a ceiling. */
+    public function pagesSplit(): ?string
+    {
+        return $this->extraPages > 0 && $this->basePageLimit !== null ? self::split($this->basePageLimit, $this->extraPages) : null;
+    }
+
+    /** A plan's pages for the order window, with the packs this installation holds: "5 + 3". */
+    private static function pagesOf(string $plan, int $extra): string
+    {
+        $means = self::MEANS[$plan];
+
+        return $extra > 0 && $means['limit'] !== null ? $means['limit'].' + '.$extra : $means['pages'];
+    }
+
+    /**
+     * What changes when this installation moves to another plan, or adds a Pages pack, line by line.
      *
      * @return list<array{label: string, from: string, to: string}>
      */
     public function changes(string $to): array
     {
+        if ($to === 'pages_pack') {
+            $more = $this->extraPages + License::PAGES_PER_PACK;
+
+            return [
+                ['label' => 'Status pages', 'from' => self::pagesOf($this->current(), $this->extraPages), 'to' => self::pagesOf($this->current(), $more)],
+                // Translated here: the number goes inside the words.
+                ['label' => 'Extra pages', 'from' => $this->extraPages > 0 ? (string) $this->extraPages : 'None', 'to' => __(':n, no end date', ['n' => $more])],
+            ];
+        }
+
         $now = self::MEANS[$this->current()];
         $then = self::MEANS[$to];
 
         $rows = [
-            ['label' => 'Status pages', 'from' => $now['pages'], 'to' => $then['pages']],
+            ['label' => 'Status pages', 'from' => self::pagesOf($this->current(), $this->extraPages), 'to' => self::pagesOf($to, $this->extraPages)],
             ['label' => 'Support', 'from' => $now['support'], 'to' => $then['support']],
             $now['branded']
                 ? ['label' => 'Branding', 'from' => 'Yours', 'to' => 'Stays yours, no end date']
@@ -85,6 +133,8 @@ final class LicencePlan
         public readonly bool $brandPack,
         public readonly bool $multiPage,
         public readonly ?int $pageLimit,
+        public readonly ?int $basePageLimit,
+        public readonly int $extraPages,
         public readonly ?int $signedPageLimit,
         public readonly int $activePages,
         public readonly bool $expired,
@@ -106,6 +156,8 @@ final class LicencePlan
             brandPack: $license->has(License::FEATURE_BRAND_PACK),
             multiPage: $license->has(License::FEATURE_MULTI_PAGES),
             pageLimit: $license->statusPageLimit(),
+            basePageLimit: $license->basePageLimit(),
+            extraPages: $license->extraPages(),
             signedPageLimit: is_int($signedLimit) ? $signedLimit : null,
             activePages: StatusPage::query()->whereNull('archived_at')->count(),
             expired: $license->expired(),
@@ -163,7 +215,7 @@ final class LicencePlan
             return (string) config('pharos.quote_url');
         }
 
-        $slug = self::PLANS[$plan]['slug'] ?? null;
+        $slug = self::item($plan)['slug'] ?? null;
 
         return $slug ? rtrim((string) config('pharos.portal_buy_url'), '/').'/'.$slug : null;
     }

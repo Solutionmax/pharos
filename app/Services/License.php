@@ -23,12 +23,18 @@ class License
      */
     public const PERPETUAL = [self::FEATURE_BRAND_PACK];
 
+    /** One Pages pack: three status pages on top of the plan, bought once, kept for good. */
+    public const PAGES_PER_PACK = 3;
+
+    /** A hundred packs. A signed number above this is a mistake, not a customer. */
+    public const MAX_EXTRA_PAGES = 300;
+
     public function key(): ?string
     {
         return Setting::get('license.key');
     }
 
-    /** @return array{product?:string,features?:array<int,string>,limits?:array{status_pages?:int},issued_to?:string,issued_at?:string,expires_at?:string,issued_for?:string}|null */
+    /** @return array{product?:string,features?:array<int,string>,limits?:array{status_pages?:int,extra_pages?:int},issued_to?:string,issued_at?:string,expires_at?:string,issued_for?:string}|null */
     public function payload(): ?array
     {
         $key = $this->key();
@@ -124,14 +130,28 @@ class License
         return $data;
     }
 
-    /** The active-page ceiling, or null when a valid Multi-page key is unlimited. */
+    /** The active-page ceiling: the plan plus the Pages packs, or null when the plan is unlimited. */
     public function statusPageLimit(): ?int
+    {
+        $base = $this->basePageLimit();
+
+        return $base === null ? null : $base + $this->extraPages();
+    }
+
+    /** What the plan allows without the packs: one page, the signed ceiling, or null for unlimited. */
+    public function basePageLimit(): ?int
     {
         if (! $this->has(self::FEATURE_MULTI_PAGES)) {
             return 1;
         }
 
         return $this->payload()['limits']['status_pages'] ?? null;
+    }
+
+    /** Pages bought as Pages packs. Like the Brand pack they still count once a yearly term is over. */
+    public function extraPages(): int
+    {
+        return $this->payload()['limits']['extra_pages'] ?? 0;
     }
 
     /** The domain a key was sold for, or null for one that works anywhere. */
@@ -189,9 +209,7 @@ class License
             return 'That key is not valid for this product.';
         }
 
-        $keeps = array_intersect($data['features'] ?? [], self::PERPETUAL) !== [];
-
-        if ($this->hasExpired($data) && ! $keeps) {
+        if ($this->hasExpired($data) && ! $this->keepsAfterTerm($data)) {
             return 'That key ran out on '.$data['expires_at'].'. Renew to get a new one.';
         }
 
@@ -279,11 +297,26 @@ class License
             return false;
         }
 
-        if (! array_key_exists('status_pages', $payload['limits'])) {
-            return true;
+        $limits = $payload['limits'];
+        if (array_key_exists('status_pages', $limits) && ! (is_int($limits['status_pages']) && $limits['status_pages'] >= 1)) {
+            return false;
         }
 
-        return is_int($payload['limits']['status_pages']) && $payload['limits']['status_pages'] >= 1;
+        // Pages packs come in threes; anything else was not sold, so the key is not ours to honour.
+        return ! array_key_exists('extra_pages', $limits) || (is_int($limits['extra_pages'])
+            && $limits['extra_pages'] >= self::PAGES_PER_PACK && $limits['extra_pages'] <= self::MAX_EXTRA_PAGES
+            && $limits['extra_pages'] % self::PAGES_PER_PACK === 0);
+    }
+
+    /**
+     * Something in the key outlives its term: the Brand pack or Pages packs.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    protected function keepsAfterTerm(array $payload): bool
+    {
+        return array_intersect($payload['features'] ?? [], self::PERPETUAL) !== []
+            || ($payload['limits']['extra_pages'] ?? 0) > 0;
     }
 
     public function store(string $key): bool
@@ -291,9 +324,7 @@ class License
         $payload = $this->verify($key, ignoreExpiry: true);
 
         // A lapsed key is still worth pasting when it carries something perpetual.
-        $keeps = array_intersect($payload['features'] ?? [], self::PERPETUAL) !== [];
-
-        if ($payload === null || ($this->hasExpired($payload) && ! $keeps)) {
+        if ($payload === null || ($this->hasExpired($payload) && ! $this->keepsAfterTerm($payload))) {
             return false;
         }
 

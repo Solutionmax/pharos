@@ -2094,5 +2094,15 @@
     "Payment received. Key activated for :to. Plan: :plan.": "Payment received. Key activated for :to. Plan: :plan.",
     "Payment received. Key activated. Plan: :plan.": "Payment received. Key activated. Plan: :plan.",
     "Pharos is open source. A star on GitHub helps other people find it.": "Pharos is open source. A star on GitHub helps other people find it.",
-    "Star Pharos on GitHub": "Star Pharos on GitHub"
+    "Star Pharos on GitHub": "Star Pharos on GitHub",
+    "Three extra status pages, bought once. For when you need more pages and no yearly plan.": "Three extra status pages, bought once. For when you need more pages and no yearly plan.",
+    ":base + :extra from the Pages pack": ":base + :extra from the Pages pack",
+    "Status pages: :pages, :n in use": "Status pages: :pages, :n in use",
+    "Status pages: :pages.": "Status pages: :pages.",
+    "the page limit is :pages,": "the page limit is :pages,",
+    "the page limit becomes :pages,": "the page limit becomes :pages,",
+    "After that the page limit becomes :pages.": "After that the page limit becomes :pages.",
+    "This installation has :n active status pages, more than its limit of :limit. They keep running, but no page can be added or reactivated.": "This installation has :n active status pages, more than its limit of :limit. They keep running, but no page can be added or reactivated.",
+    "Extra pages": "Extra pages",
+    ":n, no end date": ":n, no end date"
 }
