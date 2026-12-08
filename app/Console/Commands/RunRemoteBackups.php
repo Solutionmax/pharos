@@ -23,8 +23,13 @@ class RunRemoteBackups extends Command
 
                 continue;
             }
+            $attempted = $destination->last_attempt_at;
             if (! $backup->run($destination)) {
                 $failed = true;
+                // A run that did not start leaves the attempt time alone, and an old error with it.
+                $this->error($destination->name.': '.($destination->last_attempt_at == $attempted
+                    ? __('Skipped, another backup is still running.')
+                    : $destination->last_error));
             }
         }
 

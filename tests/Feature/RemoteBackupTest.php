@@ -5,7 +5,12 @@ namespace Tests\Feature;
 use App\Models\BackupDestination;
 use App\Models\User;
 use App\Services\BackupArchive;
+use App\Services\BackupFailed;
+use App\Services\RemoteBackup;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
 
 class RemoteBackupTest extends TestCase
@@ -55,5 +60,95 @@ class RemoteBackupTest extends TestCase
         unlink($source);
         unlink($snapshot);
         unlink($archive);
+    }
+
+    public function test_a_failed_backup_names_its_reason_on_the_card_and_in_the_log(): void
+    {
+        Log::spy();
+        $this->archiveFails(new BackupFailed('mysqldump is not installed on this server, and a MySQL database cannot be backed up without it.'));
+        $destination = $this->destination();
+
+        $this->assertFalse(app(RemoteBackup::class)->run($destination));
+
+        $this->assertSame('Backup failed. mysqldump is not installed on this server, and a MySQL database cannot be backed up without it.', $destination->fresh()->last_error);
+        Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message, array $context) => $message === 'Remote backup failed.'
+            && $context['destination'] === $destination->id
+            && str_contains($context['error'], BackupFailed::class));
+    }
+
+    public function test_an_unexpected_failure_points_at_the_log_and_the_log_keeps_secrets_out(): void
+    {
+        Log::spy();
+        $this->archiveFails(new \RuntimeException('could not log in with secret-value'));
+        $destination = $this->destination();
+
+        $this->assertFalse(app(RemoteBackup::class)->run($destination));
+
+        $this->assertSame('Backup failed. Verify destination, credentials and server access. The server log has the details.', $destination->fresh()->last_error);
+        Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message, array $context) => str_contains($context['error'], 'could not log in with [redacted]')
+            && ! str_contains(json_encode($context), 'secret-value'));
+    }
+
+    public function test_credentials_that_no_longer_decrypt_are_reported_not_thrown(): void
+    {
+        Log::spy();
+        $archive = tempnam(sys_get_temp_dir(), 'pharos-archive');
+        file_put_contents($archive, 'archive');
+        $this->app->instance(BackupArchive::class, new class($archive) extends BackupArchive
+        {
+            public function __construct(private string $archive) {}
+
+            public function create(?string $sqliteSource = null, bool $includeEnv = true): string
+            {
+                return $this->archive;
+            }
+        });
+        $destination = $this->destination();
+        DB::table('backup_destinations')->where('id', $destination->id)->update(['credentials' => 'written-with-another-app-key']);
+
+        $this->assertFalse(app(RemoteBackup::class)->run($destination->fresh()));
+
+        $this->assertSame('Backup failed. Verify destination, credentials and server access. The server log has the details.', $destination->fresh()->last_error);
+        $this->assertFileDoesNotExist($archive);
+    }
+
+    public function test_the_command_prints_why_a_destination_failed(): void
+    {
+        $this->archiveFails(new BackupFailed('The database snapshot failed. mysqldump said: Got error: 2005: Unknown MySQL server host'));
+        $this->destination();
+
+        $this->artisan('pharos:backup-remote')
+            ->expectsOutputToContain('Offsite: Backup failed. The database snapshot failed. mysqldump said: Got error: 2005: Unknown MySQL server host')
+            ->assertFailed();
+    }
+
+    public function test_the_command_says_when_another_backup_holds_the_lock(): void
+    {
+        $this->destination()->update(['last_error' => 'Backup failed. Something from yesterday.']);
+        $lock = Cache::lock('pharos:remote-backup', 600);
+        $this->assertTrue($lock->get());
+
+        $this->artisan('pharos:backup-remote')
+            ->expectsOutputToContain('Offsite: Skipped, another backup is still running.')
+            ->assertFailed();
+        $lock->release();
+    }
+
+    private function destination(): BackupDestination
+    {
+        return BackupDestination::create(['name' => 'Offsite', 'driver' => 'sftp', 'enabled' => true, 'configuration' => ['host' => 'backup.example.net', 'username' => 'pharos', 'fingerprint' => 'SHA256:'.str_repeat('A', 43)], 'credentials' => ['password' => 'secret-value']]);
+    }
+
+    private function archiveFails(\Throwable $e): void
+    {
+        $this->app->instance(BackupArchive::class, new class($e) extends BackupArchive
+        {
+            public function __construct(private \Throwable $failure) {}
+
+            public function create(?string $sqliteSource = null, bool $includeEnv = true): string
+            {
+                throw $this->failure;
+            }
+        });
     }
 }

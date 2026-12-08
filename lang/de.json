@@ -2302,5 +2302,19 @@
     "After that the page limit becomes :pages.": "Danach beträgt das Seitenlimit :pages.",
     "This installation has :n active status pages, more than its limit of :limit. They keep running, but no page can be added or reactivated.": "Diese Installation hat :n aktive Statusseiten, mehr als ihr Limit von :limit. Sie laufen weiter, aber keine Seite kann hinzugefügt oder reaktiviert werden.",
     "Extra pages": "Zusätzliche Seiten",
-    ":n, no end date": ":n, kein Enddatum"
+    ":n, no end date": ":n, kein Enddatum",
+    "Backup failed. :reason": "Sicherung fehlgeschlagen. :reason",
+    "Verify destination, credentials and server access. The server log has the details.": "Prüfe Ziel, Zugangsdaten und Serverzugriff. Die Details stehen im Serverprotokoll.",
+    "mysqldump is not installed on this server, and a MySQL database cannot be backed up without it.": "mysqldump ist auf diesem Server nicht installiert, und ohne mysqldump lässt sich eine MySQL Datenbank nicht sichern.",
+    "The database snapshot failed. mysqldump said: :error": "Die Momentaufnahme der Datenbank ist fehlgeschlagen. mysqldump meldete: :error",
+    "The database snapshot failed. mysqldump stopped with exit code :code.": "Die Momentaufnahme der Datenbank ist fehlgeschlagen. mysqldump endete mit dem Code :code.",
+    "The SFTP server refused the username or password.": "Der SFTP Server hat Benutzername oder Passwort abgelehnt.",
+    "The SFTP server's host key does not match the fingerprint.": "Der Hostschlüssel des SFTP Servers passt nicht zum Fingerabdruck.",
+    "The SFTP server could not be reached.": "Der SFTP Server ist nicht erreichbar.",
+    "The storage refused the request: :code.": "Der Speicher hat die Anfrage abgelehnt: :code.",
+    "The storage could not be reached: :error.": "Der Speicher ist nicht erreichbar: :error.",
+    "A verified SSH host fingerprint is required.": "Ein verifizierter Fingerabdruck des SSH Hosts ist erforderlich.",
+    "Storage endpoint must use HTTPS without credentials or query strings.": "Der Speicherendpunkt muss HTTPS nutzen, ohne Zugangsdaten oder Abfrageparameter.",
+    "The copy read back from the destination does not match the archive.": "Die vom Ziel zurückgelesene Kopie stimmt nicht mit dem Archiv überein.",
+    "Skipped, another backup is still running.": "Übersprungen, eine andere Sicherung läuft noch."
 }
