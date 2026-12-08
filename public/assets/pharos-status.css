@@ -36,7 +36,15 @@ details.updates>summary::-webkit-details-marker{display:none}
 .pop p{font-size:13px;color:var(--ink-2)}
 .pop label{font-size:12.5px;color:var(--ink-2)}
 .pop .field{display:flex;gap:8px}
-.pop input[type=email]{flex:1;min-width:0;font:inherit;font-size:13px;color:var(--ink);padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:var(--bg)}
+.pop input[type=email],.pop input[type=url]{flex:1;min-width:0;font:inherit;font-size:13px;color:var(--ink);padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:var(--bg)}
+/* One tab per channel that is on. Radios, so it works without the script; the form of the other tab is hidden. */
+.pop .way{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.pop .ways{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.pop .ways label{font-size:12.5px;font-weight:600;color:var(--ink-3);padding:6px 4px;border-radius:7px;text-align:center;cursor:pointer}
+.pop .ways label:hover{color:var(--ink)}
+#sub-way-email:checked~.ways [for=sub-way-email],#sub-way-webhook:checked~.ways [for=sub-way-webhook]{background:var(--card);color:var(--ink);box-shadow:var(--shadow-sm)}
+#sub-way-email:focus-visible~.ways [for=sub-way-email],#sub-way-webhook:focus-visible~.ways [for=sub-way-webhook]{outline:2px solid var(--brand);outline-offset:1px}
+#sub-way-email:checked~.sub-webhook,#sub-way-webhook:checked~form:not(.sub-webhook){display:none!important}
 .pop .go{font-weight:700;font-size:13px;padding:8px 13px;border-radius:9px;background:var(--brand);color:var(--brand-ink)}
 .pop .err{font-size:12.5px;color:var(--red-ink)}
 .pop .fine{font-size:12px;color:var(--ink-3)}

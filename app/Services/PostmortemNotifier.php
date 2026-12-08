@@ -24,7 +24,8 @@ class PostmortemNotifier
         $now = now();
         $pageId = app(PageContext::class)->id();
 
-        Subscriber::active()->where(fn ($q) => $q->where('all_services', true)
+        // Mail only: the generic webhook format has no postmortem.
+        Subscriber::active()->where('channel', 'email')->where(fn ($q) => $q->where('all_services', true)
             ->orWhereHas('components', fn ($c) => $c->whereIn('components.id', $incident->components()->pluck('components.id')))
             ->when(! $incident->components()->exists(), fn ($q) => $q->orWhereRaw('1 = 1')))
             ->select('id')->chunkById(500, function ($subscribers) use ($incident, $now, $pageId, &$queued) {

@@ -50,16 +50,24 @@ form{margin:0;display:flex}
     <p><a href="{{ $subscriber->preferencesUrl() }}">{{ __('Manage service preferences') }}</a></p>
     @elseif ($outcome === 'confirm-unsubscribe')
       <h1>{{ __('Unsubscribe from') }} {{ $branding->name() }} {{ __('status updates?') }}</h1>
+      @if ($subscriber->isWebhook())
+      <p>{{ __('The webhook at :host receives every incident update of the :brand status page. Unsubscribe to stop them.', ['host' => $subscriber->label, 'brand' => $branding->name()]) }}</p>
+      @else
       <p><span class="mail">{{ $subscriber->email }}</span> {{ __('gets an email when an incident is reported
         on the') }} {{ $branding->name() }} {{ __('status page, and when it is resolved. Unsubscribe to stop them.') }}</p>
+      @endif
       <form method="post" action="{{ $action }}">
         <button class="btn" type="submit">{{ __('Unsubscribe') }}</button>
       </form>
       <p class="small">{{ __('Opened this link by mistake? Nothing changes until you press the button.') }} <a href="{{ \App\Services\PageUrls::route('status') }}">{{ __('Back to the status page') }}</a>.</p>
     @else
       <h1>{{ __('Unsubscribed') }}</h1>
+      @if ($subscriber->isWebhook())
+      <p>{{ __('The webhook at :host gets no more incident updates from the :brand status page.', ['host' => $subscriber->label, 'brand' => $branding->name()]) }}</p>
+      @else
       <p><span class="mail">{{ $subscriber->email }}</span> {{ __('will get no more incident emails from
         the') }} {{ $branding->name() }} {{ __('status page.') }}</p>
+      @endif
       <a class="btn" href="{{ \App\Services\PageUrls::route('status') }}">{{ __('Back to the status page') }}</a>
       <p class="small">{{ __('Subscribed by mistake? Use "Get notified" on the status page and confirm again.') }}</p>
     @endif

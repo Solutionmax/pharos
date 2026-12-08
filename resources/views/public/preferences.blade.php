@@ -1,7 +1,7 @@
 @extends('layouts.public-document')
 @section('title', __('Email preferences'))
 @section('document-class', 'narrow')
-@section('subtitle')<p>{{ $subscriber->email }}</p>@endsection
+@section('subtitle')<p>{{ $subscriber->label }}</p>@endsection
 @section('content')
 @if(session('saved'))<p class="document-flash" role="status">{{ session('saved') }}</p>@endif
 @if($errors->any())<ul class="document-errors">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>@endif

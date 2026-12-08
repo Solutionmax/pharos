@@ -9,21 +9,23 @@ use App\Models\Subscriber;
 
 /**
  * The maintenance announcement, in the same two halves as incident mail: the
- * scheduler queues one row per active subscriber, pharos:notify sends them.
+ * scheduler queues one row per active subscriber, pharos:notify sends them,
+ * by mail or, to a webhook subscriber, as a signed post.
  */
 class MaintenanceNotifier
 {
     public function queue(Maintenance $maintenance): int
     {
         $page = app(PageContext::class)->page();
-        if (! Subscriptions::enabled() || ! $page->is_published || $page->archived_at !== null || $maintenance->cancelled_at !== null) {
+        $channels = Subscriptions::channelsOn();
+        if ($channels === [] || ! $page->is_published || $page->archived_at !== null || $maintenance->cancelled_at !== null) {
             return 0;
         }
         $queued = 0;
         $now = now();
         $pageId = app(PageContext::class)->id();
 
-        Subscriber::active()->where(fn ($q) => $q->where('all_services', true)
+        Subscriber::active()->whereIn('channel', $channels)->where(fn ($q) => $q->where('all_services', true)
             ->orWhereHas('components', fn ($c) => $c->whereIn('components.id', $maintenance->components()->pluck('components.id')))
             ->when(! $maintenance->components()->exists(), fn ($q) => $q->orWhereRaw('1 = 1')))
             ->select('id')->chunkById(500, function ($subscribers) use ($maintenance, $now, $pageId, &$queued) {
@@ -72,7 +74,12 @@ class MaintenanceNotifier
         }
 
         try {
-            app(MailConfig::class)->sendTo($row->subscriber->email, new MaintenanceNoticeMail($maintenance, $row->subscriber));
+            if ($row->subscriber->isWebhook()) {
+                $webhooks = app(WebhookSubscriberDelivery::class);
+                $webhooks->send($row->subscriber, $webhooks->maintenancePayload($maintenance, $row->subscriber));
+            } else {
+                app(MailConfig::class)->sendTo($row->subscriber->email, new MaintenanceNoticeMail($maintenance, $row->subscriber));
+            }
             $row->forceFill(['sent_at' => now(), 'error' => null, 'attempts' => $row->attempts + 1])->save();
 
             return true;

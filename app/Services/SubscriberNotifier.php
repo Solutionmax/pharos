@@ -11,7 +11,8 @@ use App\Models\SubscriberNotification;
  * Subscriber mail in two halves, deliberately apart: an incident update *queues*
  * one row per active subscriber and returns at once, and pharos:notify *sends*
  * from that outbox a minute later. Nothing in the request that posts the update
- * ever talks to an SMTP server.
+ * ever talks to an SMTP server, or to a webhook subscriber: those go through the
+ * same outbox, posted instead of mailed.
  */
 class SubscriberNotifier
 {
@@ -35,16 +36,17 @@ class SubscriberNotifier
             return 0;
         }
 
-        // Master switch off: queue nothing new. sendPending() is deliberately
+        // A channel switched off: queue nothing new for it. sendPending() is deliberately
         // not guarded, so rows queued before the flip still go out.
-        if (! Subscriptions::enabled()) {
+        $channels = Subscriptions::channelsOn();
+        if ($channels === []) {
             return 0;
         }
 
         $queued = 0;
         $now = now();
 
-        Subscriber::active()->where(fn ($q) => $q->where('all_services', true)
+        Subscriber::active()->whereIn('channel', $channels)->where(fn ($q) => $q->where('all_services', true)
             ->orWhereHas('components', fn ($c) => $c->whereIn('components.id', $update->incident->components()->pluck('components.id')))
             ->when(! $update->incident->components()->exists(), fn ($q) => $q->orWhereRaw('1 = 1'))
             ->orWhereHas('notifications', fn ($n) => $n->whereColumn('subscriber_notifications.preference_version', 'subscribers.preferences_version')->whereHas('incidentUpdate', fn ($u) => $u->where('incident_id', $update->incident_id))))
@@ -112,7 +114,12 @@ class SubscriberNotifier
         }
 
         try {
-            app(MailConfig::class)->sendTo($subscriber->email, new IncidentNoticeMail($update, $subscriber));
+            if ($subscriber->isWebhook()) {
+                $webhooks = app(WebhookSubscriberDelivery::class);
+                $webhooks->send($subscriber, $webhooks->incidentPayload($update, $subscriber));
+            } else {
+                app(MailConfig::class)->sendTo($subscriber->email, new IncidentNoticeMail($update, $subscriber));
+            }
 
             $notification->forceFill([
                 'sent_at' => now(),
