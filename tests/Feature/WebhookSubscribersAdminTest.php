@@ -148,6 +148,16 @@ class WebhookSubscribersAdminTest extends TestCase
         $this->assertSame(1, AuditEntry::where('action', 'subscriber.confirmation_resent')->count());
     }
 
+    public function test_no_new_test_call_while_the_webhook_channel_is_off(): void
+    {
+        $hook = $this->hook(extra: ['verified_at' => null]);
+        Subscriptions::set(false, 'webhook');
+
+        $this->actingAs($this->user)->post("/admin/subscribers/{$hook->id}/resend")->assertRedirect('/admin/subscribers')->assertSessionHasErrors('resend');
+
+        $this->assertNull($hook->fresh()->confirm_due_at);
+    }
+
     public function test_the_email_export_is_unchanged_and_webhooks_have_their_own(): void
     {
         $this->hook();

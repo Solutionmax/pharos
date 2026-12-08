@@ -95,6 +95,10 @@ class SubscriberController extends Controller
 
         // A webhook proves itself again with a new test call, carrying a new code and a new secret.
         if ($subscriber->isWebhook()) {
+            if (! Subscriptions::on('webhook')) {
+                return redirect()->to(PageUrls::route('admin.subscribers'))
+                    ->withErrors(['resend' => __('Switch the webhook channel on first: no test call goes out while it is off.')]);
+            }
             $webhooks->startConfirmation($subscriber);
             Audit::record('subscriber.confirmation_resent', $subscriber);
 
