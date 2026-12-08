@@ -144,6 +144,19 @@ class ServerContainersTest extends TestCase
         $this->assertSame(0, Incident::whereNull('resolved_at')->count());
     }
 
+    public function test_no_report_for_applies_to_the_containers_too(): void
+    {
+        [$server, $key] = $this->server();
+        $this->reportContainers($key, [$this->container('nginx')]);
+        $this->tick($server, ['nginx']);
+
+        $this->put('/admin/components/'.$server->id, ['name' => 'db-01', 'status' => 1, 'source' => 'agent', 'enabled' => 1, 'silent_minutes' => 10])
+            ->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertSame(600, $this->named('nginx')->check->interval_seconds);
+        $this->assertSame(600, $server->fresh()->check->interval_seconds);
+    }
+
     public function test_containers_go_down_with_a_silent_server(): void
     {
         Carbon::setTestNow('2026-12-08 12:00:00');

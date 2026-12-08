@@ -46,6 +46,9 @@ class ServerAgents
         $agent = $component->serverAgent ?? $this->issue($component);
         $agent->update($settings);
         $this->syncCheck($component, $agent);
+        // Its containers fall silent with it: the same "No report for".
+        Check::whereIn('component_id', $agent->containers()->whereNotNull('component_id')->pluck('component_id'))
+            ->update(['interval_seconds' => max(2, (int) $agent->silent_minutes) * 60]);
 
         return $agent;
     }
