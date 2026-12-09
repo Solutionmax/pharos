@@ -198,6 +198,20 @@ class PageMailHostTest extends TestCase
         Mail::assertNothingSent();
     }
 
+    /** An installation administrator reads why it failed, as under Settings › Mail; a page admin does not, so it is no probe. */
+    public function test_a_failed_send_test_names_the_reason_to_an_installation_admin_only(): void
+    {
+        $this->save($this->globalAdmin, ['host' => 'smtp.internal.test'])->assertSessionHasNoErrors();
+        // The page's own server goes through a mailer of its own (MailConfig::sendTo).
+        Mail::shouldReceive('purge');
+        Mail::shouldReceive('mailer')->andThrow(new \RuntimeException('Connection could not be established (Connection refused)'));
+
+        $this->actingAs($this->globalAdmin)->post('/admin/pages/'.$this->page->id.'/mail-test')
+            ->assertSessionHasErrors(['mail' => 'Test email failed: Connection could not be established (Connection refused)']);
+        $this->actingAs($this->pageAdmin)->post('/admin/pages/'.$this->page->id.'/mail-test')
+            ->assertSessionHasErrors(['mail' => 'Test email failed. Check this page’s delivery settings and the server log.']);
+    }
+
     public function test_send_test_is_throttled_per_user(): void
     {
         Mail::fake();

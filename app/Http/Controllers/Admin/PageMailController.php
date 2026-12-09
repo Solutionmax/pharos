@@ -74,10 +74,15 @@ class PageMailController extends Controller
             Log::warning('Page test e-mail failed', [
                 'page' => app(PageContext::class)->id(),
                 'type' => $e::class,
+                'message' => $e->getMessage(),
             ]);
 
+            // The reason only to an installation administrator, as under Settings › Mail:
+            // to a page admin, "refused" against "timed out" would make this a port probe.
             return redirect()->to(PageUrls::route('admin.mail.edit'))
-                ->withErrors(['mail' => 'Test email failed. Check this page’s delivery settings and the server log.']);
+                ->withErrors(['mail' => $user->isAdmin()
+                    ? 'Test email failed: '.$e->getMessage()
+                    : 'Test email failed. Check this page’s delivery settings and the server log.']);
         }
 
         Audit::record('page.mail_test', $user);
