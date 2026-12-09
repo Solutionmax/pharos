@@ -23,6 +23,7 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 - A passkey can be **renamed** on Your profile, without the password; removing one still asks for it.
 
 ### Changed
+- Sign out is an icon next to your name at the foot of the menu, one row instead of two. The line asking for a star on GitHub is a small badge under the installed version on Updates.
 - The component edit screen shows only the fields of the chosen source. An **Uptime Kuma** or **API** component shows the address that sets its status, with the step in Kuma or the call to make, in place of a target and limits that did nothing there. A heartbeat keeps its interval, an HTTP check no longer shows the DNS fields, and a TCP check no longer shows the expected text.
 - The colour of an incident mail follows its status: **Monitoring** is blue and **Resolved** green; while an incident is investigated or identified, a major outage is red and anything else orange. A red "Monitoring" read as a step back.
 - The tick under a postmortem reads **Send it once to subscribers**, because webhook subscribers receive it too.

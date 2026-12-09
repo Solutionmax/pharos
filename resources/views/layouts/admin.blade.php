@@ -108,6 +108,11 @@ button{color:inherit;background:none;border:0;cursor:pointer}
 .whorow{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:9px;
   text-decoration:none;color:inherit;transition:background .12s ease}
 .whorow:hover{background:var(--bg-tint);color:var(--ink)}
+.whobar{display:flex;align-items:center;gap:2px}
+.whobar .whorow{flex:1;min-width:0}
+.signout{flex:none;width:36px;height:36px;display:grid;place-items:center;border:0;border-radius:9px;background:transparent;color:var(--ink-3);cursor:pointer}
+.signout:hover{background:var(--bg-tint);color:var(--ink)}
+.signout:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
 .whorow:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
 .whorow[aria-current=page]{background:var(--brand-soft)}
 .whorow[aria-current=page] .whotext strong{color:var(--brand)}
@@ -436,17 +441,19 @@ pre .k{color:var(--brand)}
       @if (auth()->user()->isAdmin() && config('pharos.feedback_url'))
         <button class="nav" type="button" data-feedback-open aria-haspopup="dialog" aria-controls="feedback-dialog" style="width:100%">@include('partials.icon', ['name' => 'feedback']) {{ __('Feedback') }}</button>
       @endif
-      <a class="whorow" href="{{ route('admin.profile') }}" title="{{ __('Your profile') }}"
-         @if(request()->routeIs('admin.profile', 'page.admin.profile')) aria-current="page" @endif>
-        <span class="avatar" aria-hidden="true">{{ mb_substr(auth()->user()->name, 0, 1) }}</span>
-        <span class="whotext">
-          <strong>{{ auth()->user()->name }}</strong>
-          <span>{{ auth()->user()->email }}</span>
-        </span>
-      </a>
-      <form method="POST" action="{{ route('admin.logout') }}">@csrf
-        <button class="nav" type="submit" style="width:100%">@include('partials.icon', ['name' => 'signout']) {{ __('Sign out') }}</button>
-      </form>
+      <div class="whobar">
+        <a class="whorow" href="{{ route('admin.profile') }}" title="{{ __('Your profile') }}"
+           @if(request()->routeIs('admin.profile', 'page.admin.profile')) aria-current="page" @endif>
+          <span class="avatar" aria-hidden="true">{{ mb_substr(auth()->user()->name, 0, 1) }}</span>
+          <span class="whotext">
+            <strong>{{ auth()->user()->name }}</strong>
+            <span>{{ auth()->user()->email }}</span>
+          </span>
+        </a>
+        <form method="POST" action="{{ route('admin.logout') }}">@csrf
+          <button class="signout" type="submit" title="{{ __('Sign out') }}" aria-label="{{ __('Sign out') }}">@include('partials.icon', ['name' => 'signout'])</button>
+        </form>
+      </div>
     </span>
   </aside>
 

@@ -2090,8 +2090,6 @@
     "Yearly": "Yearly",
     "Payment received. Key activated for :to. Plan: :plan.": "Payment received. Key activated for :to. Plan: :plan.",
     "Payment received. Key activated. Plan: :plan.": "Payment received. Key activated. Plan: :plan.",
-    "Pharos is open source. A star on GitHub helps other people find it.": "Pharos is open source. A star on GitHub helps other people find it.",
-    "Star Pharos on GitHub": "Star Pharos on GitHub",
     "1 day": "1 day",
     "30 days": "30 days",
     "A feed reader or another website cannot type a password, so their addresses carry this key. It opens the feed, the badges and the widget, nothing else. The addresses with the key are under Reports, Share your status.": "A feed reader or another website cannot type a password, so their addresses carry this key. It opens the feed, the badges and the widget, nothing else. The addresses with the key are under Reports, Share your status.",
@@ -2699,5 +2697,7 @@
     "Enter the key by hand": "Enter the key by hand",
     "Recovery codes for :email at :brand (:url)": "Recovery codes for :email at :brand (:url)",
     "Made :date. Each code signs you in once.": "Made :date. Each code signs you in once.",
-    "Full incident with all messages": "Full incident with all messages"
+    "Full incident with all messages": "Full incident with all messages",
+    "Open source": "Open source",
+    "Star on GitHub": "Star on GitHub"
 }

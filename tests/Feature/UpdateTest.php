@@ -284,8 +284,8 @@ class UpdateTest extends TestCase
 
         $this->actingAs($this->user)->get('/admin/updates')
             ->assertOk()
-            ->assertSee('A star on GitHub helps other people find it.')
-            ->assertSee('<a class="integration-link" href="https://github.com/Solutionmax/pharos" target="_blank" rel="noopener">', false);
+            ->assertSeeInOrder(['Installed', 'class="gh-badge" href="https://github.com/Solutionmax/pharos" target="_blank" rel="noopener"', 'Open source', 'Star on GitHub', 'Available'], false)
+            ->assertDontSee('A star on GitHub helps other people find it.');
     }
 
     public function test_a_managed_install_is_told_the_host_owns_the_image(): void

@@ -2090,8 +2090,6 @@
     "Yearly": "Per jaar",
     "Payment received. Key activated for :to. Plan: :plan.": "Betaling ontvangen. Sleutel geactiveerd voor :to. Pakket: :plan.",
     "Payment received. Key activated. Plan: :plan.": "Betaling ontvangen. Sleutel geactiveerd. Pakket: :plan.",
-    "Pharos is open source. A star on GitHub helps other people find it.": "Pharos is open source. Een ster op GitHub helpt anderen het te vinden.",
-    "Star Pharos on GitHub": "Geef Pharos een ster op GitHub",
     "1 day": "1 dag",
     "30 days": "30 dagen",
     "A feed reader or another website cannot type a password, so their addresses carry this key. It opens the feed, the badges and the widget, nothing else. The addresses with the key are under Reports, Share your status.": "Een feedlezer of een andere website kan geen wachtwoord typen, dus hun adressen dragen deze sleutel. Hij opent de feed, de badges en de widget, verder niets. De adressen met de sleutel staan onder Rapporten, Deel je status.",
@@ -2699,5 +2697,7 @@
     "Enter the key by hand": "Sleutel met de hand invoeren",
     "Recovery codes for :email at :brand (:url)": "Herstelcodes voor :email bij :brand (:url)",
     "Made :date. Each code signs you in once.": "Gemaakt op :date. Elke code logt je één keer in.",
-    "Full incident with all messages": "Volledig incident met alle berichten"
+    "Full incident with all messages": "Volledig incident met alle berichten",
+    "Open source": "Open source",
+    "Star on GitHub": "Ster op GitHub"
 }

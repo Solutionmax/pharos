@@ -2090,8 +2090,6 @@
     "Yearly": "Jährlich",
     "Payment received. Key activated for :to. Plan: :plan.": "Zahlung erhalten. Schlüssel aktiviert für :to. Paket: :plan.",
     "Payment received. Key activated. Plan: :plan.": "Zahlung erhalten. Schlüssel aktiviert. Paket: :plan.",
-    "Pharos is open source. A star on GitHub helps other people find it.": "Pharos ist Open Source. Ein Stern auf GitHub hilft anderen, es zu finden.",
-    "Star Pharos on GitHub": "Pharos auf GitHub einen Stern geben",
     "1 day": "1 Tag",
     "30 days": "30 Tage",
     "A feed reader or another website cannot type a password, so their addresses carry this key. It opens the feed, the badges and the widget, nothing else. The addresses with the key are under Reports, Share your status.": "Ein Feedreader oder eine andere Website kann kein Passwort eingeben, deshalb tragen ihre Adressen diesen Schlüssel. Er öffnet den Feed, die Badges und das Widget, sonst nichts. Die Adressen mit dem Schlüssel stehen unter Berichte, Status teilen.",
@@ -2699,5 +2697,7 @@
     "Enter the key by hand": "Schlüssel von Hand eingeben",
     "Recovery codes for :email at :brand (:url)": "Wiederherstellungscodes für :email bei :brand (:url)",
     "Made :date. Each code signs you in once.": "Erstellt am :date. Jeder Code meldet Sie einmal an.",
-    "Full incident with all messages": "Vollständiger Vorfall mit allen Meldungen"
+    "Full incident with all messages": "Vollständiger Vorfall mit allen Meldungen",
+    "Open source": "Open Source",
+    "Star on GitHub": "Stern auf GitHub"
 }
