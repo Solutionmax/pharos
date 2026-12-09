@@ -18,6 +18,7 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 - With the Brand pack the monthly report PDF carries your logo at the top of every page, the light one from **Appearance › Branding**. Without a key, or without an uploaded logo, the name of the status page stands there. A PNG or WebP logo is drawn with PHP's GD extension, which the Docker image now includes. On a server whose PHP has no GD the name stands there instead; a JPEG logo works everywhere.
 
 ### Changed
+- The component edit screen shows only the fields of the chosen source. An **Uptime Kuma** or **API** component shows the address that sets its status, with the step in Kuma or the call to make, in place of a target and limits that did nothing there. A heartbeat keeps its interval, an HTTP check no longer shows the DNS fields, and a TCP check no longer shows the expected text.
 - The colour of an incident mail follows its status: **Monitoring** is blue and **Resolved** green; while an incident is investigated or identified, a major outage is red and anything else orange. A red "Monitoring" read as a step back.
 - The tick under a postmortem reads **Send it once to subscribers**, because webhook subscribers receive it too.
 - A new passkey carries the name from **Branding → Name**, so a password manager files it under your name instead of "Pharos". Passkeys added before keep their name and keep working.

@@ -2659,5 +2659,15 @@
     "Skip to content": "Naar de inhoud",
     "There is already a service called :name on this page.": "Er is al een dienst met de naam :name op deze pagina.",
     "Signed in as root, or a server without sudo: leave out the word sudo.": "Ingelogd als root, of een server zonder sudo: laat het woord sudo weg.",
-    ":count page on this installation|:count pages on this installation": ":count pagina op deze installatie|:count pagina's op deze installatie"
+    ":count page on this installation|:count pages on this installation": ":count pagina op deze installatie|:count pagina's op deze installatie",
+    "Save the component first: its address appears here.": "Sla het component eerst op: dan verschijnt hier het adres.",
+    "Address for Uptime Kuma": "Adres voor Uptime Kuma",
+    "In Uptime Kuma: Settings, Notifications, Setup notification, type Webhook. Paste this address, and under Additional headers": "In Uptime Kuma: Settings, Notifications, Setup notification, type Webhook. Plak dit adres, en zet onder Additional headers",
+    "with a token of this page.": "met een token van deze pagina.",
+    "Address for the API": "Adres voor de API",
+    "Send": "Stuur",
+    "(1 Operational to 4 Major outage) with the header": "(1 Operationeel tot 4 Grote storing) met de header",
+    "Make a token": "Token maken",
+    "Step by step": "Stap voor stap",
+    "The source sets this status, so Pharos runs no check of its own here.": "De bron zet deze status, dus Pharos draait hier geen eigen controle."
 }

@@ -7,6 +7,9 @@
   // Fields of one source: shown for it, hidden for the others (the script below keeps it so).
   $onlyFor = fn (string $sources) => in_array($source, explode(' ', $sources), true) ? '' : 'hidden';
   $notFor = fn (string $sources) => in_array($source, explode(' ', $sources), true) ? 'hidden' : '';
+  // Within a Pharos check, the fields of its kind: expected text for HTTP, the record for DNS.
+  $checkKind = old('check_type', $check?->type?->value ?? 'http');
+  $onlyKind = fn (string $kinds) => in_array($checkKind, explode(' ', $kinds), true) ? '' : 'hidden';
   $agentDisks = $component->serverAgent?->last['disks'] ?? [];
 @endphp
 @push('head-assets')
@@ -141,7 +144,7 @@
             @endif
           </select>
         </div>
-        <div class="field" data-hide-for="agent docker" {{ $notFor('agent docker') }}>
+        <div class="field" data-show-for="check" {{ $onlyFor('check') }}>
           <span class="lblrow"><label for="check_type">{{ __('Check') }}</label>
             @include('partials.tip', ['text' => 'HTTP GET fetches the URL and counts 200 through 399 as up. TCP port only opens a socket: for mail, databases, anything without a web page.'])</span>
           <select id="check_type" name="check_type">
@@ -150,7 +153,7 @@
             <option value="tcp" @selected(old('check_type', $check?->type->value) === 'tcp')>{{ __('TCP port') }}</option>
           </select>
         </div>
-        <div class="field" data-hide-for="agent docker" {{ $notFor('agent docker') }}>
+        <div class="field" data-show-for="check heartbeat" {{ $onlyFor('check heartbeat') }}>
           <span class="lblrow"><label for="check_interval">{{ __('Interval (seconds)') }}</label>
             @include('partials.tip', ['text' => 'How often to look, minimum 30 seconds. Two failures in a row turn it red and open an incident; the first success turns it green, and three in a row close the incident.'])</span>
           <input id="check_interval" name="check_interval" type="number" min="30" max="86400"
@@ -163,7 +166,27 @@
         <span class="help" data-show-for="docker">{{ __('This container comes from the agent on :server. Untick it there, under Containers on this server, to remove it.', ['server' => $component->container->agent?->component?->name]) }}</span>
       @endif
 
-      <div class="src-block" data-hide-for="agent docker" {{ $notFor('agent docker') }}>
+      <div class="src-address" data-show-for="kuma webhook" {{ $onlyFor('kuma webhook') }}>
+        @if (! $component->exists)
+          <p class="help">{{ __('Save the component first: its address appears here.') }}</p>
+        @else
+          <div data-show-for="kuma" {{ $onlyFor('kuma') }}>
+            <b>{{ __('Address for Uptime Kuma') }}</b>
+            <div class="copy"><code>{{ \App\Services\PageUrls::api('integrations/kuma/'.$component->id) }}</code></div>
+            <p class="help">{{ __('In Uptime Kuma: Settings, Notifications, Setup notification, type Webhook. Paste this address, and under Additional headers') }} <span class="mono">{"Authorization": "Bearer YOUR_TOKEN"}</span> {{ __('with a token of this page.') }}</p>
+          </div>
+          <div data-show-for="webhook" {{ $onlyFor('webhook') }}>
+            <b>{{ __('Address for the API') }}</b>
+            <div class="copy"><span class="mono">PUT</span> <code>{{ \App\Services\PageUrls::api('components/'.$component->id) }}</code></div>
+            <p class="help">{{ __('Send') }} <span class="mono">{"status": 1}</span> {{ __('(1 Operational to 4 Major outage) with the header') }} <span class="mono">Authorization: Bearer YOUR_TOKEN</span>.</p>
+          </div>
+          <p class="help"><a class="integration-link" href="{{ \App\Services\PageUrls::route('admin.integrations.tokens') }}">{{ __('Make a token') }}</a> · <a class="integration-link" href="{{ \App\Services\PageUrls::route('admin.integrations.in') }}">{{ __('Step by step') }}</a></p>
+        @endif
+        <p class="help">{{ __('The source sets this status, so Pharos runs no check of its own here.') }}</p>
+      </div>
+
+      <div class="src-block" data-show-for="check heartbeat" {{ $onlyFor('check heartbeat') }}>
+      <div data-show-for="check" {{ $onlyFor('check') }}>
       <div class="field wide">
         <span class="lblrow"><label for="check_target">{{ __('Target') }}</label>
           @include('partials.tip', ['text' => 'What to contact: a full URL for HTTP, host:port for TCP. Only used by a Pharos check. Heartbeat generates its own address, and the other sources ignore this.'])</span>
@@ -173,9 +196,9 @@
       </div>
 
       <div class="fields">
-        <div class="field"><label for="expected_keyword">{{ __('Expected HTTP text') }}</label><input id="expected_keyword" name="expected_keyword" maxlength="1000" value="{{ old('expected_keyword', $check?->expected_keyword) }}"><span class="help">{{ __('Optional. A successful response must contain this exact text.') }}</span></div>
-        <div class="field"><label for="dns_type">{{ __('DNS record type') }}</label><select id="dns_type" name="dns_type">@foreach (['A','AAAA','CNAME','MX','TXT'] as $type)<option @selected(old('dns_type',$check?->dns_type)===$type)>{{ $type }}</option>@endforeach</select></div>
-        <div class="field"><label for="dns_expected">{{ __('Expected DNS value') }}</label><input id="dns_expected" name="dns_expected" maxlength="1000" value="{{ old('dns_expected',$check?->dns_expected) }}"><span class="help">{{ __('For MX use priority and hostname, for example 10 mail.example.net.') }}</span></div>
+        <div class="field" data-kind-for="http" {{ $onlyKind('http') }}><label for="expected_keyword">{{ __('Expected HTTP text') }}</label><input id="expected_keyword" name="expected_keyword" maxlength="1000" value="{{ old('expected_keyword', $check?->expected_keyword) }}"><span class="help">{{ __('Optional. A successful response must contain this exact text.') }}</span></div>
+        <div class="field" data-kind-for="dns" {{ $onlyKind('dns') }}><label for="dns_type">{{ __('DNS record type') }}</label><select id="dns_type" name="dns_type">@foreach (['A','AAAA','CNAME','MX','TXT'] as $type)<option @selected(old('dns_type',$check?->dns_type)===$type)>{{ $type }}</option>@endforeach</select></div>
+        <div class="field" data-kind-for="dns" {{ $onlyKind('dns') }}><label for="dns_expected">{{ __('Expected DNS value') }}</label><input id="dns_expected" name="dns_expected" maxlength="1000" value="{{ old('dns_expected',$check?->dns_expected) }}"><span class="help">{{ __('For MX use priority and hostname, for example 10 mail.example.net.') }}</span></div>
       </div>
       <div class="fields">
         <div class="field"><label for="slow_ms">{{ __('Slow above (ms)') }}</label><input id="slow_ms" name="slow_ms" type="number" min="1" max="{{ \App\Http\Controllers\Admin\ComponentController::slowLimitMax($check) }}" value="{{ old('slow_ms', $check?->slow_ms) }}"><span class="help">{{ __('Optional, for HTTP and TCP. An answer slower than this counts as slow, not as down.') }}</span></div>
@@ -184,6 +207,7 @@
       </div>
       @if ($check?->tls_expires_at)<p>{{ __('TLS certificate expires') }}: {{ $check->tls_expires_at->toDateString() }} @if ($check->tls_warning)<strong>{{ __('Certificate renewal needed') }}</strong>@endif</p>@endif
       <label class="check"><input type="checkbox" name="show_latency" value="1" @checked(old('show_latency',$component->show_latency))> {{ __('Show response time on the public page') }}</label>
+      </div>
       @if ($check && $check->type === \App\Enums\CheckType::Heartbeat)
         <x-note id="component.heartbeat-url">
           <b>{{ __('Heartbeat URL.') }}</b> {{ __('Have the job call this when it finishes. Silence for two intervals is the alarm.') }}
@@ -432,6 +456,11 @@
     document.querySelectorAll('[data-hide-for]').forEach(function (el) { el.hidden = el.dataset.hideFor.split(' ').indexOf(source.value) > -1; });
   }
   source.addEventListener('change', paintSource);
+  var kind = document.getElementById('check_type');
+  function paintKind() {
+    document.querySelectorAll('[data-kind-for]').forEach(function (el) { el.hidden = el.dataset.kindFor.split(' ').indexOf(kind.value) < 0; });
+  }
+  if (kind) { kind.addEventListener('change', paintKind); }
 
   var copy = document.querySelector('[data-copy-agent]');
   if (copy && navigator.clipboard) {

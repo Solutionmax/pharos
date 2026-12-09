@@ -3,9 +3,13 @@
    Only theme tokens, so light and dark need no rule of their own. */
 
 /* Fields that belong to one source only: the form hides the others. */
-[data-show-for][hidden],[data-hide-for][hidden]{display:none!important}
+[data-show-for][hidden],[data-hide-for][hidden],[data-kind-for][hidden]{display:none!important}
 /* A block of one source keeps the rhythm of the panel it sits in. */
 .src-block{display:flex;flex-direction:column;gap:18px;min-width:0}
+/* Kuma and API components: the address that sets the status, in place of a check. */
+.src-address{padding:16px 18px;border:1px solid var(--line);border-radius:10px;background:var(--bg-tint)}
+.src-address .copy{margin:8px 0;word-break:break-all}
+.src-address .help{margin:6px 0 0}
 
 /* ---------- the strip: CPU, RAM, Disk, Temp (servers) or State, CPU, RAM, Restarts, Health (containers) ---------- */
 .op-row.srv{row-gap:10px;padding-top:16px;padding-bottom:18px}
