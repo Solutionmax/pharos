@@ -431,7 +431,8 @@ carry one. The installer does this for you.
 **The Docker socket.** The updater mounts `/var/run/docker.sock`, and whoever controls that
 socket controls the host. That is why it takes nothing from the app but a version number it
 checks against a fixed pattern, only ever pulls the one image name, writes what it reports into
-a volume of its own that the app mounts read only, and does not follow links. If you would
+a volume of its own that the app mounts read only, and does not follow links. Like a manual
+pull, it trusts what the registry holds under that release number. If you would
 rather not run it, switch it off in a `compose.override.yaml` next to `compose.yaml` (it survives
 a new `compose.yaml`):
 

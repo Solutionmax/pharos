@@ -90,6 +90,8 @@ updater is written as if the web app could be taken over:
   change it (`PHAROS_UPDATER_IMAGE`), never the request.
 - What it writes goes into its own volume, which the app can only read.
 - It has no network of its own (`network_mode: none`); Docker pulls the image.
+- It trusts the registry, as a manual `docker compose pull` does: what
+  `ghcr.io/solutionmax/pharos` holds under a newer release number is what runs.
 
 To run without it, switch it off in a `compose.override.yaml` next to `compose.yaml`, which a new
 `compose.yaml` leaves alone:

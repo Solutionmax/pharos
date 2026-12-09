@@ -192,7 +192,8 @@ take_request() { # sets TARGET; true when there is a valid one. The file is gone
   [ -L "$REQUEST" ] || [ -e "$REQUEST" ] || return 1
   TARGET= FROM=
   if [ -L "$REQUEST" ] || [ ! -f "$REQUEST" ]; then
-    rm -f "$REQUEST"
+    # rm -r: a folder left in its place would be refused again every few seconds.
+    rm -rf "$REQUEST"
     progress failed check "The update request was refused: it is not a plain file."
     return 1
   fi
@@ -208,16 +209,21 @@ take_request() { # sets TARGET; true when there is a valid one. The file is gone
 
 # ---------- the update ----------
 
-restore_env() { cat "$WORK/env.orig" > "$ENVFILE"; }
+# A copy that keeps owner and mode, filled and renamed over .env: a stop halfway never leaves half a file.
+put_env() { # $1 the new content
+  cp -p "$ENVFILE" "$ENVFILE.pharos-updater" && cat "$1" > "$ENVFILE.pharos-updater" && mv -f "$ENVFILE.pharos-updater" "$ENVFILE"
+}
 
-set_version() { # in place, so owner and mode stay what the host gave .env
+restore_env() { put_env "$WORK/env.orig"; }
+
+set_version() {
   line='^[[:space:]]*(export[[:space:]]+)?PHAROS_VERSION[[:space:]]*='
   if grep -Eq "$line" "$ENVFILE"; then
     sed -E "s/$line.*/PHAROS_VERSION=$1/" "$ENVFILE" > "$WORK/env.new"
   else
     { cat "$ENVFILE"; [ -z "$(tail -c 1 "$ENVFILE")" ] || echo; echo "PHAROS_VERSION=$1"; } > "$WORK/env.new"
   fi
-  cat "$WORK/env.new" > "$ENVFILE"
+  put_env "$WORK/env.new"
 }
 
 wait_healthy() { # true when the app runs image $want and is healthy

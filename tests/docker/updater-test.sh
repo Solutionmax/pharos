@@ -155,6 +155,18 @@ check "$name" '! grep -Eq " (pull|up) " "$CASE/calls.log"' &&
 check "$name" '[ -f "$CASE/elsewhere/update-request.json" ]' &&
 check "$name" 'grep -q "is a link" "$CASE/out/updater.log"' && ok "$name"
 
+setup; mkdir -p "$CASE/storage/app/ota/update-request.json/x"; run_updater
+name='a folder in place of the request is refused once and removed'
+check "$name" '! grep -Eq " (pull|up) " "$CASE/calls.log"' &&
+check "$name" '[ ! -e "$CASE/storage/app/ota/update-request.json" ]' &&
+check "$name" 'progress | grep -q "not a plain file"' && ok "$name"
+
+setup; chmod 600 "$CASE/project/.env"; request '{"version":"1.5.1"}'; run_updater
+name='the .env edit keeps its mode and leaves no temporary file'
+check "$name" 'progress | grep -q "\"state\":\"done\""' &&
+check "$name" '[ "$(stat -c %a "$CASE/project/.env")" = 600 ]' &&
+check "$name" '[ ! -e "$CASE/project/.env.pharos-updater" ]' && ok "$name"
+
 setup; cp "$CASE/project/.env" "$CASE/env.before"; echo 1.5.1 > "$CASE/state/bad_version"; request '{"version":"1.5.1"}'; run_updater
 name='a new version that does not turn healthy is rolled back to the old .env'
 check "$name" '[ "$(grep -c " up -d app scheduler" "$CASE/calls.log")" = 2 ]' &&
