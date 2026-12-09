@@ -2,11 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Enums\CheckType;
 use App\Enums\IncidentStatus;
 use App\Enums\UserRole;
 use App\Http\Controllers\PrivatePageController;
 use App\Mail\IncidentNoticeMail;
 use App\Models\ApiToken;
+use App\Models\Check;
 use App\Models\Component;
 use App\Models\Incident;
 use App\Models\IncidentUpdate;
@@ -220,6 +222,23 @@ class PrivatePageAccessTest extends TestCase
         $other = StatusPage::create(['name' => 'Other', 'slug' => 'other', 'is_published' => true]);
         [, $foreign] = ApiToken::issue('Other reader', $admin, $other->id, 'read');
         $this->withToken($foreign)->getJson('/api/v1/components')->assertUnauthorized();
+    }
+
+    /** The heartbeat token is its own credential: a cron job pings with plain `curl -fsS URL`, which sends GET. */
+    public function test_a_heartbeat_on_a_private_page_takes_get_and_post_without_an_api_token(): void
+    {
+        $check = Check::create([
+            'component_id' => $this->component->id, 'type' => CheckType::Heartbeat, 'target' => 'hb_private_job',
+            'interval_seconds' => 60, 'retries' => 2, 'last_run_at' => now()->subDay(),
+        ]);
+
+        $this->getJson('/api/v1/heartbeat/hb_private_job')->assertOk()->assertExactJson(['ok' => true]);
+        $this->assertTrue($check->fresh()->last_run_at->isAfter(now()->subMinute()));
+        $this->postJson('/api/v1/heartbeat/hb_private_job')->assertOk();
+
+        // Still nothing about the page for a wrong token, and the rest of the API stays shut.
+        $this->getJson('/api/v1/heartbeat/no-such-job')->assertNotFound()->assertExactJson(['error' => 'Unknown heartbeat']);
+        $this->getJson('/api/v1/components')->assertUnauthorized();
     }
 
     public function test_a_private_page_with_its_own_domain_stays_on_the_address_it_was_asked_on(): void

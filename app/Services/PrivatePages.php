@@ -174,8 +174,9 @@ class PrivatePages
             $this->admin($request, $page) => 'admin',
             $this->signed($request) => 'signed',
             in_array($name, self::KEYED, true) && self::keyMatches($page, $request->query('key')) => 'key',
-            // Every write needs an API token or a heartbeat token of its own.
-            $api && ! $request->isMethodSafe() => 'write',
+            // Every write needs an API token or a heartbeat token of its own. A heartbeat
+            // also comes as GET (`curl -fsS URL` from cron); its token is the credential.
+            $api && (! $request->isMethodSafe() || $request->is('api/v1/heartbeat/*')) => 'write',
             $api && $this->token($request, $page) => 'token',
             default => null,
         };
