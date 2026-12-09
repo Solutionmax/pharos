@@ -41,6 +41,9 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 - An incident can no longer start in the future, in the admin form or through the API. It went live and was mailed to every subscriber at once, and the page counted the days to the start as "so far". The form and the API now refuse a start more than a few minutes ahead and point to scheduled maintenance for planned work.
 - An incident from a template is no longer published while a placeholder is still empty. A variable left out went public and to every subscriber as written, such as "SMTP is down for {{ who }}". **Report an incident** and the API now refuse it and name the placeholders that still need a value.
 
+### Security
+- DOMPurify 3.5.1 in the incident editor. It closes GHSA-qm7q-q8h9-jg8q and GHSA-hrxw-jjj6-2g2j, two ways around the `SAFE_FOR_TEMPLATES` option. The editor does not use that option, so no installation was open to them; the bundle now carries the fixed version anyway. `npm audit` and `composer audit` report no advisories.
+
 ## [1.4.2] — 2026-12-04
 
 ### Added
