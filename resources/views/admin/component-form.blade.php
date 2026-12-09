@@ -186,7 +186,7 @@
       </div>
 
       <div class="src-block" data-show-for="check heartbeat" {{ $onlyFor('check heartbeat') }}>
-      <div data-show-for="check" {{ $onlyFor('check') }}>
+      <div class="src-block" data-show-for="check" {{ $onlyFor('check') }}>
       <div class="field wide">
         <span class="lblrow"><label for="check_target">{{ __('Target') }}</label>
           @include('partials.tip', ['text' => 'What to contact: a full URL for HTTP, host:port for TCP. Only used by a Pharos check. Heartbeat generates its own address, and the other sources ignore this.'])</span>
