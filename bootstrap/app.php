@@ -34,7 +34,14 @@ $app = Application::configure(basePath: dirname(__DIR__))
         api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         // Not Laravel's health: '/up', whose page loads fonts and a script from outside hosts.
-        then: fn () => Route::get('/up', fn () => response('OK', 200, ['Content-Type' => 'text/plain; charset=UTF-8'])),
+        // The action on a line of its own: route:cache serializes closures by their source
+        // line, and with two closures on one line it cached the outer one, so /up answered
+        // 500 and a Docker container never turned healthy.
+        then: function () {
+            Route::get('/up', static function () {
+                return response('OK', 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
+            });
+        },
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // The admin lives under /admin, so the framework's default "login" route

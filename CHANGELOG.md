@@ -29,6 +29,7 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 - The monthly report PDF has a new design in the style of the **Reports** screen: the month as four figures (uptime, downtime, services and incidents), then per service its uptime, a strip with one cell per day and the columns written as time (`1 h 27 min`) instead of seconds. The exact seconds stay in the CSV. A visitor's copy counts only the public incidents.
 
 ### Fixed
+- `/up` answered 500 once routes were cached, as the Docker image does, so the container never turned healthy and the scheduler container did not start. It answers OK again.
 - An update or a roll back no longer stops halfway on a file in `bootstrap/cache` that the web user cannot replace, as after a cron job that ran as root. The release leaves that folder to the installation, and before anything is copied Pharos checks that it can replace every file; if it cannot, it names the files and installs nothing. The README now shows the cron line for the web user.
 - A change that holds a list, such as the access of a page, reads as text on the **Audit log** and in its CSV. The CSV export could fail on it.
 - On a phone the buttons at the top of a screen wrap instead of running off it, and wide tables scroll inside their card.
