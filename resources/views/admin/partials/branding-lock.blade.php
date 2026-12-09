@@ -3,7 +3,7 @@
 <div class="bx-lock">
   <span class="bx-lock-ic" aria-hidden="true">@include('partials.icon', ['name' => 'key', 'size' => 18])</span>
   <div>
-    <p class="bx-lock-what">{{ $what }}</p>
+    <p class="bx-lock-what">{{ __($what) }}</p>
     @if ($saved)<p class="bx-lock-saved">{{ $saved }}</p>@endif
     <p class="bx-lock-how">{{ __('Unlocked by the') }} <b>{{ __('Brand pack') }}</b>{{ __(', also included in Supported.') }} <a href="#plan">{{ __('See what this installation has') }}</a></p>
   </div>

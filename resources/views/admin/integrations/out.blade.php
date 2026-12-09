@@ -173,7 +173,7 @@
                   @if ($canEditIntegrations && ($hint = $endpoint->hint()))
                     <div class="ix-note warn"><span aria-hidden="true">⚠</span><span><b>{{ $endpoint->label }}</b> {{ $hint }} <a href="{{ \App\Services\PageUrls::route('admin.integrations.log', ['delivery_endpoint' => $endpoint->id]) }}">{{ __('See the log') }}</a></span></div>
                   @endif
-                  <span class="d">{{ __('Sends:') }} {{ collect($endpoint->chosenEvents())->map(fn ($e) => \App\Models\WebhookEndpoint::EVENTS[$e] ?? $e)->join(', ') }}</span>
+                  <span class="d">{{ __('Sends:') }} {{ collect($endpoint->chosenEvents())->map(fn ($e) => __(\App\Models\WebhookEndpoint::EVENTS[$e] ?? $e))->join(', ') }}</span>
                   @if ($canEditIntegrations)
                     <details class="ix-more" style="margin-top:0">
                       <summary>{{ __('Change moments') }}</summary>

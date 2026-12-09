@@ -69,7 +69,7 @@
             <span class="pp-acc" style="padding-left:9px">{{ __('All pages') }} <em>{{ __('· administrator') }}</em></span>
           @else
             @forelse ($assigned as $assignedPage)
-              <span class="pp-acc">@include('partials.page-tag', ['tagPage' => $assignedPage]) {{ $assignedPage->name }} <em>· {{ $roleNames[$assignedPage->pivot->role] ?? $assignedPage->pivot->role }}</em></span>
+              <span class="pp-acc">@include('partials.page-tag', ['tagPage' => $assignedPage]) {{ $assignedPage->name }} <em>· {{ __($roleNames[$assignedPage->pivot->role] ?? $assignedPage->pivot->role) }}</em></span>
             @empty
               <span class="pp-tag no2a">{{ __('No page access yet') }}</span>
             @endforelse

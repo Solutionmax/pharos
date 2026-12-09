@@ -75,7 +75,7 @@
               <span><b>{{ $page->name }}</b> @include('partials.page-tag', ['tagPage' => $page])</span>
               <span class="pp-seg" role="radiogroup" aria-label="Role on {{ $page->name }}">
                 @foreach ($roleLabels as $roleValue => $roleLabel)
-                  <label><input type="radio" name="access[{{ $page->id }}]" value="{{ $roleValue }}" @checked($value === $roleValue)><span>{{ $roleLabel }}</span></label>
+                  <label><input type="radio" name="access[{{ $page->id }}]" value="{{ $roleValue }}" @checked($value === $roleValue)><span>{{ __($roleLabel) }}</span></label>
                 @endforeach
               </span>
             </div>
