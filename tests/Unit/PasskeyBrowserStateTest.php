@@ -45,4 +45,28 @@ JS;
         $this->assertSame([false, false], $states[2]['disabled']);
         $this->assertSame(['', ''], $states[2]['message']);
     }
+
+    /** "The password is incorrect." from the server is what the person reads, not "registration failed". */
+    public function test_a_refusal_from_the_server_is_shown_as_the_server_wrote_it(): void
+    {
+        $node = <<<'JS'
+const fs = require('fs'), vm = require('vm');
+const script = fs.readFileSync(0, 'utf8');
+const button = {disabled: false}, status = {textContent: ''}, handlers = {};
+const form = {elements: {_token: {value: 'csrf'}, current_password: {value: 'wrong'}, name: {value: 'Key'}},
+  querySelector: () => button, addEventListener: (name, fn) => handlers[name] = fn};
+const root = {dataset: {unavailable: 'unavailable', error: 'Passkey registration failed.', optionsUrl: '/o', submitUrl: '/s'},
+  querySelector: selector => selector.includes('form') ? form : selector.includes('button') ? button : status};
+const context = {window: {isSecureContext: true, PublicKeyCredential: function(){}}, navigator: {credentials: {}}, Uint8Array,
+  document: {querySelectorAll: selector => selector.includes('register') ? [root] : []},
+  fetch: async () => ({ok: false, json: async () => ({message: 'The password is incorrect.'})})};
+vm.runInNewContext(script, context);
+handlers.submit({preventDefault() {}});
+setTimeout(() => process.stdout.write(status.textContent), 50);
+JS;
+        $process = new Process(['node', '-e', $node], input: file_get_contents(dirname(__DIR__, 2).'/public/assets/pharos-passkeys.js'));
+        $process->mustRun();
+
+        $this->assertSame('The password is incorrect.', $process->getOutput());
+    }
 }

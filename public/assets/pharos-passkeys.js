@@ -10,7 +10,8 @@
   const post = async (url, data, token) => {
     const response = await fetch(url, {method: 'POST', credentials: 'same-origin', headers: {'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token}, body: JSON.stringify(data)});
     const result = await response.json();
-    if (!response.ok) throw new Error(result.message || '');
+    // The server says why ("The password is incorrect.", "Passkeys require an HTTPS hostname"); keep that.
+    if (!response.ok) throw Object.assign(new Error(result.message || ''), {fromServer: true});
     return result;
   };
   const run = async (root, register) => {
@@ -29,7 +30,7 @@
       else {data.authenticatorData = encode(response.authenticatorData); data.signature = encode(response.signature); data.userHandle = encode(response.userHandle);}
       const result = await post(root.dataset.submitUrl, data, token);
       if (register) location.reload(); else location.assign(result.redirect);
-    } catch (error) {status.textContent = root.dataset.error;}
+    } catch (error) {status.textContent = error.fromServer && error.message ? error.message : root.dataset.error;}
     finally {button.disabled = false; if (form) form.elements.current_password.value = '';}
   };
   const available = !!(window.isSecureContext && navigator.credentials && window.PublicKeyCredential);
