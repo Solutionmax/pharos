@@ -9,7 +9,8 @@ namespace App\Models\Concerns;
  * any cast runs, so the cast would receive "2026-08-28 12:00:00" with no way
  * to tell UTC from local and read it in the customer's zone — two hours off.
  * With the list empty the cast receives the Carbon itself and converts once.
- * freshTimestampString() (used by mass updates) is unaffected and stays UTC.
+ * A mass update hands the cast freshTimestampString(), UTC as text; LocalTime
+ * reads created_at and updated_at text as UTC for that reason.
  */
 trait LocalTimestamps
 {
