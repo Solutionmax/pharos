@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 
 /** First administrator registration requires a filesystem-owned setup key. */
 class InstallController extends Controller
@@ -37,7 +38,10 @@ class InstallController extends Controller
             return redirect()->route('admin.login');
         }
 
-        abort_unless(hash_equals(app(InitialSetup::class)->key(), (string) $request->input('setup_key')), 403, 'Read the setup key from the private installation file or installer.');
+        // A field error, not a 403: a typo must not cost the rest of the form.
+        if (! hash_equals(app(InitialSetup::class)->key(), (string) $request->input('setup_key'))) {
+            throw ValidationException::withMessages(['setup_key' => __('That is not the installation key. Copy it again from the file named below.')]);
+        }
 
         $data = $request->validate([
             'site' => ['required', 'string', 'max:60'],

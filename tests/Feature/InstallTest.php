@@ -29,8 +29,29 @@ class InstallTest extends TestCase
 
     public function test_a_visitor_without_the_installation_key_cannot_claim_the_site(): void
     {
-        $this->post('/admin/install', [...$this->valid, 'setup_key' => 'wrong'])->assertForbidden();
+        $this->from('/admin/install')->post('/admin/install', [...$this->valid, 'setup_key' => 'wrong'])
+            ->assertRedirect('/admin/install')
+            ->assertSessionHasErrors('setup_key');
         $this->assertDatabaseCount('users', 0);
+        $this->assertGuest();
+    }
+
+    /** QA of 1.5.0-beta.1: a mistyped key ended on a bare 403 page and the form was gone. */
+    public function test_a_wrong_key_returns_to_the_form_with_the_rest_kept(): void
+    {
+        $this->from('/admin/install')->post('/admin/install', [...$this->valid, 'setup_key' => 'wrong'])
+            ->assertSessionHasErrors(['setup_key' => 'That is not the installation key. Copy it again from the file named below.'])
+            ->assertSessionHasInput('site', 'Acme Hosting')
+            ->assertSessionHasInput('email', 'raymon@example.net')
+            // Secrets never go into the session.
+            ->assertSessionMissing('_old_input.setup_key')
+            ->assertSessionMissing('_old_input.password');
+
+        $this->followingRedirects()->from('/admin/install')->post('/admin/install', [...$this->valid, 'setup_key' => 'wrong'])
+            ->assertOk()
+            ->assertSee('value="Acme Hosting"', false)
+            ->assertSee('That is not the installation key.')
+            ->assertSee('aria-describedby="setup_key-error setup_key-help"', false);
     }
 
     private function existingAdmin(): User
