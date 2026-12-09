@@ -91,6 +91,10 @@ class UpdateController extends Controller
     /** A backup on demand: before a manual change, or just because it has been a while. */
     public function backup(Request $request)
     {
+        if ($refused = $this->refuseInContainer($request)) {
+            return $refused;
+        }
+
         // The screen asks for JSON so it can show the progress bar; the plain
         // form post (no JS) still gets the redirect and the flash.
         try {
@@ -134,6 +138,10 @@ class UpdateController extends Controller
     /** A kept backup put back over the running install; what it replaces is backed up first. */
     public function rollback(Request $request, string $name)
     {
+        if ($refused = $this->refuseInContainer($request)) {
+            return $refused;
+        }
+
         abort_if($this->selfUpdater->backupPath($name) === null, 404);
 
         // Taken before the database is swapped: the account doing this may not
@@ -165,6 +173,20 @@ class UpdateController extends Controller
             ? response()->json(['ok' => true, 'message' => $message])
             // Not a flash: the session store was just replaced, so a flash would not survive.
             : redirect()->route('admin.login', ['after' => 'rollback']);
+    }
+
+    /** In a container the code comes from the image: a copy of it cannot be put back. */
+    protected function refuseInContainer(Request $request): mixed
+    {
+        if (! $this->updater->managed()) {
+            return null;
+        }
+
+        $message = 'The code of this installation comes from its Docker image, so a copy of it cannot be put back. Keep your data with Remote backups.';
+
+        return $request->wantsJson()
+            ? response()->json(['ok' => false, 'message' => $message], 422)
+            : back()->withErrors(['backup' => $message]);
     }
 
     public function destroy(string $name)

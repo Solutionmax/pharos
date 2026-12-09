@@ -162,6 +162,12 @@ php artisan pharos:update</pre>
   <b>{{ __('no news') }}</b>{{ __(', never as an error on your status page.') }}
 </x-note>
 
+@if ($managed)
+<x-note id="updates.managed-backups" style="margin-top:18px">
+  <b>{{ __('No code backups in Docker.') }}</b> {{ __('The code comes from the image, so there is no copy of it to roll back to. Keep your data safe with') }}
+  <a href="{{ route('admin.system-monitoring') }}">{{ __('Remote backups') }}</a>{{ __('.') }}
+</x-note>
+@else
 <section class="op-card" aria-labelledby="backups-title">
   <header>
     <h3 id="backups-title">{{ __('Backups kept') }}</h3><span class="hint mono">{{ __('storage/app/backups') }}</span>
@@ -219,6 +225,7 @@ php artisan pharos:update</pre>
   {{ __('before writing anything. Pharos keeps the newest') }} {{ \App\Services\InstallSettings::keepBackups() ?: 'all' }} {{ __('(set under') }} <a href="{{ route('admin.settings') }}">{{ __('Settings → General') }}</a>{{ __('); older ones go when a new one is made.') }} <b>{{ __('Roll back') }}</b> {{ __('puts a folder back, after copying what it replaces into a
   backup of its own, so a rollback can be undone too.') }}
 </x-note>
+@endif
 
 {{-- The one place Pharos asks for something: a quiet line under everything else. --}}
 <p class="note" style="margin-top:18px">{{ __('Pharos is open source. A star on GitHub helps other people find it.') }} <a class="integration-link" href="https://github.com/Solutionmax/pharos" target="_blank" rel="noopener">{{ __('Star Pharos on GitHub') }}</a></p>

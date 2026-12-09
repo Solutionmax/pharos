@@ -231,6 +231,21 @@ class UpdateTest extends TestCase
         $this->assertFileDoesNotExist(config('pharos.update.trigger_file'));
     }
 
+    /** In a container the code comes from the image: a copy of it cannot be put back, so it is not offered. */
+    public function test_docker_offers_no_code_backup_or_roll_back(): void
+    {
+        File::ensureDirectoryExists(storage_path('app/testing'));
+        File::put(config('pharos.update.status_file'), json_encode(['host' => 'docker', 'version' => '1.0.0']));
+        Http::fake(['releases.example.net/*' => Http::response($this->manifest())]);
+
+        $this->actingAs($this->user)->get('/admin/updates')->assertOk()
+            ->assertDontSee('id="backup-form"', false)
+            ->assertDontSee('Backups kept')
+            ->assertSee('Remote backups');
+        $this->actingAs($this->user)->postJson('/admin/updates/backup')->assertStatus(422)->assertJson(['ok' => false]);
+        $this->actingAs($this->user)->postJson('/admin/updates/backup/1.0.0-20261201-120000/rollback')->assertStatus(422)->assertJson(['ok' => false]);
+    }
+
     public function test_managed_installs_cannot_replace_container_files_even_with_a_direct_service_call(): void
     {
         File::ensureDirectoryExists(storage_path('app/testing'));
