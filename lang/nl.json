@@ -2698,5 +2698,6 @@
     "It is drawn on this server, nothing is sent elsewhere. On the phone itself, or no camera: enter the key by hand.": "Hij wordt op deze server getekend, er gaat niets naar buiten. Op de telefoon zelf, of geen camera: voer de sleutel met de hand in.",
     "Enter the key by hand": "Sleutel met de hand invoeren",
     "Recovery codes for :email at :brand (:url)": "Herstelcodes voor :email bij :brand (:url)",
-    "Made :date. Each code signs you in once.": "Gemaakt op :date. Elke code logt je één keer in."
+    "Made :date. Each code signs you in once.": "Gemaakt op :date. Elke code logt je één keer in.",
+    "Full incident with all messages": "Volledig incident met alle berichten"
 }

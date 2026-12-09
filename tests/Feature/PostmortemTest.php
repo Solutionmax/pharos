@@ -291,4 +291,27 @@ class PostmortemTest extends TestCase
         $rendered = app(MailTemplates::class)->render('incident_postmortem', app(MailTemplates::class)->sample('incident_postmortem', $this->admin));
         $this->assertStringContainsString('Root cause', $rendered['html']);
     }
+
+    /** The incident log on the status page folds the postmortem in under the messages, so nobody has to find the incident page. */
+    public function test_the_status_page_folds_a_published_postmortem_into_the_incident_log(): void
+    {
+        $incident = $this->incident();
+        $this->save($incident, ['published' => '1'])->assertSessionHasNoErrors();
+
+        $this->get('/')->assertOk()
+            ->assertSee('href="#pm-incident-'.$incident->id.'"', false)
+            ->assertSee('<details class="more pm-more" id="pm-incident-'.$incident->id.'">', false)
+            ->assertSeeInOrder(['Back.', 'Postmortem', 'Published 1 Dec', 'What happened', 'A disk on web-06 filled up', 'Full incident with all messages'])
+            ->assertSee('Log rotation was <strong>off</strong> after the last migration.', false);
+    }
+
+    public function test_a_draft_postmortem_stays_off_the_status_page(): void
+    {
+        $incident = $this->incident();
+        $this->save($incident)->assertSessionHasNoErrors();
+
+        $this->get('/')->assertOk()
+            ->assertDontSee('pm-incident-'.$incident->id, false)
+            ->assertDontSee('A disk on web-06 filled up');
+    }
 }

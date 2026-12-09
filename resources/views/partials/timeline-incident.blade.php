@@ -14,6 +14,7 @@
   $isDone = fn ($update) => $update->status === \App\Enums\IncidentStatus::Resolved;
   $fix = StatusTimeline::FIXED_AT * 100;
   $words = $open ? null : StatusTimeline::outageWords($tone, $duration);
+  $postmortem = ! $open && $incident->postmortemPublished();
 @endphp
 <article id="incident-{{ $incident->id }}" class="entry is-{{ $tone }}{{ $open ? ' live' : ' done' }}" data-day="{{ $start->format('Y-m-d') }}"
          data-live-key="incident-{{ $incident->id }}" data-live-value="{{ $incident->status->value }}:{{ $incident->updates->max('id') }}" data-live-message="{{ $incident->name }}: {{ __($incident->status->label() ?? '') }}">
@@ -33,6 +34,7 @@
           <b>{{ __('Ongoing') }} · <span class="when">{{ $duration }}</span></b>
         @else
           {{ __(StatusTimeline::toneLabel($tone)) }} · {{ $duration }} · <b class="ok">{{ __('Resolved') }}</b>
+          @if ($postmortem)<a class="pm-chip" href="#pm-incident-{{ $incident->id }}">{{ __('Postmortem') }}</a>@endif
         @endif
       </span>
       @if (($chrome ?? true) && auth()->check())
@@ -85,6 +87,13 @@
           </ol>
         </details>
       @endif
+    @endif
+    @if ($postmortem)
+      <details class="more pm-more" id="pm-incident-{{ $incident->id }}">
+        <summary><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>{{ __('Postmortem') }} · {{ __('Published :date', ['date' => $incident->postmortem_published_at->translatedFormat('j M')]) }}</summary>
+        <div class="md">{!! $incident->postmortemHtml() !!}</div>
+        <a class="pm-link" href="{{ \App\Services\PageUrls::route('public.incident', $incident) }}#postmortem">{{ __('Full incident with all messages') }} →</a>
+      </details>
     @endif
   </div>
 </article>

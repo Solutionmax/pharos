@@ -2698,5 +2698,6 @@
     "It is drawn on this server, nothing is sent elsewhere. On the phone itself, or no camera: enter the key by hand.": "Se dibuja en este servidor, no se envía nada fuera. En el propio teléfono, o sin cámara: introduce la clave a mano.",
     "Enter the key by hand": "Introducir la clave a mano",
     "Recovery codes for :email at :brand (:url)": "Códigos de recuperación para :email en :brand (:url)",
-    "Made :date. Each code signs you in once.": "Creados el :date. Cada código inicia sesión una vez."
+    "Made :date. Each code signs you in once.": "Creados el :date. Cada código inicia sesión una vez.",
+    "Full incident with all messages": "Incidente completo con todos los mensajes"
 }

@@ -90,6 +90,13 @@
       item.scrollIntoView({block: 'nearest'});
       return;
     }
+    // The Postmortem label opens the folded postmortem below before the browser jumps to it.
+    var chip = e.target.closest('a.pm-chip');
+    if (chip) {
+      var pm = document.getElementById(chip.getAttribute('href').slice(1));
+      if (pm) pm.open = true;
+      return;
+    }
     var chart = e.target.closest('.chart');
     if (chart && !e.target.closest('summary, a, button, .latency-chart, .row.server')) reveal(chart, dayAt(chart, e.clientX));
   });
