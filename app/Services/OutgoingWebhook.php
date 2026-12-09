@@ -361,7 +361,7 @@ class OutgoingWebhook
             'incident' => [
                 'id' => $incident->id,
                 'name' => $incident->name,
-                'status' => $incident->status->name,
+                'status' => $incident->status->label(),
                 'impact' => $incident->impact->value,
                 'occurred_at' => $incident->occurred_at?->toIso8601String(),
                 'resolved_at' => $incident->resolved_at?->toIso8601String(),

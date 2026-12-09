@@ -18,6 +18,7 @@ use App\Models\Subscriber;
 use App\Models\SubscriberNotification;
 use App\Models\User;
 use App\Services\MaintenanceNotifier;
+use App\Services\OutgoingWebhook;
 use App\Services\PageContext;
 use App\Services\PostmortemNotifier;
 use App\Services\Subscriptions;
@@ -113,6 +114,23 @@ class WebhookSubscriberDeliveryTest extends TestCase
         $this->assertStringContainsString('/subscribe/preferences/'.$hook->id, $payload['subscription']['preferences_url']);
         $this->assertNotNull(SubscriberNotification::sole()->sent_at);
         Mail::assertNothingSent();
+    }
+
+    /** The words of the page, mails and docs: Monitoring, never the internal name Watching. */
+    public function test_a_monitoring_update_says_monitoring_in_the_payload(): void
+    {
+        Http::fake(['*' => Http::response('', 204)]);
+        $this->hook();
+        $incident = $this->incident();
+        IncidentUpdate::create(['incident_id' => $incident->id, 'status' => IncidentStatus::Watching, 'message' => 'Fix is out.']);
+        $incident->update(['status' => IncidentStatus::Watching]);
+
+        $this->artisan('pharos:notify')->assertSuccessful();
+
+        $payload = $this->sentPayload();
+        $this->assertSame('Monitoring', $payload['incident']['status']);
+        $this->assertSame('Monitoring', $payload['update']['status']);
+        $this->assertSame('Monitoring', app(OutgoingWebhook::class)->generic($incident->fresh(), 'incident.updated')['incident']['status']);
     }
 
     public function test_a_later_update_and_the_resolution_arrive_as_incident_updated(): void

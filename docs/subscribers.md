@@ -259,6 +259,10 @@ update (the resolution too) as `incident.updated`:
 }
 ```
 
+`incident` is the incident as it is when the call goes out, `update` the update
+the call is about; a status is one of Investigating, Identified, Monitoring or
+Resolved.
+
 A maintenance announcement arrives as `maintenance.scheduled` with a
 `maintenance` object (`id`, `title`, `message`, `starts_at`, `ends_at`,
 `components`) and the same `subscription` links. Only services the public page

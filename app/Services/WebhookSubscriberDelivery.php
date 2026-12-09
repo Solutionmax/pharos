@@ -108,7 +108,7 @@ class WebhookSubscriberDelivery
             return $payload + [
                 'update' => [
                     'id' => $update->id,
-                    'status' => $update->status->name,
+                    'status' => $update->status->label(),
                     'message' => (string) $update->message,
                     'created_at' => $update->created_at?->toIso8601String(),
                 ],
