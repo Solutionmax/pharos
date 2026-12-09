@@ -254,6 +254,18 @@ class BrandingScreenTest extends TestCase
         ])->assertSessionHasErrors('favicon');
     }
 
+    /** An SVG logo got three errors on top of each other: not an image, wrong type, bad dimensions. */
+    public function test_a_refused_logo_gets_one_error(): void
+    {
+        $this->license([License::FEATURE_BRAND_PACK]);
+
+        $this->actingAs($this->admin)->put('/admin/branding', [
+            'name' => 'Northwind', 'accent' => '#b8532f',
+            'logo' => UploadedFile::fake()->createWithContent('logo.svg', '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"/>'),
+        ])->assertSessionHasErrors('logo');
+        $this->assertCount(1, session('errors')->get('logo'));
+    }
+
     public function test_a_lapsed_logo_is_reported_as_saved_but_hidden(): void
     {
         Storage::disk('public')->put('brand/left.png', 'png');

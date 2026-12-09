@@ -44,6 +44,8 @@ class BrandingController extends Controller
 
         return [
             'sometimes',
+            // One reason is enough: an SVG is no image, so its type and size say nothing more.
+            'bail',
             // Laravel's "image" rule knows no ICO, so it would refuse every .ico
             // favicon the form invites. The mimes rule reads the file's content.
             ...($field === 'favicon' ? [] : ['image']),
