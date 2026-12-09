@@ -224,7 +224,9 @@ Generic JSON destination gets `"event": "certificate.expiring"` and signs it
 like every other Generic JSON delivery.
 
 Messages are queued in the database and delivered by the scheduler, which must
-run every minute; it sends up to ten per minute for the whole installation.
+run every minute. Each run sends in batches of ten for up to 45 seconds (with
+web cron, half of PHP's `max_execution_time`, so 15 seconds at the usual 30),
+messages not tried yet before retries.
 Each request has a five second timeout. A failed delivery is tried again after
 2, 4, 8, 16 and 32 minutes, six attempts in all. When the receiver asks for a
 pause (`Retry-After`, or Telegram's retry delay), Pharos waits that long
