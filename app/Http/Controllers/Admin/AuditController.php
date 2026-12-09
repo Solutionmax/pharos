@@ -56,14 +56,16 @@ class AuditController extends Controller
         return response()->streamDownload(fn () => Clock::withZone($zone, function () use ($filters, $zone) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF"); // BOM: Excel then reads the arrows and dashes as UTF-8
-            fputcsv($out, ["when ($zone)", 'actor', 'ip', 'action', 'subject', 'changes'], ',', '"', '');
+            fputcsv($out, ["when ($zone)", 'page', 'actor', 'ip', 'action', 'subject', 'changes'], ',', '"', '');
+            // Newest first, as on the screen; a page that was deleted since keeps its id.
+            $pages = StatusPage::query()->pluck('name', 'id');
 
-            $this->query($filters)->chunkById(500, function ($rows) use ($out) {
+            $this->query($filters)->chunkByIdDesc(500, function ($rows) use ($out, $pages) {
                 foreach ($rows as $e) {
                     $changes = collect($e->changes ?? [])
-                        ->map(fn ($c, $field) => is_array($c) ? $field.': '.(AuditEntry::text($c['from'] ?? null) ?? 'empty').' → '.(AuditEntry::text($c['to'] ?? null) ?? 'empty') : $field.': '.$c)
+                        ->map(fn ($c, $field) => is_array($c) ? $field.': '.(AuditEntry::text($c['from'] ?? null, (string) $field) ?? 'empty').' → '.(AuditEntry::text($c['to'] ?? null, (string) $field) ?? 'empty') : $field.': '.$c)
                         ->implode('; ');
-                    fputcsv($out, array_map(Csv::cell(...), [$e->created_at->toIso8601String(), $e->actor, $e->ip, $e->action, $e->subject_label, $changes]), ',', '"', '');
+                    fputcsv($out, array_map(Csv::cell(...), [$e->created_at->toIso8601String(), $e->status_page_id === null ? '' : ($pages[$e->status_page_id] ?? '#'.$e->status_page_id), $e->actor, $e->ip, $e->action, $e->subject_label, $changes]), ',', '"', '');
                 }
             }, 'id');
 

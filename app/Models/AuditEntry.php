@@ -45,7 +45,7 @@ class AuditEntry extends Model
         foreach ((array) ($this->getAttribute('changes') ?: []) as $field => $change) {
             $label = ucfirst(str_replace('_', ' ', (string) $field));
             $lines[] = is_array($change)
-                ? ['field' => $label, 'from' => self::text($change['from'] ?? null), 'to' => self::text($change['to'] ?? null), 'plain' => false]
+                ? ['field' => $label, 'from' => self::text($change['from'] ?? null, (string) $field), 'to' => self::text($change['to'] ?? null, (string) $field), 'plain' => false]
                 : ['field' => $label, 'from' => null, 'to' => (string) $change, 'plain' => true];
         }
 
@@ -56,13 +56,20 @@ class AuditEntry extends Model
      * One side of a change as text. Page access stores a list per side
      * (page id => role); printed as is, that stops the page and the download.
      */
-    public static function text(mixed $value): ?string
+    public static function text(mixed $value, string $field = ''): ?string
     {
         if (! is_array($value)) {
             return $value === null ? null : (string) $value;
         }
         if ($value === []) {
             return null;
+        }
+        if ($field === 'pages' && ! array_is_list($value)) {
+            // Page access is stored as page id => role: read it as "Harbor: Read only".
+            $names = StatusPage::query()->whereKey(array_keys($value))->pluck('name', 'id');
+            $roles = ['viewer' => 'Read only', 'editor' => 'Editor', 'admin' => 'Page admin'];
+
+            return collect($value)->map(fn ($role, $id) => ($names[$id] ?? '#'.$id).': '.__($roles[$role] ?? (string) $role))->implode(', ');
         }
 
         return collect($value)
