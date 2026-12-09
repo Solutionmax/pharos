@@ -106,7 +106,7 @@ class PersonalTimezoneTest extends TestCase
         $this->assertStringContainsString('value="2026-08-28T21:00"', $html);
         $this->assertStringContainsString('Times shown in Asia/Tokyo (UTC+09:00), your own zone.', $html);
         // The live preview is the customers' card: their zone, and it says so.
-        $this->assertStringContainsString('<time>14:00</time>', $html);
+        $this->assertStringContainsString('<time data-pv="time">14:00</time>', $html);
         $this->assertStringContainsString('As the status page shows it, in Europe/Madrid', $html);
     }
 
