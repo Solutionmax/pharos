@@ -11,12 +11,10 @@ use App\Services\PageContext;
 use App\Services\SetupKeyUnavailable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
@@ -86,8 +84,6 @@ class InstallController extends Controller
             });
         });
 
-        $this->linkStorage();
-
         Auth::login($user);
         $request->session()->regenerate();
 
@@ -118,26 +114,5 @@ class InstallController extends Controller
             },
             'schedulerRunning' => $stamp && Carbon::parse($stamp)->gt(now()->subMinutes(5)),
         ]);
-    }
-
-    /**
-     * An uploaded logo lands on the public disk, which is only reachable through
-     * public/storage. A browser-only install never gets to run storage:link, so
-     * this is the one moment we can make that symlink for them.
-     *
-     * Failing is survivable — branding images stay broken until someone links it
-     * by hand — so it must not take the install down with it.
-     */
-    private function linkStorage(): void
-    {
-        if (file_exists(public_path('storage'))) {
-            return;
-        }
-
-        try {
-            Artisan::call('storage:link');
-        } catch (\Throwable $e) {
-            Log::warning('Could not create public/storage during install: '.$e->getMessage());
-        }
     }
 }
