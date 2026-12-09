@@ -33,6 +33,12 @@ return [
         // Written by the Docker entrypoint to mark external ownership; absent on shared
         // hosting, which is how the app knows which world it is in.
         'status_file' => storage_path('app/ota/update-status.json'),
+        // Docker with the updater service of compose.yaml (docker/updater.sh). Install
+        // writes the release number here, and the updater takes that number and nothing else.
+        'request_file' => storage_path('app/ota/update-request.json'),
+        // The updater's own volume, mounted read only into the app: its heartbeat
+        // (updater.json), the progress of an update and its log. Absent elsewhere.
+        'updater_dir' => env('PHAROS_UPDATER_DIR', '/var/lib/pharos-updater'),
         // Where a self-update parks the version it replaces.
         'backups_dir' => storage_path('app/backups'),
         // How many backups to keep; the oldest go when a new one is made. 0 keeps everything.

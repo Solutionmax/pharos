@@ -63,7 +63,7 @@
   <div class="op-kpi">
     <span class="k">{{ __('How this install updates') }}</span>
     <span class="v" style="font-size:19px">{{ $managed ? __('From the host') : ($writable ? __('By itself') : __('By hand')) }}</span>
-    <span class="n">{{ $managed ? __('Docker image, pulled outside the app') : ($writable ? __('Downloads and replaces its own files') : __('The directory is not writable')) }}@if ($autoCheck && $manifestHost) {{ __('· Checks') }} {{ $manifestHost }} {{ __('every hour') }} @endif</span>
+    <span class="n">{{ $managed ? ($hostReady ? __('Docker image, pulled by the updater service') : __('Docker image, pulled outside the app')) : ($writable ? __('Downloads and replaces its own files') : __('The directory is not writable')) }}@if ($autoCheck && $manifestHost) {{ __('· Checks') }} {{ $manifestHost }} {{ __('every hour') }} @endif</span>
   </div>
 </div>
 
@@ -122,12 +122,44 @@
       @else
         <p class="note">{{ __('Nothing to do. Automatic checks are off, so Pharos only checks when you press') }} <b>{{ __('Check again') }}</b>.</p>
       @endif
+    @elseif ($managed && $hostReady)
+      <x-note id="updates.host-updater">
+        {{ __('Install hands the release number to the updater service on the Docker host. It pulls') }}
+        <span class="mono">{{ $hostUpdater['image'] }}:{{ $latest['version'] }}</span>{{ __(', restarts the app and the scheduler, and starts the version you run now again if the new one does not come up healthy.') }}
+        @if ($sqlite) {{ __('Your SQLite database is copied to') }} <span class="mono">storage/app/backups</span> {{ __('first.') }} @else {{ __('Your database is copied to storage/app/backups first when it is MySQL; take a dump yourself for any other database, because the update runs migrations.') }} @endif
+      </x-note>
+      @if (($hostProgress['state'] ?? '') === 'failed' && ($hostProgress['target'] ?? '') === $latest['version'])
+        <x-note id="updates.host-failed" warn>
+          <b>{{ __('The last attempt to install :version did not work.', ['version' => $latest['version']]) }}</b> {{ $hostProgress['message'] }}
+        </x-note>
+      @endif
+      <form method="POST" action="{{ route('admin.updates.apply') }}"
+            data-job="host" data-progress="{{ route('admin.updates.host') }}" data-target="{{ $latest['version'] }}"
+            data-confirm-title="Install {{ $latest['version'] }}?"
+            data-confirm="{{ __('The updater service pulls the new image and restarts the app and the scheduler: Pharos is <strong>unavailable for about a minute</strong>. Your settings and data stay on their volumes, and a copy of the database is made first.') }}"
+            data-confirm-action="{{ __('Install update') }}"
+            data-confirm-safe="1">
+        @csrf
+        <button class="btn" type="submit">{{ __('Install') }} {{ $latest['version'] }}</button>
+      </form>
     @elseif ($managed)
       <x-note id="updates.managed">
         <b>{{ __('Update on the Docker host.') }}</b> {{ __('This installation has no connected host updater.
         The app cannot pull or restart its own container.') }}
       </x-note>
-      <p class="note">{{ __('On the Docker host, open the directory containing') }} <span class="mono">{{ __('compose.yaml') }}</span> {{ __('and run:') }}</p>
+      @if ($hostUpdater && $hostUpdater['problem'] !== '')
+        <x-note id="updates.host-problem" warn>
+          <b>{{ __('The updater service runs, but cannot update this installation:') }}</b> {{ $hostUpdater['problem'] }}
+        </x-note>
+      @else
+        <p class="note"><b>{{ __('One step, once, and Install works here too.') }}</b> {{ __('The updater service in the current compose.yaml installs a release when you press Install. To add it on the Docker host:') }}</p>
+        <ul class="note">
+          <li>{{ __('Installed with the installer: run it again.') }} <span class="mono">{{ 'curl -fsSL https://pharos.solutionmax.net/get | sh' }}</span></li>
+          <li>{{ __('Installed from a clone of the repository: in that directory run') }} <span class="mono">{{ 'git pull && docker compose pull && docker compose up -d' }}</span></li>
+          <li>{{ __('Only compose.yaml and .env: in their directory run') }} <span class="mono">{{ 'curl -fsSLo compose.yaml '.\App\Services\HostUpdater::COMPOSE_URL.' && docker compose pull && docker compose up -d' }}</span></li>
+        </ul>
+      @endif
+      <p class="note">{{ __('Or update by hand, as before.') }} {{ __('On the Docker host, open the directory containing') }} <span class="mono">{{ __('compose.yaml') }}</span> {{ __('and run:') }}</p>
       <p class="note mono">{{ __('docker compose pull && docker compose up -d') }}</p>
       <p class="note">{{ __('If') }} <span class="mono">{{ __('PHAROS_VERSION') }}</span> {{ __('is pinned in your Compose environment or') }} <span class="mono">{{ __('.env') }}</span>{{ __(', change it to') }} <b>{{ $latest['version'] }}</b> {{ __('first. After the containers restart, return here and check the installed version.') }}</p>
     @elseif ($writable)
@@ -168,6 +200,10 @@ php artisan pharos:update</pre>
 <x-note id="updates.managed-backups" style="margin-top:18px">
   <b>{{ __('No code backups in Docker.') }}</b> {{ __('The code comes from the image, so there is no copy of it to roll back to. Keep your data safe with') }}
   <a href="{{ route('admin.system-monitoring') }}">{{ __('Remote backups') }}</a>{{ __('.') }}
+  @if ($backups)
+    {{ __('Before an update through the updater service the database is copied to') }} <span class="mono">storage/app/backups</span>{{ __('; the newest copy:') }}
+    <a href="{{ route('admin.updates.backup.download', $backups[0]['name']) }}">{{ $backups[0]['name'] }}</a>{{ __('.') }}
+  @endif
 </x-note>
 @else
 <section class="op-card" aria-labelledby="backups-title">
@@ -253,6 +289,8 @@ php artisan pharos:update</pre>
   // Stage order per job, as the server reports them; the words are what the operator reads.
   var jobs = {
     update:   {title: 'Installing the update', steps: [['download', 'Downloading the release'], ['verify', 'Checking the signed checksum'], ['unpack', 'Unpacking'], ['backup', 'Backing up the current version'], ['install', 'Installing the new files'], ['migrate', 'Running migrations'], ['finishing', 'Clearing caches']]},
+    // Docker: the updater service does the work on the host, this screen only follows it.
+    host:     {title: 'Installing the update', steps: [['backup', 'Copying the database'], ['request', 'Handing over to the updater service'], ['check', 'Checking the release'], ['pull', 'Pulling the new image'], ['restart', 'Restarting app and scheduler'], ['health', 'Waiting for the new version to answer']]},
     backup:   {title: 'Making a backup', steps: [['counting', 'Counting files'], ['code', 'Copying code'], ['vendor', 'Copying vendor'], ['database', 'Copying the database'], ['finishing', 'Finishing']]},
     rollback: {title: 'Rolling back', steps: [['safety', 'Keeping a safety copy of now'], ['code', 'Restoring code'], ['vendor', 'Restoring vendor'], ['database', 'Restoring the database'], ['finishing', 'Clearing caches']]}
   };
@@ -292,6 +330,42 @@ php artisan pharos:update</pre>
   // Escape closes the dialog; while a job runs it must not, the server is still busy.
   dialog.addEventListener('cancel', function (event) { if (running) event.preventDefault(); });
 
+  // The POST only hands the release to the updater service and answers at once. The app is
+  // replaced while this runs, so a poll that fails is the restart, not an error; the dialog
+  // ends when the new version answers, when the updater reports a failure, or after 8 minutes.
+  function host(form, btn) {
+    var target = form.dataset.target, deadline = Date.now() + 8 * 60 * 1000;
+    btn.disabled = true; open('host'); mark('backup'); say.textContent = 'Copying the database…';
+    function stop(text) { finish(text, true); btn.disabled = false; }
+    function tick() {
+      if (Date.now() > deadline) return stop('No word from the updater service for 8 minutes. Reload this page to see which version runs; on the Docker host, docker compose logs updater says more.');
+      fetch(form.dataset.progress, {credentials: 'same-origin', headers: {Accept: 'application/json'}})
+        .then(function (r) { return r.json(); })
+        .then(function (s) {
+          if (s.state === 'failed') { if (s.stage === 'rollback') mark('health'); return stop(s.message || 'Update failed.'); }
+          if (s.state === 'done' && s.current === target) {
+            finish(s.message || 'Pharos ' + target + ' runs.');
+            return setTimeout(function () { location.href = location.href; }, 3000);
+          }
+          if (s.stage && s.stage !== 'done') mark(s.stage === 'rollback' ? 'health' : s.stage);
+          if (s.message) say.textContent = s.message;
+          setTimeout(tick, 1500);
+        })
+        .catch(function () { say.textContent = 'The app is restarting…'; setTimeout(tick, 2000); });
+    }
+    fetch(form.action, {method: 'POST', credentials: 'same-origin', headers: {Accept: 'application/json', 'X-CSRF-TOKEN': form.querySelector('[name=_token]').value}})
+      .then(function (r) {
+        if (!/json/.test(r.headers.get('content-type') || '')) throw new Error('Update failed (HTTP ' + r.status + ').');
+        return r.json();
+      })
+      .then(function (j) {
+        if (!j.ok) throw new Error(j.message || 'Update failed.');
+        mark('request'); say.textContent = j.message || '';
+        setTimeout(tick, 1000);
+      })
+      .catch(function (err) { stop(err.message || 'Update failed.'); });
+  }
+
   // Install, Back up now and every Roll back go the same way: POST over fetch,
   // poll the progress endpoint meanwhile, reload once the server has answered.
   document.addEventListener('submit', function (event) {
@@ -300,6 +374,7 @@ php artisan pharos:update</pre>
     if (!form || (form.dataset.confirm && form.dataset.confirmed !== 'yes')) return;
     event.preventDefault();
     var job = form.dataset.job || 'backup', btn = form.querySelector('button');
+    if (job === 'host') return host(form, btn);
     var failed = {update: 'Update failed', backup: 'Backup failed', rollback: 'Rollback failed'}[job];
     function poll() {
       return fetch(form.dataset.progress, {credentials: 'same-origin', headers: {Accept: 'application/json'}}).then(function (r) { return r.json(); }).then(show).catch(function () {});

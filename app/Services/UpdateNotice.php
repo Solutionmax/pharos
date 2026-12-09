@@ -116,6 +116,8 @@ class UpdateNotice
         }
 
         $managed = $this->updater->managed();
+        // With the updater service of compose.yaml a Docker install has an Install button too.
+        $hostReady = $managed && $this->updater->hostUpdaterReady();
 
         return [
             'level' => $state['level'],
@@ -124,8 +126,8 @@ class UpdateNotice
             'summary' => $state['security']['summary'] ?? null,
             'severity' => $state['security'] !== null ? ReleaseSecurity::highestSeverity($state['security']) : null,
             'dismiss_id' => $dismissId,
-            'self_update' => ! $managed && $this->selfUpdater->canWrite(),
-            'managed' => $managed,
+            'self_update' => (! $managed && $this->selfUpdater->canWrite()) || $hostReady,
+            'managed' => $managed && ! $hostReady,
         ];
     }
 

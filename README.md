@@ -394,11 +394,54 @@ Pin a release with `PHAROS_VERSION=1.5.0` in `.env`. To build the image from you
 instead of pulling it, `docker compose up -d --build`; the `build:` block in `compose.yaml` stamps
 the same version into the image.
 
-**Updating** is `docker compose pull && docker compose up -d`. Inside a container the app does not
-replace its own files: the Updates screen says the install is *managed from the host* and shows
-that command. There is no bundled host updater; the web interface cannot request a container restart.
-If `PHAROS_VERSION` is pinned in your Compose environment or `.env`, change it to the target release
-before running the command from the directory containing `compose.yaml`. The `curl … /get | sh` installer pulls the same image and only builds it from the
+**Updating** works from the Updates screen, as on shared hosting: press **Install**. Inside a
+container the app does not replace its own files, and it never holds the Docker socket. A third
+service in `compose.yaml`, `updater`, does the work on the host:
+
+1. Install checks the signed release manifest, copies a SQLite or MySQL database to
+   `storage/app/backups`, and writes the release number (and nothing else) to
+   `storage/app/ota/update-request.json`.
+2. The updater, a `docker:cli` container, reads that number every few seconds. It takes only a
+   plain `x.y.z` newer than the release that runs, sets `PHAROS_VERSION` in `.env`, pulls
+   `ghcr.io/solutionmax/pharos:<x.y.z>` (no other image) and recreates `app` and `scheduler`.
+3. It waits up to three minutes for the new app to report healthy. If it does not, it puts the
+   old `.env` back, starts the old release again and the Updates screen says why.
+
+Its script ships in the image (`docker/updater.sh`, run from `/usr/local/bin/pharos-updater`),
+so a release brings its own updater along. Progress is on the Updates screen; the full log is in
+`docker compose logs updater` and in the `pharos-updater` volume.
+
+**An install from before 1.5.1** has no updater service yet. Get the current `compose.yaml` once,
+in the directory where your `compose.yaml` and `.env` are, and start it:
+
+```bash
+# installed with the installer: run it again
+curl -fsSL https://pharos.solutionmax.net/get | sh
+# a clone of this repository
+git pull && docker compose pull && docker compose up -d
+# only compose.yaml and .env
+curl -fsSLo compose.yaml https://raw.githubusercontent.com/Solutionmax/pharos/main/compose.yaml
+docker compose pull && docker compose up -d
+```
+
+**The Docker socket.** The updater mounts `/var/run/docker.sock`, and whoever controls that
+socket controls the host. That is why it takes nothing from the app but a version number it
+checks against a fixed pattern, only ever pulls the one image name, writes what it reports into
+a volume of its own that the app mounts read only, and does not follow links. If you would
+rather not run it, switch it off in a `compose.override.yaml` next to `compose.yaml` (it survives
+a new `compose.yaml`):
+
+```yaml
+services:
+  updater:
+    profiles: [manual]
+```
+
+Then `docker compose rm -sf updater`, and update by hand: `docker compose pull && docker compose up -d`.
+The Updates screen shows that command when no updater reports in. If you pin `PHAROS_VERSION` in
+`.env`, change it to the target release first. A `compose.yaml` that names a fixed tag instead of
+`${PHAROS_VERSION}` cannot be updated by the updater; it reports that on the Updates screen and
+changes nothing. The `curl … /get | sh` installer pulls the same image and only builds it from the
 release archive when the registry cannot be reached.
 
 ### Check it is alive

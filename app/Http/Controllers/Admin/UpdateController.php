@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Services\Audit;
+use App\Services\HostUpdater;
 use App\Services\SelfUpdater;
 use App\Services\UpdateNotice;
 use App\Services\Updater;
@@ -16,7 +17,7 @@ use Illuminate\Support\Facades\File;
 
 class UpdateController extends Controller
 {
-    public function __construct(protected Updater $updater, protected SelfUpdater $selfUpdater, protected UpdateNotice $notice) {}
+    public function __construct(protected Updater $updater, protected SelfUpdater $selfUpdater, protected UpdateNotice $notice, protected HostUpdater $hostUpdater) {}
 
     public function index(Request $request)
     {
@@ -45,6 +46,10 @@ class UpdateController extends Controller
             'backups' => $this->selfUpdater->backups(),
             'managed' => $this->updater->managed(),
             'managedStatus' => $this->updater->managedStatus(),
+            // Docker: the updater service of compose.yaml, when it is there and says it can update.
+            'hostUpdater' => $this->updater->hostUpdaterConnected() ? $this->updater->hostUpdater() : null,
+            'hostReady' => $this->updater->hostUpdaterReady(),
+            'hostProgress' => $this->updater->managed() ? $this->hostUpdater->progress() : null,
             'writable' => $this->selfUpdater->canWrite(),
             'sqlite' => DB::getDriverName() === 'sqlite',
             'versionPinned' => $this->updater->versionIsPinned(),
@@ -68,11 +73,17 @@ class UpdateController extends Controller
     public function apply(Request $request)
     {
         if ($this->updater->managed()) {
-            $message = 'No host updater is connected. On the Docker host, open the directory containing compose.yaml and run docker compose pull && docker compose up -d. If PHAROS_VERSION is pinned, change it to the target release first.';
+            // The updater service on the host pulls and restarts; this only asks it to.
+            // The screen then polls host() until the new version answers.
+            $result = $this->hostUpdater->request();
 
-            return $request->wantsJson()
-                ? response()->json(['ok' => false, 'message' => $message], 422)
-                : back()->withErrors(['update' => $message]);
+            if ($request->wantsJson()) {
+                return response()->json([...$result, 'host' => true], $result['ok'] ? 202 : 422);
+            }
+
+            return $result['ok']
+                ? redirect()->route('admin.updates')->with('status', $result['message'])
+                : back()->withErrors(['update' => $result['message']]);
         }
 
         // The screen asks for JSON so it can show the steps as they happen; the
@@ -123,6 +134,15 @@ class UpdateController extends Controller
     public function progress()
     {
         return response()->json($this->selfUpdater->progress())->header('Cache-Control', 'no-store');
+    }
+
+    /** Polled by the screen while the updater service installs a release; answered by whichever version runs. */
+    public function host()
+    {
+        abort_unless($this->updater->managed(), 404);
+
+        return response()->json([...$this->hostUpdater->progress(), 'current' => $this->updater->current()])
+            ->header('Cache-Control', 'no-store');
     }
 
     public function download(string $name)

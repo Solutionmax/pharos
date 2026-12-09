@@ -323,9 +323,10 @@ class SelfUpdater
      * SQLite only: VACUUM INTO on a connection of its own writes a self-contained,
      * consistent file even mid-write (WAL included) — the app's own connection may
      * sit inside a transaction, where VACUUM is refused. MySQL and Postgres are the
-     * operator's to dump; the screen says so.
+     * operator's to dump; the screen says so. HostUpdater takes the same copy before
+     * it hands a Docker update to the host.
      */
-    protected function backupDatabase(string $backup, ?string $live = null): void
+    public function backupDatabase(string $backup, ?string $live = null): void
     {
         $live ??= DB::getDatabaseName();
 

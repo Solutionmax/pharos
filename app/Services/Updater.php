@@ -13,6 +13,8 @@ use Illuminate\Support\Str;
  *
  * Docker images are updated on the host with Compose. The status file marks
  * external ownership; it does not prove that an update worker is connected.
+ * The updater service of compose.yaml proves that with a heartbeat of its own
+ * (hostUpdater()), and HostUpdater hands it the release to install.
  *
  * On shared hosting there is no daemon and no root, but the app owns its own
  * files, so it can replace them itself. The release check and shared-hosting
@@ -23,6 +25,9 @@ class Updater
     public const CACHE_KEY = 'pharos.update.check';
 
     public const CHECK_INTERVAL_MINUTES = 60;
+
+    /** Seconds without a heartbeat after which the updater service counts as gone. */
+    public const HOST_UPDATER_STALE_AFTER = 120;
 
     /**
      * The newest released_at (Unix seconds) of any manifest this install has
@@ -331,6 +336,55 @@ class Updater
         $latest = $this->latest();
 
         return $latest !== null && version_compare($latest['version'], $this->current(), '>');
+    }
+
+    /**
+     * What the updater service on the Docker host says about itself, or null when
+     * it says nothing. It writes this every 30 seconds into its own volume, which
+     * the app only reads. A file like it on an install that is not managed means nothing.
+     *
+     * @return array{seen_at:int,updater_version:int,image:string,problem:string}|null
+     */
+    public function hostUpdater(): ?array
+    {
+        if (! $this->managed()) {
+            return null;
+        }
+
+        $raw = @file_get_contents(rtrim((string) config('pharos.update.updater_dir'), '/').'/updater.json');
+        $data = is_string($raw) ? json_decode($raw, true) : null;
+
+        if (! is_array($data) || ! is_int($data['seen_at'] ?? null)) {
+            return null;
+        }
+
+        return [
+            'seen_at' => $data['seen_at'],
+            'updater_version' => is_int($data['updater_version'] ?? null) ? $data['updater_version'] : 0,
+            'image' => is_string($data['image'] ?? null) ? $data['image'] : '',
+            'problem' => is_string($data['problem'] ?? null) ? Str::limit($data['problem'], 300) : '',
+        ];
+    }
+
+    /** The updater service said it was there within the last two minutes. */
+    public function hostUpdaterConnected(): bool
+    {
+        $beat = $this->hostUpdater();
+
+        if ($beat === null) {
+            return false;
+        }
+
+        $age = now()->getTimestamp() - $beat['seen_at'];
+
+        // A heartbeat from the future is a clock gone wrong, not a sign of life.
+        return $age < self::HOST_UPDATER_STALE_AFTER && $age > -60;
+    }
+
+    /** Connected, and it found nothing that would stop an update: Install can be offered. */
+    public function hostUpdaterReady(): bool
+    {
+        return $this->hostUpdaterConnected() && ($this->hostUpdater()['problem'] ?? '') === '';
     }
 
     /** Installation metadata written by the Docker entrypoint. */

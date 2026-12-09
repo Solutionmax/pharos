@@ -25,6 +25,8 @@ services:
     volumes:
       - pharos-db:/var/www/html/database/data
       - pharos-storage:/var/www/html/storage
+      # What the updater service reports (heartbeat, progress, log); the app only reads it.
+      - pharos-updater:/var/lib/pharos-updater:ro
     restart: unless-stopped
 
   # Checks need a heartbeat of their own. On shared hosting this is one cron line;
@@ -55,6 +57,40 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # Install on the Updates screen. The app never gets the Docker socket; this service
+  # has it and takes one thing from the app: a release number such as 1.5.1, written to
+  # storage/app/ota/update-request.json. It then sets PHAROS_VERSION in .env, pulls
+  # ghcr.io/solutionmax/pharos:<number>, restarts app and scheduler and starts the old
+  # release again when the new one does not turn healthy. The script ships in the
+  # Pharos image (docker/updater.sh), so it comes with each release.
+  #
+  # The Docker socket is root on this host. To go without it, switch the service off in
+  # a compose.override.yaml next to this file (it survives a new compose.yaml):
+  #   services:
+  #     updater:
+  #       profiles: [manual]
+  # then `docker compose rm -sf updater`, and update by hand with
+  # `docker compose pull && docker compose up -d`; the Updates screen then says so.
+  updater:
+    image: docker:29.10.1-cli
+    entrypoint:
+      - /bin/sh
+      - -c
+      - >-
+        docker run --rm --network none --entrypoint cat "$$PHAROS_UPDATER_FROM" /usr/local/bin/pharos-updater > /tmp/pharos-updater
+        && exec sh /tmp/pharos-updater;
+        echo "pharos-updater: cannot read the updater from $$PHAROS_UPDATER_FROM" >&2; sleep 60; exit 1
+    environment:
+      PHAROS_UPDATER_FROM: ghcr.io/solutionmax/pharos:${PHAROS_VERSION:-latest}
+    network_mode: none
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - .:/project
+      - pharos-storage:/storage
+      - pharos-updater:/var/lib/pharos-updater
+    restart: unless-stopped
+
 volumes:
   pharos-db:
   pharos-storage:
+  pharos-updater:

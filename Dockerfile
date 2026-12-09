@@ -62,7 +62,9 @@ RUN sed -i "s/'version' => env('PHAROS_VERSION', '[^']*')/'version' => env('PHAR
 
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint
 COPY docker/healthcheck.sh /usr/local/bin/pharos-healthcheck
-RUN chmod +x /usr/local/bin/entrypoint /usr/local/bin/pharos-healthcheck
+# Not run here: the updater service of compose.yaml reads it out of this image and runs it.
+COPY docker/updater.sh /usr/local/bin/pharos-updater
+RUN chmod +x /usr/local/bin/entrypoint /usr/local/bin/pharos-healthcheck /usr/local/bin/pharos-updater
 
 EXPOSE 80
 # /up for the app; for the scheduler container, the time of its last check run.

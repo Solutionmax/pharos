@@ -54,6 +54,51 @@ class DockerLayoutTest extends TestCase
         $this->assertStringContainsString('/var/www/html/storage/'.RunChecks::SCHEDULER_MARKER, $healthcheck);
     }
 
+    /** Only the updater service holds the Docker socket; app and scheduler only read what it reports. */
+    public function test_only_the_updater_service_has_the_docker_socket(): void
+    {
+        $compose = (string) file_get_contents(base_path('compose.yaml'));
+        $services = preg_split('/^  (?=[a-z]+:\s*$)/m', (string) strstr($compose, "\nservices:\n"));
+        $byName = [];
+        foreach ($services as $block) {
+            $byName[strtok($block, ':')] = $block;
+        }
+
+        $this->assertSame(1, preg_match_all('/^.*docker\.sock.*$/m', $compose), 'one line in compose.yaml mounts the socket');
+        $this->assertStringContainsString('- /var/run/docker.sock:/var/run/docker.sock', $byName['updater']);
+        $this->assertMatchesRegularExpression('/image: docker:\d+\.\d+\.\d+-cli\n/', $byName['updater'], 'the docker CLI is pinned');
+        $this->assertStringContainsString('network_mode: none', $byName['updater']);
+        $this->assertStringContainsString('- .:/project', $byName['updater']);
+        $this->assertStringContainsString('- pharos-storage:/storage', $byName['updater']);
+        $this->assertStringContainsString('PHAROS_UPDATER_FROM: ghcr.io/solutionmax/pharos:${PHAROS_VERSION:-latest}', $byName['updater']);
+        $this->assertStringContainsString('- pharos-updater:/var/lib/pharos-updater:ro', $byName['app']);
+        $this->assertStringNotContainsString('pharos-updater', $byName['scheduler']);
+        foreach (['app', 'scheduler'] as $name) {
+            $this->assertStringContainsString('image: ghcr.io/solutionmax/pharos:${PHAROS_VERSION:-latest}', $byName[$name], 'the updater sets the tag through PHAROS_VERSION');
+        }
+    }
+
+    public function test_the_image_carries_the_updater_script(): void
+    {
+        $dockerfile = (string) file_get_contents(base_path('Dockerfile'));
+        $script = (string) file_get_contents(base_path('docker/updater.sh'));
+
+        $this->assertStringContainsString('COPY docker/updater.sh /usr/local/bin/pharos-updater', $dockerfile);
+        $this->assertMatchesRegularExpression('/^UPDATER_VERSION=\d+$/m', $script, 'a newer image hands over to its own script by this number');
+        $this->assertStringContainsString('IMAGE="${PHAROS_UPDATER_IMAGE:-ghcr.io/solutionmax/pharos}"', $script);
+        $this->assertStringContainsString('REQUEST="$STORAGE/app/ota/update-request.json"', $script);
+        $this->assertSame(storage_path('app/ota/update-request.json'), config('pharos.update.request_file'));
+    }
+
+    /** docker/updater.sh against a fake docker: tests/docker/updater-test.sh. */
+    public function test_the_updater_script_passes_its_shell_test(): void
+    {
+        exec('sh '.escapeshellarg(base_path('tests/docker/updater-test.sh')).' 2>&1', $output, $status);
+
+        $this->assertSame(0, $status, implode("\n", $output));
+        $this->assertMatchesRegularExpression('/^\d+ passed, 0 failed$/m', implode("\n", $output));
+    }
+
     public function test_the_image_brings_a_mysqldump_for_remote_backups(): void
     {
         $dockerfile = (string) file_get_contents(base_path('Dockerfile'));

@@ -223,6 +223,7 @@ Route::prefix('admin')->name('admin.')->middleware(NoStore::class)->group(functi
 
             Route::get('updates', [UpdateController::class, 'index'])->name('updates');
             Route::post('updates', [UpdateController::class, 'apply'])->name('updates.apply');
+            Route::get('updates/host', [UpdateController::class, 'host'])->name('updates.host');
             Route::post('updates/backup', [UpdateController::class, 'backup'])->name('updates.backup');
             // Before {name}, so "progress" is never read as a backup to download.
             Route::get('updates/backup/progress', [UpdateController::class, 'progress'])->name('updates.backup.progress');
