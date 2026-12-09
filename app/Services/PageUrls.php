@@ -95,11 +95,14 @@ class PageUrls
 
         $page = app(PageContext::class)->page();
         $isPublic = ! str_starts_with($name, 'admin.');
-        if ($isPublic && $page->domain) {
+        $explicit = request()->attributes->get('explicit_status_page', false);
+        // A private page asked by its slug stays on that address (ResolveStatusPage), and so
+        // do its forms and links: its domain has no pass for this visitor and a CSP of its own.
+        $staysHere = $page->is_private && $explicit && ! request()->is('admin/*');
+        if ($isPublic && $page->domain && ! $staysHere) {
             return [$name, $parameters, $page->domain];
         }
 
-        $explicit = request()->attributes->get('explicit_status_page', false);
         if ($page->id === StatusPage::default()->id && ! $explicit) {
             return [$name, $parameters, null];
         }

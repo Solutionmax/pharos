@@ -314,8 +314,9 @@
       @if ($modules['page.show_feed'])<a href="{{ \App\Services\PageUrls::route('public.feed') }}">{{ __('RSS feed') }}</a>@endif
       @if ($modules['page.show_reports'])<a href="{{ \App\Services\PageUrls::route('public.reports') }}">{{ __('Monthly reports') }}</a>@endif
       @if ($modules['page.show_api_link'])<a href="{{ \App\Services\PageUrls::api('components') }}">{{ __('API') }}</a>@endif
-      {{-- A private page: the way to close it again on this device (the lock screen, which offers it). --}}
-      @if ($chrome && app(\App\Services\PageContext::class)->page()->is_private)<a href="{{ url(app(\App\Services\PrivatePages::class)->path(request(), 'private.access')) }}">{{ __('Sign out') }}</a>@endif
+      {{-- A private page: close it again on this device in one click. A private page is never
+           cached (no-store), so the form's token is this visitor's own. --}}
+      @if ($chrome && app(\App\Services\PageContext::class)->page()->is_private)<form class="leave" method="POST" action="{{ url(app(\App\Services\PrivatePages::class)->path(request(), 'private.access')) }}">@csrf @method('DELETE')<button type="submit">{{ __('Sign out') }}</button></form>@endif
       <span>{{ __('Times in :zone', ['zone' => \App\Services\Clock::offsetLabel()]) }}</span>
       @if ($chrome)<span id="live-refresh" class="live-refresh">{{ __('Refreshes every 30 seconds') }}</span>@endif
     </div>
