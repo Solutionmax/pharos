@@ -91,7 +91,7 @@ class User extends Authenticatable
 
     public function canAdministerPage(int $pageId): bool
     {
-        return $this->isAdmin() || $this->activePage($pageId)->wherePivot('role', 'admin')->exists();
+        return $this->isAdmin() || $this->activePage($pageId)->wherePivot('role', '=', 'admin')->exists();
     }
 
     /**

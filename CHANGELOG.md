@@ -96,6 +96,10 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 
 ### Security
 - DOMPurify 3.5.1 in the incident editor. It closes GHSA-qm7q-q8h9-jg8q and GHSA-hrxw-jjj6-2g2j, two ways around the `SAFE_FOR_TEMPLATES` option. The editor does not use that option, so no installation was open to them; the bundle now carries the fixed version anyway. `npm audit` and `composer audit` report no advisories.
+- Laravel 12.76.0. It closes GHSA-584h-q53v-xhgf, GHSA-mgcq-m6gm-6rf9 and GHSA-ghf7-h74p-xxrm (an `X-Forwarded-Prefix` header from a trusted proxy could point generated links, password reset mail among them, at another host) and GHSA-95r9-r7qm-3h5q (memory exhaustion through placeholders in array keys during validation). The one place Pharos uses `wherePivot()` now names its operator, so GHSA-4829-mfp9-g3rr never applies.
+- phpseclib 3.0.59 for SFTP backups. It closes GHSA-q4pw-cp3q-jxmp (a ChaCha20-Poly1305 tag that was not checked on the libsodium engine), GHSA-ppfw-fv95-5g26 (a reconnect that replayed the login) and GHSA-24cm-f9f7-mpgm.
+- Guzzle 7.17.4, for GHSA-q8xj-qg45-4pvq (response header lines read as separate headers).
+- The Docker image is built on PHP 8.5.13 and OpenSSL 3.5.9.
 
 ## [1.4.2] — 2026-12-04
 
