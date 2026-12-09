@@ -20,6 +20,12 @@
 .probe-location,.backup-destination{display:flex;flex-direction:column;gap:12px;min-width:0}
 .probe-location+.probe-location,.backup-destination+.backup-destination{border-top:1px solid var(--line);padding-top:18px;margin-top:18px}
 .probe-location h3,.backup-destination h3{font-size:15px;overflow-wrap:anywhere}
+/* The last Test of a destination: a dot in the colour of the outcome, then when and what. */
+.dest-test{display:flex;gap:8px;align-items:baseline;margin:0;font-size:13px;color:var(--ink-2)}
+.dest-test i{width:7px;height:7px;border-radius:50%;flex:none;transform:translateY(-1px)}
+.dest-test.ok i{background:var(--green)}
+.dest-test.bad i{background:var(--red)}
+.dest-test b{color:var(--ink)}
 .probe-results{display:flex;flex-direction:column;gap:8px}
 .probe-results>div{display:flex;gap:12px;justify-content:space-between;font-size:12.5px;flex-wrap:wrap;overflow-wrap:anywhere;min-width:0}
 .probe-results span{color:var(--ink-3)}

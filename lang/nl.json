@@ -2669,5 +2669,12 @@
     "(1 Operational to 4 Major outage) with the header": "(1 Operationeel tot 4 Grote storing) met de header",
     "Make a token": "Token maken",
     "Step by step": "Stap voor stap",
-    "The source sets this status, so Pharos runs no check of its own here.": "De bron zet deze status, dus Pharos draait hier geen eigen controle."
+    "The source sets this status, so Pharos runs no check of its own here.": "De bron zet deze status, dus Pharos draait hier geen eigen controle.",
+    "Test failed, :time.": "Test mislukt, :time.",
+    "Test passed, :time.": "Test geslaagd, :time.",
+    "Connected, wrote and removed a 1 KB test file in :seconds s.": "Verbonden, een testbestand van 1 KB geschreven en weer verwijderd in :seconds s.",
+    "Test passed: Pharos can write to :name.": "Test geslaagd: Pharos kan schrijven naar :name.",
+    "Test failed. The reason is on the destination.": "Test mislukt. De reden staat bij de bestemming.",
+    "The test file read back from the destination does not match.": "Het testbestand dat terugkwam van de bestemming klopt niet.",
+    "Test": "Testen"
 }

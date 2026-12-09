@@ -2669,5 +2669,12 @@
     "(1 Operational to 4 Major outage) with the header": "(de 1 Operativo a 4 Interrupción grave) con la cabecera",
     "Make a token": "Crear un token",
     "Step by step": "Paso a paso",
-    "The source sets this status, so Pharos runs no check of its own here.": "La fuente fija este estado, así que Pharos no hace aquí ninguna comprobación propia."
+    "The source sets this status, so Pharos runs no check of its own here.": "La fuente fija este estado, así que Pharos no hace aquí ninguna comprobación propia.",
+    "Test failed, :time.": "Prueba fallida, :time.",
+    "Test passed, :time.": "Prueba superada, :time.",
+    "Connected, wrote and removed a 1 KB test file in :seconds s.": "Conectado, se escribió y se eliminó un archivo de prueba de 1 KB en :seconds s.",
+    "Test passed: Pharos can write to :name.": "Prueba superada: Pharos puede escribir en :name.",
+    "Test failed. The reason is on the destination.": "Prueba fallida. El motivo aparece en el destino.",
+    "The test file read back from the destination does not match.": "El archivo de prueba leído del destino no coincide.",
+    "Test": "Probar"
 }

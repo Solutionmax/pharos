@@ -130,6 +130,42 @@ class RemoteBackup
         }
     }
 
+    /**
+     * Connect, write a 1 KB file, read it back and remove it: what a backup needs from
+     * the destination, without making one. The result stays on the destination; the
+     * backup status (last success, last error) is left alone.
+     */
+    public function test(BackupDestination $destination): bool
+    {
+        $started = microtime(true);
+        $name = 'pharos-test-'.bin2hex(random_bytes(6)).'.txt';
+        $body = str_pad("Pharos tested this destination. This file is removed at once; if it is still here, it is safe to delete.\n", 1024, '.');
+        $fs = null;
+        try {
+            $fs = $this->filesystem($destination, 4096, $started + 60);
+            $fs->write($name, $body, ['visibility' => 'private']);
+            $returned = $fs->read($name);
+            $fs->delete($name);
+            if ($returned !== $body) {
+                throw new BackupFailed(__('The test file read back from the destination does not match.'));
+            }
+            $destination->update(['tested_at' => now(), 'test_ms' => (int) round((microtime(true) - $started) * 1000), 'test_error' => null]);
+
+            return true;
+        } catch (\Throwable $e) {
+            try {
+                $fs?->delete($name);
+            } catch (\Throwable) {
+                // Nothing was written, or the connection is gone: the reason below says which.
+            }
+            $secrets = self::secrets($destination);
+            Log::warning('Backup destination test failed.', ['destination' => $destination->id, 'driver' => $destination->driver, 'error' => BackupFailureReason::details($e, $secrets)]);
+            $destination->update(['tested_at' => now(), 'test_ms' => null, 'test_error' => BackupFailureReason::redact(BackupFailureReason::describe($e), $secrets)]);
+
+            return false;
+        }
+    }
+
     /** @return list<string|null> */
     private static function secrets(BackupDestination $destination): array
     {

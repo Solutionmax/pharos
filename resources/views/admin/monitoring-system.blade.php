@@ -39,12 +39,22 @@
             <div class="op-acts"><h3>{{ $destination->name }}</h3><span class="op-pill">{{ strtoupper($destination->driver) }}</span></div>
             <p class="op-dim">{{ __('Last success') }}: {{ $destination->last_success_at?->diffForHumans() ?? __('Never') }}</p>
             @if ($destination->last_error)<p class="errors">{{ $destination->last_error }}</p>@endif
+            @if ($destination->tested_at)
+              <p class="dest-test {{ $destination->test_error ? 'bad' : 'ok' }}"><i aria-hidden="true"></i><span>
+                @if ($destination->test_error)
+                  <b>{{ __('Test failed, :time.', ['time' => $destination->tested_at->format('H:i')]) }}</b> {{ $destination->test_error }}
+                @else
+                  <b>{{ __('Test passed, :time.', ['time' => $destination->tested_at->format('H:i')]) }}</b> {{ __('Connected, wrote and removed a 1 KB test file in :seconds s.', ['seconds' => number_format(($destination->test_ms ?? 0) / 1000, 1)]) }}
+                @endif
+              </span></p>
+            @endif
             @php $isFallback = $fallbackId !== null && $fallbackId === $destination->getKey(); @endphp
             @if ($isFallback)<p class="op-dim"><b>{{ __('Used for the fallback copy. Backups do not go here.') }}</b></p>@endif
             <div class="op-acts">
               @unless ($isFallback)
                 <form method="post" action="{{ route('admin.backup-destinations.run', $destination) }}">@csrf<button class="btn op-sm">{{ __('Back up now') }}</button></form>
               @endunless
+              <form method="post" action="{{ route('admin.backup-destinations.test', $destination) }}">@csrf<button class="btn ghost op-sm">{{ __('Test') }}</button></form>
               <form method="post" action="{{ route('admin.backup-destinations.destroy', $destination) }}">@csrf @method('DELETE')<button class="btn danger op-sm">{{ __('Remove destination') }}</button></form>
             </div>
           </article>

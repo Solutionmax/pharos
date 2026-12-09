@@ -2669,5 +2669,12 @@
     "(1 Operational to 4 Major outage) with the header": "(1 Operational to 4 Major outage) with the header",
     "Make a token": "Make a token",
     "Step by step": "Step by step",
-    "The source sets this status, so Pharos runs no check of its own here.": "The source sets this status, so Pharos runs no check of its own here."
+    "The source sets this status, so Pharos runs no check of its own here.": "The source sets this status, so Pharos runs no check of its own here.",
+    "Test failed, :time.": "Test failed, :time.",
+    "Test passed, :time.": "Test passed, :time.",
+    "Connected, wrote and removed a 1 KB test file in :seconds s.": "Connected, wrote and removed a 1 KB test file in :seconds s.",
+    "Test passed: Pharos can write to :name.": "Test passed: Pharos can write to :name.",
+    "Test failed. The reason is on the destination.": "Test failed. The reason is on the destination.",
+    "The test file read back from the destination does not match.": "The test file read back from the destination does not match.",
+    "Test": "Test"
 }

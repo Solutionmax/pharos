@@ -16,6 +16,7 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 - Pushover destinations show the Pushover logo.
 - **Updates** ends with one quiet line asking for a star on GitHub.
 - With the Brand pack the monthly report PDF carries your logo at the top of every page, the light one from **Appearance › Branding**. Without a key, or without an uploaded logo, the name of the status page stands there. A PNG or WebP logo is drawn with PHP's GD extension, which the Docker image now includes. On a server whose PHP has no GD the name stands there instead; a JPEG logo works everywhere.
+- **Test** on every backup destination: Pharos connects, writes a 1 KB file, reads it back and removes it, without making a backup. The result stays under the name of the destination: when, how long it took, or why it failed.
 
 ### Changed
 - The component edit screen shows only the fields of the chosen source. An **Uptime Kuma** or **API** component shows the address that sets its status, with the step in Kuma or the call to make, in place of a target and limits that did nothing there. A heartbeat keeps its interval, an HTTP check no longer shows the DNS fields, and a TCP check no longer shows the expected text.

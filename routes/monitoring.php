@@ -26,6 +26,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', AuthenticateSession:
     Route::put('system-monitoring/cron', [MonitoringSystemController::class, 'cron'])->name('system-monitoring.cron');
     Route::post('backup-destinations', [MonitoringSystemController::class, 'store'])->name('backup-destinations.store');
     Route::post('backup-destinations/{destination}/run', [MonitoringSystemController::class, 'run'])->middleware('throttle:2,1,pharos-backup-run:')->name('backup-destinations.run');
+    Route::post('backup-destinations/{destination}/test', [MonitoringSystemController::class, 'test'])->middleware('throttle:6,1,pharos-backup-test:')->name('backup-destinations.test');
     Route::delete('backup-destinations/{destination}', [MonitoringSystemController::class, 'destroy'])->name('backup-destinations.destroy');
     Route::put('backup-passphrase', [MonitoringSystemController::class, 'passphrase'])->name('backup-passphrase.update');
     Route::delete('backup-passphrase', [MonitoringSystemController::class, 'removePassphrase'])->name('backup-passphrase.destroy');
