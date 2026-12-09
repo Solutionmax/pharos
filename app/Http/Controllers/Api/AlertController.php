@@ -27,7 +27,8 @@ class AlertController extends Controller
             'alerts' => ['required', 'array', 'max:'.self::MAX_ALERTS],
             'alerts.*' => ['required', 'array'],
             'alerts.*.status' => ['required', 'string', 'in:firing,resolved'],
-            'alerts.*.labels' => ['present', 'array'],
+            // Absent, null or {}: no component label, so the alert is ignored, as documented.
+            'alerts.*.labels' => ['nullable', 'array'],
             'alerts.*.labels.'.self::COMPONENT_LABEL => ['nullable', 'string', 'max:255'],
             'alerts.*.labels.severity' => ['nullable', 'string', 'max:64'],
             'alerts.*.labels.alertname' => ['nullable', 'string', 'max:255'],
@@ -38,7 +39,8 @@ class AlertController extends Controller
         $wanted = [];
         $ignored = [];
         foreach ($data['alerts'] as $i => $alert) {
-            $labels = $alert['labels'];
+            // An empty JSON object leaves no key in the validated data at all.
+            $labels = $alert['labels'] ?? [];
             $name = $labels['alertname'] ?? $alert['fingerprint'] ?? '#'.$i;
             $key = trim((string) ($labels[self::COMPONENT_LABEL] ?? ''));
             if ($key === '') {
