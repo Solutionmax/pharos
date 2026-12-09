@@ -61,6 +61,31 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 - A private page with its own domain, opened on the central address, keeps visitors there: subscribing works, and **Sign out** in its footer signs out. It was a link that did nothing.
 - The "slow down" page on a private page's lock screen shows Pharos instead of the name and logo of another page.
 - Feedback and quote requests count any success answer from Pharos support as delivered. A `200` read as "Could not reach Pharos support".
+- A heartbeat address also takes `GET` and `HEAD`, so `curl https://…/heartbeat/…` from cron works. It answered 405.
+- `/up` answers a plain `OK` instead of a full page that loaded fonts and scripts from other sites.
+- Docker: **Updates** no longer offers a code backup or **Roll back**; in Docker the image is the code.
+- The authenticator app lists two step sign in under your brand name, not "Laravel", also when `APP_NAME` is not set.
+- `php artisan pharos:user` makes a new account an administrator and asks for a password of at least 12 characters.
+- An automatic incident is titled by its cause, such as "HTTP 503", "Expected text missing" or "DNS record does not match", instead of always "unreachable".
+- Destinations: one run of `pharos:notify` sends more than ten messages, newest first. With several destinations, messages waited many minutes.
+- **Send test to me** for a mail template fills `{preferences}`, as the real mail does, and puts `[Test]` before the subject.
+- A page's test mail that fails tells an installation admin the reason the mail server gave.
+- A refused passkey says why, as the server wrote it, such as "The password is incorrect." or "Passkeys require an HTTPS hostname.", instead of "Registration failed".
+- A Signal bridge behind a path prefix, such as `https://host/signal/v2/send`, is accepted.
+- Saving preferences without a service ticked, and a draft postmortem with **Send it once to subscribers** ticked, get a plain message.
+- The page for too many requests names the real wait, such as "Try again in 58 minutes", and keeps you on the form. `/cron/run` answers in JSON.
+- Admin texts, error messages and audit lines go through the translator: Dutch, German and Spanish cover the sign in, the lockout, field errors and about 300 admin texts that were still English. A field error names the field as the form does ("Interval (seconds)"), and a sentence no longer ends with two full stops.
+- A refused action shows the Pharos error page with its reason instead of a bare 403.
+- A backup that cannot start because another one runs says so. An S3 endpoint that is not `https://` says that instead of "must be a valid URL", and a host key mismatch says which key Pharos compares.
+- A refused logo or favicon gets one error instead of three.
+- The installer no longer tries to make the `public/storage` link, which failed in Docker; uploads are served by Pharos itself.
+- **Audit log**: the CSV runs newest first, as the screen, and has a column for the status page. A change of page access names the page and the role ("Harbor: Read only"), and a setting reads as words ("Update: keep backups") with its first value.
+- A private page's lock screen no longer shows the host name, as the docs promise.
+- Status page: a **Skip to content** link for keyboard users, and darker time stamps.
+- Two services on one page can no longer have the same name.
+- Server agent: on Alpine and other BusyBox systems the agent installs into `/etc/crontabs/root`; the installer says when no cron daemon runs; the screen and docs say to leave out `sudo` as root.
+- **Subscribers**: a webhook can be found by its host and shows its number, so two on one host can be told apart. **docs/subscribers.md** explains why a subscriber's address must be public.
+- **Status pages**: the heading without a page limit is translated.
 
 ### Security
 - DOMPurify 3.5.1 in the incident editor. It closes GHSA-qm7q-q8h9-jg8q and GHSA-hrxw-jjj6-2g2j, two ways around the `SAFE_FOR_TEMPLATES` option. The editor does not use that option, so no installation was open to them; the bundle now carries the fixed version anyway. `npm audit` and `composer audit` report no advisories.

@@ -326,6 +326,8 @@ class MailTemplatesTest extends TestCase
             ->put('/admin/mail-templates', ['template' => 'incident_resolved', 'subject' => 'All clear: {incident}', 'body' => "Fixed.\n\n{message}"])
             ->assertRedirect('/admin/mail-templates?template=incident_resolved')
             ->assertSessionHas('status');
+        // QA saw no confirmation after Save: the screen has to show it.
+        $this->get('/admin/mail-templates?template=incident_resolved')->assertSee('<div class="flash">Template saved.</div>', false);
 
         $this->assertSame('All clear: {incident}', Setting::get('mail.template.incident_resolved.subject'));
         $this->assertSame("Fixed.\n\n{message}", Setting::get('mail.template.incident_resolved.body'));
