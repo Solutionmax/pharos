@@ -2676,5 +2676,14 @@
     "Test passed: Pharos can write to :name.": "Test passed: Pharos can write to :name.",
     "Test failed. The reason is on the destination.": "Test failed. The reason is on the destination.",
     "The test file read back from the destination does not match.": "The test file read back from the destination does not match.",
-    "Test": "Test"
+    "Test": "Test",
+    "Resolved at": "Resolved at",
+    "When it ended. Empty: now.": "When it ended. Empty: now.",
+    "Do not send it to subscribers": "Do not send it to subscribers",
+    "For an incident you log after the fact: it goes in the history and the reports, and no mail, webhook or destination gets a message.": "For an incident you log after the fact: it goes in the history and the reports, and no mail, webhook or destination gets a message.",
+    "Log only": "Log only",
+    "Log incident": "Log incident",
+    "Incident \":name\" logged. Nobody was notified.": "Incident \":name\" logged. Nobody was notified.",
+    "An incident cannot end in the future.": "An incident cannot end in the future.",
+    "An incident cannot end before it started.": "An incident cannot end before it started."
 }

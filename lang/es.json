@@ -2676,5 +2676,14 @@
     "Test passed: Pharos can write to :name.": "Prueba superada: Pharos puede escribir en :name.",
     "Test failed. The reason is on the destination.": "Prueba fallida. El motivo aparece en el destino.",
     "The test file read back from the destination does not match.": "El archivo de prueba leído del destino no coincide.",
-    "Test": "Probar"
+    "Test": "Probar",
+    "Resolved at": "Resuelto el",
+    "When it ended. Empty: now.": "Cuándo terminó. Vacío: ahora.",
+    "Do not send it to subscribers": "No enviarlo a los suscriptores",
+    "For an incident you log after the fact: it goes in the history and the reports, and no mail, webhook or destination gets a message.": "Para un incidente que registras a posteriori: entra en el historial y en los informes, y ningún correo, webhook ni destino recibe un mensaje.",
+    "Log only": "Solo registrar",
+    "Log incident": "Registrar incidente",
+    "Incident \":name\" logged. Nobody was notified.": "Incidente \":name\" registrado. No se avisó a nadie.",
+    "An incident cannot end in the future.": "Un incidente no puede terminar en el futuro.",
+    "An incident cannot end before it started.": "Un incidente no puede terminar antes de empezar."
 }

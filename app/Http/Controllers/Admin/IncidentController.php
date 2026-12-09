@@ -9,6 +9,7 @@ use App\Models\Component;
 use App\Models\Incident;
 use App\Models\IncidentTemplate;
 use App\Models\IncidentUpdate;
+use App\Rules\EndedAfterStart;
 use App\Rules\NoTemplatePlaceholders;
 use App\Rules\StartedAlready;
 use App\Services\ComponentRecovery;
@@ -101,13 +102,19 @@ class IncidentController extends Controller
             'pinned' => ['sometimes', 'boolean'],
             'auto_resolve' => ['sometimes', 'boolean'],
             'occurred_at' => ['nullable', 'date', new StartedAlready],
+            'resolved_at' => ['nullable', 'date', new EndedAfterStart($request->input('occurred_at'))],
+            'quiet' => ['sometimes', 'boolean'],
             'components' => ['sometimes', 'array'],
             'components.*' => ['integer', 'min:1', 'max:5'],
         ]);
 
         $status = IncidentStatus::from((int) $data['status']);
+        // Logged after the fact: it ended when it ended, and only then may it stay quiet.
+        $resolved = $status === IncidentStatus::Resolved;
+        $quiet = $resolved && (bool) ($data['quiet'] ?? false);
+        $resolvedAt = $resolved ? ($data['resolved_at'] ?? now()) : null;
 
-        $incident = DB::transaction(function () use ($data, $status) {
+        $incident = DB::transaction(function () use ($data, $status, $resolved, $quiet, $resolvedAt) {
             $incident = Incident::create([
                 'name' => $data['name'],
                 'status' => $status,
@@ -117,7 +124,7 @@ class IncidentController extends Controller
                 'auto_resolve' => (bool) ($data['auto_resolve'] ?? false),
                 'source' => 'manual',
                 'occurred_at' => $data['occurred_at'] ?? now(),
-                'resolved_at' => $status === IncidentStatus::Resolved ? now() : null,
+                'resolved_at' => $resolvedAt,
             ]);
 
             // The form posts components[<id>] = status; a key that is not a component is dropped rather than tripping the foreign key.
@@ -128,18 +135,28 @@ class IncidentController extends Controller
                     continue;
                 }
                 $incident->components()->attach($componentId, ['status' => (int) $componentStatus]);
-                Component::whereKey($componentId)
-                    ->update(['status' => ComponentStatus::from((int) $componentStatus)->value]);
+                // Over already: the history keeps what it hit, the page shows no outage now.
+                if (! $resolved) {
+                    Component::whereKey($componentId)
+                        ->update(['status' => ComponentStatus::from((int) $componentStatus)->value]);
+                }
             }
 
-            IncidentUpdate::create([
+            $update = fn () => IncidentUpdate::create([
                 'incident_id' => $incident->id,
                 'status' => $status,
                 'message' => $data['message'],
-            ]);
+            ] + ($resolved ? ['created_at' => $incident->resolved_at, 'updated_at' => $incident->resolved_at] : []));
+            // Its created hook queues the subscriber mail and webhooks; Log only skips it.
+            $quiet ? IncidentUpdate::withoutEvents($update) : $update();
 
             return $incident;
         });
+
+        if ($quiet) {
+            return redirect()->to(PageUrls::route('admin.incidents'))
+                ->with('status', __('Incident ":name" logged. Nobody was notified.', ['name' => $incident->name]));
+        }
 
         $this->webhook->incidentChanged($incident->fresh('components'), 'incident.created');
 

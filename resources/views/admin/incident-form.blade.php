@@ -56,6 +56,11 @@
               <span class="help">{{ __('Backdate an incident you log afterwards.') }}</span>
               @include('partials.zone-hint')
             </div>
+            <div class="field" data-when-resolved @if ((int) old('status', 1) !== 4) hidden @endif>
+              <label for="resolved_at">{{ __('Resolved at') }}</label>
+              <input id="resolved_at" name="resolved_at" type="datetime-local" value="{{ old('resolved_at') }}">
+              <span class="help">{{ __('When it ended. Empty: now.') }}</span>
+            </div>
           </div>
         </div></li>
 
@@ -100,8 +105,12 @@
             <span class="t"><strong>{{ __('Resolve automatically when checks recover') }}</strong><span class="s">{{ __('Closes the incident after three healthy checks and posts the closing update.') }}</span></span>
             <label class="check"><input type="checkbox" name="auto_resolve" value="1" @checked(old('auto_resolve'))> {{ __('Resolve on recovery') }}</label>
           </div>
+          <div class="switchrow" style="margin-top:10px" data-when-resolved @if ((int) old('status', 1) !== 4) hidden @endif>
+            <span class="t"><strong>{{ __('Do not send it to subscribers') }}</strong><span class="s">{{ __('For an incident you log after the fact: it goes in the history and the reports, and no mail, webhook or destination gets a message.') }}</span></span>
+            <label class="check"><input type="checkbox" name="quiet" value="1" @checked(old('quiet'))> {{ __('Log only') }}</label>
+          </div>
           <div class="actions" style="margin-top:16px">
-            <button class="btn" type="submit">{{ __('Publish incident') }}</button>
+            <button class="btn" type="submit" id="incident-submit" data-publish="{{ __('Publish incident') }}" data-log="{{ __('Log incident') }}">{{ (int) old('status', 1) === 4 && old('quiet') ? __('Log incident') : __('Publish incident') }}</button>
             <a class="btn ghost" href="{{ \App\Services\PageUrls::route('admin.incidents') }}">{{ __('Cancel') }}</a>
           </div>
         </div></li>
@@ -128,4 +137,19 @@
 </form>
 
 <script @nonce defer src="{{ asset('assets/pharos-ops.js') }}?v=0.7.0"></script>
+<script @nonce>
+  // Resolved: the end time and Log only appear, and with Log only the button says what happens.
+  (function () {
+    var submit = document.getElementById('incident-submit');
+    var form = submit.form;
+    function paint() {
+      var status = form.querySelector('input[name="status"]:checked');
+      var resolved = status !== null && status.value === '4';
+      form.querySelectorAll('[data-when-resolved]').forEach(function (el) { el.hidden = !resolved; });
+      submit.textContent = resolved && form.elements.quiet.checked ? submit.dataset.log : submit.dataset.publish;
+    }
+    form.addEventListener('change', paint);
+    paint();
+  })();
+</script>
 @endsection

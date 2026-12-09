@@ -2676,5 +2676,14 @@
     "Test passed: Pharos can write to :name.": "Test geslaagd: Pharos kan schrijven naar :name.",
     "Test failed. The reason is on the destination.": "Test mislukt. De reden staat bij de bestemming.",
     "The test file read back from the destination does not match.": "Het testbestand dat terugkwam van de bestemming klopt niet.",
-    "Test": "Testen"
+    "Test": "Testen",
+    "Resolved at": "Opgelost om",
+    "When it ended. Empty: now.": "Wanneer het voorbij was. Leeg: nu.",
+    "Do not send it to subscribers": "Niet naar abonnees sturen",
+    "For an incident you log after the fact: it goes in the history and the reports, and no mail, webhook or destination gets a message.": "Voor een incident dat je achteraf vastlegt: het komt in de geschiedenis en de rapporten, en geen mail, webhook of bestemming krijgt een bericht.",
+    "Log only": "Alleen vastleggen",
+    "Log incident": "Incident vastleggen",
+    "Incident \":name\" logged. Nobody was notified.": "Incident \":name\" vastgelegd. Niemand is ingelicht.",
+    "An incident cannot end in the future.": "Een incident kan niet in de toekomst eindigen.",
+    "An incident cannot end before it started.": "Een incident kan niet eindigen voordat het begon."
 }
