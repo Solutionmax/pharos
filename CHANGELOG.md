@@ -40,6 +40,27 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 - Resolving an incident no longer sets a component to Operational while another open incident still affects it, so the status page cannot say Operational during an ongoing outage. The component takes the worst status of the incidents still open, and stays Under maintenance while a maintenance window runs. The same goes for a resolving update through the API. The message after **Resolve** names the components that stay affected.
 - An incident can no longer start in the future, in the admin form or through the API. It went live and was mailed to every subscriber at once, and the page counted the days to the start as "so far". The form and the API now refuse a start more than a few minutes ahead and point to scheduled maintenance for planned work.
 - An incident from a template is no longer published while a placeholder is still empty. A variable left out went public and to every subscriber as written, such as "SMTP is down for {{ who }}". **Report an incident** and the API now refuse it and name the placeholders that still need a value.
+- Installer: a wrong installation key returns to the form with a message at the field, and the other fields keep what was typed. When the website cannot open its key file, as after a command ran as root in Docker, the form says what to do instead of showing a server error.
+- The name typed at installation names the default status page too, so the feed, the widget, incident pages and reports no longer say "Status page". An installation whose default page still has that placeholder gets its brand name with this update.
+- A brand name that already ends with "Status" is no longer titled "Status Status" on the page, its share card and its feed.
+- **Check again**, **Install** and `pharos:update` ask the release server also when the automatic check is off; the **Updates** screen no longer promises an hourly check then.
+- Docker: an upload up to 8 MB goes through. PHP's own limit of 2 MB was below the 4 MB the Cachet import promises. A file above the server's limit gets a message that names the limit, and a whole form above it a page that says nothing was saved, instead of a PHP warning on top of the page.
+- **Settings › Mail**: an emptied SMTP host and port fall back to `MAIL_HOST` and `MAIL_PORT` in `.env` again, as the note under the form says. The form refused them, so the old server stayed in use.
+- SQLite: saving an incident while the scheduler writes waits for the database instead of failing with "database is locked". Applies with PHP 8.4 and later, which the Docker image runs.
+- The time a component was last changed is right when it changed twice within one second: it was stored an hour early in a zone east of UTC, and the API answered UTC wall time with the local offset.
+- `POST /api/v1/maintenance` answers the default lead time of 1440 minutes, as `GET` does, instead of `null`.
+- Webhook payloads give the status as the screen shows it: an incident being watched says `Monitoring`, not `Watching`. **docs/subscribers.md** describes the payload.
+- The delivery log counts the attempts a message really had. A call refused at once read "6 attempts"; it says it gave up after one now.
+- Alertmanager and Grafana: an alert with empty or no `labels` is ignored, as the docs say, instead of failing the whole call with a server error.
+- A bare `{unsubscribe}`, `{preferences}` or `{link}` in a mail template is one whole link. Only the start of the address was clickable.
+- A new heartbeat or agent check waits for its first call before it judges, so a job that has not run yet is no outage and no public incident.
+- A check on this machine or a link local address, such as `127.0.0.1`, `localhost` or `169.254.169.254`, is refused when it is saved, for every role. Such checks always failed when they ran.
+- A TCP check needs a port from 1 to 65535. Port 0 or 99999 was saved and failed with a PHP message.
+- The order arrows under **Services** move a service one step, also in a long list where several had the same position. It could jump to the other end.
+- Response time and server charts: **Above the limit** counts the real minutes above the limit. On the 7 and 30 day ranges every slow check counted as a whole bar.
+- A private page with its own domain, opened on the central address, keeps visitors there: subscribing works, and **Sign out** in its footer signs out. It was a link that did nothing.
+- The "slow down" page on a private page's lock screen shows Pharos instead of the name and logo of another page.
+- Feedback and quote requests count any success answer from Pharos support as delivered. A `200` read as "Could not reach Pharos support".
 
 ### Security
 - DOMPurify 3.5.1 in the incident editor. It closes GHSA-qm7q-q8h9-jg8q and GHSA-hrxw-jjj6-2g2j, two ways around the `SAFE_FOR_TEMPLATES` option. The editor does not use that option, so no installation was open to them; the bundle now carries the fixed version anyway. `npm audit` and `composer audit` report no advisories.
