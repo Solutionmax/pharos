@@ -307,6 +307,28 @@ class PrivatePageAccessTest extends TestCase
         $this->get('/access')->assertOk()->assertDontSee('Northwind Private');
     }
 
+    /** A limit trips before the page is known: the error may not fall back on the default page's name and logo. */
+    public function test_an_error_before_the_page_is_known_names_no_page(): void
+    {
+        $this->page->forceFill(['is_private' => false])->save();
+        Setting::put('brand.name', 'Northwind Public');
+        $page = StatusPage::create(['name' => 'Harbour', 'slug' => 'harbour', 'is_published' => true, 'domain' => 'status.harbour.test']);
+        $page->forceFill(['is_private' => true, 'private_password' => 'harbour password'])->save();
+
+        foreach (['/status/harbour/access', 'https://status.harbour.test/access'] as $lock) {
+            $limited = null;
+            for ($try = 0; $try < 12 && $limited === null; $try++) {
+                $response = $this->post($lock, ['password' => 'wrong']);
+                $limited = $response->getStatusCode() === 429 ? $response : null;
+            }
+            $this->assertNotNull($limited, $lock);
+            $limited->assertDontSee('Northwind Public')->assertDontSee('rel="icon"', false);
+        }
+
+        // The public default page keeps its name on its own errors.
+        $this->get('http://localhost/no/such/address')->assertNotFound()->assertSee('Northwind Public');
+    }
+
     public function test_the_lock_screen_only_sends_visitors_to_this_host(): void
     {
         foreach (['//evil.test/x', 'https://evil.test/', '/\\evil.test', "/\tevil", 'incidents/1'] as $to) {

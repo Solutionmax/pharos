@@ -26,6 +26,28 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  */
 class PrivatePages
 {
+    /**
+     * Does this request ask for a private page by its slug or its own domain? For an
+     * error that comes before the page is resolved, such as a limit that trips or an
+     * address the router does not know: the page in context is then the default one.
+     */
+    public static function asked(Request $request): bool
+    {
+        $slug = $request->route()?->parameter('slug')
+            ?? (preg_match('#^status/([^/]+)#', $request->path(), $match) ? $match[1] : null);
+        $host = strtolower($request->getHost());
+        $foreignHost = $host !== strtolower((string) parse_url(config('app.url'), PHP_URL_HOST));
+        if (! is_string($slug) && ! $foreignHost) {
+            return false;
+        }
+
+        return StatusPage::where('is_private', true)
+            ->where(fn ($query) => $query
+                ->when(is_string($slug), fn ($query) => $query->orWhere('slug', $slug))
+                ->when($foreignHost, fn ($query) => $query->orWhere('domain', $host)))
+            ->exists();
+    }
+
     /** The lock screen and its two forms answer anyone. */
     public const DOOR = ['private.access', 'private.unlock', 'private.leave'];
 

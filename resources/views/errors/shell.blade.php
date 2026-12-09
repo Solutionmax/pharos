@@ -12,7 +12,8 @@
 @php
   $safe = fn (callable $read, mixed $fallback) => rescue($read, $fallback, false);
   // A private page names nothing on an error, whoever asks: not its name, logo or favicon.
-  $hidden = $safe(fn () => app(\App\Services\PageContext::class)->page()->is_private, false);
+  // Nor the default page's, when the error comes before the private page was known.
+  $hidden = $safe(fn () => app(\App\Services\PageContext::class)->page()->is_private || \App\Services\PrivatePages::asked(request()), false);
   $errorName = $hidden ? null : $safe(fn () => $branding->name(), 'Pharos');
   $errorTheme = $safe(fn () => $branding->theme(), 'system');
   $whiteLabel = $safe(fn () => $branding->creditHidden(), false);
