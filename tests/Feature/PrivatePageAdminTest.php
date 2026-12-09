@@ -208,6 +208,17 @@ class PrivatePageAdminTest extends TestCase
         }
     }
 
+    public function test_a_private_page_wears_its_badge_in_the_list_and_the_page_picker(): void
+    {
+        $this->actingAs($this->admin)->get('/admin/pages')->assertOk()->assertDontSee('priv-badge');
+
+        $this->page->forceFill(['is_private' => true])->save();
+
+        $this->get('/admin/pages')->assertOk()->assertSee('class="priv-badge"', false);
+        $this->get("/admin/pages/{$this->page->id}/overview")->assertOk()
+            ->assertSeeInOrder(['<summary class="nav">', 'Harbour customers', 'class="priv-badge"'], false);
+    }
+
     public function test_the_plans_say_private_pages_come_with_supported(): void
     {
         $this->assertContains(['label' => 'Private status pages', 'from' => 'No', 'to' => 'With a password'], LicencePlan::read(app(License::class))->changes('supported'));

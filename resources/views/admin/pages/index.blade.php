@@ -43,9 +43,7 @@
             @else
               <span class="pill off">{{ __('Unpublished') }}</span>
             @endif
-            @if ($page->is_private)
-              <span class="pill off">{{ __('Private') }}</span>
-            @endif
+            @include('partials.private-badge', ['badgePage' => $page])
           </div>
         </div>
         <span class="pg-live s-tone-{{ $state?->tone() ?? 'n' }}">

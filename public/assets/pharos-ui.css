@@ -476,3 +476,9 @@ html.pui-locked{overflow:hidden}
 .ov .sub{font-size:13px;color:var(--ink-3)}
 .ov-steps .sub{font-size:12px}
 @media(max-width:900px){.navsearch kbd{display:none}}
+
+/* ---------- private page badge: violet, a colour no status uses ---------- */
+.priv-badge{--priv:#6d28d9;--priv-tint:9%;display:inline-flex;align-items:center;gap:4px;flex:none;padding:1px 8px;border-radius:999px;font-size:11.5px;font-weight:600;line-height:1.5;white-space:nowrap;color:var(--priv);background:color-mix(in srgb,var(--priv) var(--priv-tint),transparent);border:1px solid color-mix(in srgb,var(--priv) 35%,transparent)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .priv-badge{--priv:#a98bff;--priv-tint:18%}}
+:root[data-theme="dark"] .priv-badge{--priv:#a98bff;--priv-tint:18%}
+.page-switcher>summary .priv-badge{padding:0 6px;font-size:10.5px}

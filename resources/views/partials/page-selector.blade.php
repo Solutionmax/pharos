@@ -13,6 +13,7 @@
     @if (! $viewPages && $selectedPage)<span class="pdot summary-dot s-{{ $stateOf($selectedPage)?->tone() ?? 'n' }}" aria-hidden="true"></span>@endif
     <span class="page-name">
       <span class="page-title">{{ $viewPages ? __('View status page') : ($selectedPage?->name ?? __('Choose a page')) }}</span>
+      @if (! $viewPages && $selectedPage) @include('partials.private-badge', ['badgePage' => $selectedPage]) @endif
       @if ($viewPages)
         <span class="page-tag page-tag--slate">{{ $menuPages->count() }} {{ __('published') }}</span>
       @elseif ($selectedPage)
@@ -37,6 +38,7 @@
           <span class="pdot s-{{ $stateOf($menuPage)?->tone() ?? 'n' }}" aria-hidden="true"></span>
           <span class="page-name">
             <span class="page-title" title="{{ $menuPage->name }}">{{ $menuPage->name }}</span>
+            @include('partials.private-badge', ['badgePage' => $menuPage])
             @include('partials.page-tag', ['tagPage' => $menuPage])
             <span class="page-note">{{ __(\App\Services\PageStatus::label($stateOf($menuPage))) }}, {{ $viewPages ? ($menuPage->id === $selectedPageId ? __('currently selected') : __('published')) : ($menuPage->is_published ? __('published') : __('draft, not public')) }}</span>
           </span>

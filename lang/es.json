@@ -2330,5 +2330,6 @@
     "Yesterday": "Ayer",
     ":name, CPU and RAM use over the last 24 hours, in percent.": ":name, uso de CPU y RAM en las últimas 24 horas, en porcentaje.",
     "Now: CPU :cpu, RAM :ram.": "Ahora: CPU :cpu, RAM :ram.",
-    "No reports in the last 24 hours.": "Sin informes en las últimas 24 horas."
+    "No reports in the last 24 hours.": "Sin informes en las últimas 24 horas.",
+    "Private: only people with the password can open it": "Privada: solo quien tenga la contraseña puede abrirla"
 }
