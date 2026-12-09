@@ -6,6 +6,8 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 
 ## [Unreleased]
 
+## [1.5.1] — 2026-12-09
+
 ### Added
 - **Docker: Install on the Updates screen updates the container too**, through the new `updater` service in `compose.yaml`. Install checks the signed manifest, copies the database to `storage/app/backups` and hands the release number to the updater, which sets `PHAROS_VERSION` in `.env`, pulls `ghcr.io/solutionmax/pharos:<version>` and restarts the app and the scheduler. When the new release does not turn healthy within three minutes it starts the old one again, and the Updates screen says why. `pharos:update` inside the container asks the updater the same way. The updater holds the Docker socket, so it takes nothing from the app but a plain version number newer than the one that runs, and pulls no other image; the README says how to leave it out. See [docs/updates.md](docs/updates.md).
 - **One step for an existing Docker install**: take the new `compose.yaml` once (run the installer again, `git pull`, or download it), then `docker compose pull && docker compose up -d`. Until then the Updates screen shows that step and the command to update by hand, as before.

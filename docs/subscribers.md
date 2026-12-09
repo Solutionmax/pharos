@@ -87,7 +87,7 @@ next update. With every channel off there is no "Get notified" button at all,
 and the sidebar shows a small "off" next to Subscribers.
 
 "Get notified" shows a tab per channel that is on. With only email on there are
-no tabs and the form is exactly the one from before 1.5.0, so an install changes
+no tabs and the form is exactly the one from before 1.5.1, so an install changes
 nothing until someone switches the webhook on. Email also needs a working mail
 transport; webhook does not. The [fallback copy](monitoring.md#fallback-copy-of-the-public-pages) never has
 the form, whatever is switched on: a static file cannot sign anyone up.
