@@ -24,6 +24,7 @@
         @if ($installKey !== null)
           <code id="agent-line" tabindex="0">{{ \App\Services\AgentScript::installLine($installKey) }}</code>
           <div class="ok wait"><i></i>{{ __('Copy the line now. It is shown only this once: Pharos keeps only a fingerprint of the key.') }}</div>
+          <div class="ok wait"><i></i>{{ __('Signed in as root, or a server without sudo: leave out the word sudo.') }}</div>
         @endif
         @if ($agent->reported_at)
           <div @class(['ok', 'late' => $silent])><i></i>{{ __('Last report :ago from :host', ['ago' => \App\Services\ServerStrip::ago($agent->reported_at), 'host' => $last['host'] ?? '']) }}@if (! empty($last['os'])) · {{ $last['os'] }}@endif @if (isset($last['cores'])) · {{ trans_choice(':count core|:count cores', $last['cores'], ['count' => $last['cores']]) }}@endif @if (isset($last['mem_total'])) · {{ \App\Services\ServerChart::size($last['mem_total']) }}@endif</div>

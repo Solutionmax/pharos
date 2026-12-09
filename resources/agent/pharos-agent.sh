@@ -25,6 +25,8 @@ BIN=/usr/local/bin/pharos-agent
 CONF=/etc/pharos-agent.conf
 UNIT=/etc/systemd/system/pharos-agent
 CRON=/etc/cron.d/pharos-agent
+CRONTAB=/etc/crontabs/root
+CRONLINE="* * * * * $BIN run >/dev/null 2>&1"
 
 say() { printf '%s\n' "$*"; }
 fail() { printf 'pharos-agent: %s\n' "$*" >&2; exit 1; }
@@ -217,6 +219,11 @@ report() {
 
 # ---- install and uninstall ----------------------------------------------------------
 
+# A cron file alone sends nothing: a minimal system or a container may have no daemon running.
+cron_runs() {
+  grep -qsxE 'cron|crond' /proc/[0-9]*/comm
+}
+
 install_agent() {
   key=$1
   [ "$(uname -s)" = Linux ] || fail 'the agent runs on Linux only.'
@@ -267,11 +274,19 @@ EOF
     systemctl enable --now pharos-agent.timer >/dev/null 2>&1 || fail 'systemd did not start the timer.'
     rm -f "$CRON"
     say 'Installed. systemd runs the agent every minute (pharos-agent.timer).'
-  else
-    [ -d /etc/cron.d ] || fail 'neither systemd nor /etc/cron.d is here to run the agent.'
+  elif [ -d /etc/cron.d ]; then
     printf '* * * * * root %s run >/dev/null 2>&1\n' "$BIN" > "$CRON"
     chmod 0644 "$CRON"
     say "Installed. cron runs the agent every minute ($CRON)."
+    cron_runs || say 'No cron daemon runs here yet: start it (for example: service cron start), or no report arrives.'
+  elif [ -d /etc/crontabs ]; then
+    # Alpine and other BusyBox systems: crond reads one crontab per user.
+    touch "$CRONTAB" || fail "cannot write $CRONTAB"
+    grep -qxF "$CRONLINE" "$CRONTAB" || printf '%s\n' "$CRONLINE" >> "$CRONTAB" || fail "cannot write $CRONTAB"
+    say "Installed. crond runs the agent every minute ($CRONTAB)."
+    cron_runs || say 'No cron daemon runs here yet: start it (for example: rc-service crond start), or no report arrives.'
+  else
+    fail 'neither systemd nor cron is here to run the agent.'
   fi
   PHAROS_KEY=$key
   report once || true
@@ -281,6 +296,10 @@ uninstall_agent() {
   [ "$(id -u)" = 0 ] || fail 'uninstall as root: put sudo before it.'
   if command -v systemctl >/dev/null 2>&1; then
     systemctl disable --now pharos-agent.timer >/dev/null 2>&1 || true
+  fi
+  if [ -f "$CRONTAB" ]; then
+    { grep -vxF "$CRONLINE" "$CRONTAB" || true; } > "$CRONTAB.pharos" && cat "$CRONTAB.pharos" > "$CRONTAB"
+    rm -f "$CRONTAB.pharos"
   fi
   rm -f "$UNIT.service" "$UNIT.timer" "$CRON" "$CONF" "$BIN"
   if command -v systemctl >/dev/null 2>&1; then

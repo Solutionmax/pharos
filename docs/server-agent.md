@@ -21,7 +21,8 @@ for Windows or macOS.
    ```
 
 3. Run that line once on the server. The first report arrives within a minute, and the edit screen
-   says when it came and from which machine.
+   says when it came and from which machine. Signed in as root, or on a server without `sudo`
+   (a minimal Debian or a container), leave out the word `sudo`.
 
 The key in the line (`pa_` and 32 letters and digits) belongs to this one component. Anyone with
 the key can send numbers for this server, so treat the line like a password. **Make a new key**
@@ -52,6 +53,10 @@ Root is not needed, but without it the agent may not be allowed to read Docker.
 | `/etc/pharos-agent.conf` | The Pharos address and the key, readable by root only. |
 | `/etc/systemd/system/pharos-agent.service` and `.timer` | Runs the agent every minute. |
 | `/etc/cron.d/pharos-agent` | Only where there is no systemd: the same, every minute. |
+| A line in `/etc/crontabs/root` | Alpine and other BusyBox systems without `/etc/cron.d`: the same, every minute. |
+
+Without systemd, a cron daemon has to run for the reports to go out. The installer says so when it
+sees none (`service cron start` on Debian, `rc-service crond start` on Alpine).
 
 Commands on the server:
 
@@ -102,7 +107,7 @@ contents of containers, environment variables or logs.
 - It never starts, stops, restarts or changes a container, and never changes anything else on the
   server. Towards Docker it only runs `docker ps`, `docker inspect` and `docker stats`.
 - It writes only its own files listed above, and temporary files that it removes again.
-- The key never appears on a command line: it goes to curl on standard input.
+- Once installed, the key never appears on a command line: it goes to curl on standard input. The install line itself carries it once, so it can show up in the shell history of whoever ran it.
 
 ## Limits and what happens above them
 
