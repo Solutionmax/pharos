@@ -76,7 +76,7 @@
             </td>
             <td>
               <span class="op-verb">{{ $entry->actionLabel() }}</span>
-              @if ($entry->subject_label)<div style="font-weight:600;font-size:13px">{{ $entry->subject_label }}</div>@endif
+              @if ($entry->subject_label)<div style="font-weight:600;font-size:13px">{{ $entry->subjectText() }}</div>@endif
               @if ($entry->statusPage)<div class="sub">{{ $entry->statusPage->name }}</div>@endif
             </td>
             <td>

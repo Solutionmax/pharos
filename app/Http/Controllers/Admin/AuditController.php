@@ -65,7 +65,7 @@ class AuditController extends Controller
                     $changes = collect($e->changes ?? [])
                         ->map(fn ($c, $field) => is_array($c) ? $field.': '.(AuditEntry::text($c['from'] ?? null, (string) $field) ?? 'empty').' → '.(AuditEntry::text($c['to'] ?? null, (string) $field) ?? 'empty') : $field.': '.$c)
                         ->implode('; ');
-                    fputcsv($out, array_map(Csv::cell(...), [$e->created_at->toIso8601String(), $e->status_page_id === null ? '' : ($pages[$e->status_page_id] ?? '#'.$e->status_page_id), $e->actor, $e->ip, $e->action, $e->subject_label, $changes]), ',', '"', '');
+                    fputcsv($out, array_map(Csv::cell(...), [$e->created_at->toIso8601String(), $e->status_page_id === null ? '' : ($pages[$e->status_page_id] ?? '#'.$e->status_page_id), $e->actor, $e->ip, $e->action, $e->subjectText(), $changes]), ',', '"', '');
                 }
             }, 'id');
 

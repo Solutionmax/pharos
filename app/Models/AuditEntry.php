@@ -52,6 +52,16 @@ class AuditEntry extends Model
         return $lines;
     }
 
+    /** The subject as shown: a setting is stored under its key, "update.keep_backups" reads "Update: keep backups". */
+    public function subjectText(): ?string
+    {
+        $label = $this->subject_label;
+
+        return $label !== null && in_array($this->subject_type, ['Setting', 'StatusPageSetting'], true)
+            ? self::words(str_replace('.', ': ', $label))
+            : $label;
+    }
+
     /**
      * One side of a change as text. Page access stores a list per side
      * (page id => role); printed as is, that stops the page and the download.

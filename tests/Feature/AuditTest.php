@@ -220,7 +220,7 @@ class AuditTest extends TestCase
         $this->assertStringContainsString('attachment; filename=', $response->headers->get('content-disposition'));
 
         $csv = $response->streamedContent();
-        $this->assertStringStartsWith("\xEF\xBB\xBF\"when (UTC)\",actor,ip,action,subject,changes\n", $csv);
+        $this->assertStringStartsWith("\xEF\xBB\xBF\"when (UTC)\",page,actor,ip,action,subject,changes\n", $csv);
         $this->assertStringContainsString('"API token: deploy",203.0.113.9,component.updated,Website,"status: Operational → Major outage"', $csv);
         $this->assertStringNotContainsString('Anita', $csv, 'the filter applies to the download too');
     }
@@ -256,7 +256,7 @@ class AuditTest extends TestCase
 
         $this->assertStringContainsString(',"C:\\""web"""', $csv);
         $row = str_getcsv(explode("\n", trim($csv))[1], ',', '"', '');
-        $this->assertSame('C:\\"web"', $row[4]);
+        $this->assertSame('C:\\"web"', $row[5]);
     }
 
     /** A backup line stores a plain name, not a from/to pair; it must not read as "— → —". */
@@ -279,10 +279,10 @@ class AuditTest extends TestCase
         AuditEntry::create(['actor' => 'Anita', 'action' => 'user.page_access_changed', 'subject_label' => 'Bram', 'changes' => ['pages' => ['from' => [], 'to' => [3 => 'editor', 7 => 'viewer']]], 'created_at' => now()]);
         AuditEntry::create(['actor' => 'Anita', 'action' => 'component.updated', 'subject_label' => 'After the access line', 'changes' => [], 'created_at' => now()]);
 
-        $this->actingAs($user)->get(route('admin.audit'))->assertOk()->assertSee('3: editor, 7: viewer');
+        $this->actingAs($user)->get(route('admin.audit'))->assertOk()->assertSee('#3: Editor, #7: Read only');
 
         $csv = $this->actingAs($user)->get(route('admin.audit.export'))->streamedContent();
-        $this->assertStringContainsString('pages: empty → 3: editor, 7: viewer', $csv);
+        $this->assertStringContainsString('pages: empty → #3: Editor, #7: Read only', $csv);
         $this->assertStringContainsString('After the access line', $csv, 'the download goes on past the access line');
     }
 

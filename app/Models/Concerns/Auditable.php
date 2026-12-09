@@ -19,7 +19,7 @@ trait Auditable
 {
     public static function bootAuditable(): void
     {
-        static::created(fn ($model) => Audit::record($model->auditAction('created'), $model));
+        static::created(fn ($model) => Audit::record($model->auditAction('created'), $model, $model->auditCreated()));
 
         static::updating(function ($model) {
             $changes = $model->auditFilter(
@@ -49,6 +49,19 @@ trait Auditable
     public function auditFilter(array $changes): array
     {
         return $changes;
+    }
+
+    /**
+     * What a new row records besides that it was made: nothing for most models, where
+     * the name says it; a setting's first value, which is otherwise lost.
+     *
+     * @return array<string, mixed>
+     */
+    public function auditCreated(): array
+    {
+        return $this->auditAction('created') === 'setting.created'
+            ? $this->auditFilter(['value' => ['from' => null, 'to' => $this->getAttribute('value')]])
+            : [];
     }
 
     /** @return array<int, string> */
