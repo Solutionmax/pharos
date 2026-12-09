@@ -34,6 +34,9 @@ class SignRelease extends Command
 
     protected $description = 'Sign a release manifest (vendor side)';
 
+    /** Needs the vendor's secret key: not listed for the people running Pharos. */
+    protected $hidden = true;
+
     public function handle(): int
     {
         $releasedAt = $this->option('released-at') ?: now('UTC')->format('Y-m-d\\TH:i:s\\Z');

@@ -169,6 +169,26 @@ class RolesTest extends TestCase
         $this->assertTrue(User::where('email', 'tom@example.com')->first()->isAdmin());
     }
 
+    /** "Create or update an admin user": a new account is one, unless --role says otherwise. */
+    public function test_the_cli_makes_a_new_account_an_admin_and_keeps_an_existing_role(): void
+    {
+        $this->artisan('pharos:user', ['email' => 'new@example.com'])->assertSuccessful();
+        $this->assertTrue(User::where('email', 'new@example.com')->first()->isAdmin());
+
+        $this->artisan('pharos:user', ['email' => $this->member->email])->assertSuccessful();
+        $this->assertFalse($this->member->fresh()->isAdmin());
+    }
+
+    /** The installer's rule: at least 12 characters. */
+    public function test_the_cli_refuses_a_short_password(): void
+    {
+        $this->artisan('pharos:user', ['email' => 'short@example.com', '--password' => 'Short1'])
+            ->expectsOutputToContain('at least 12 characters')
+            ->assertFailed();
+
+        $this->assertNull(User::where('email', 'short@example.com')->first());
+    }
+
     public function test_the_cli_refuses_a_role_that_does_not_exist(): void
     {
         $this->artisan('pharos:user', ['email' => 'tom@example.com', '--role' => 'wizard'])

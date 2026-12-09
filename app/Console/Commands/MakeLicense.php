@@ -22,6 +22,9 @@ class MakeLicense extends Command
 
     protected $description = 'Sign a licence key (vendor side)';
 
+    /** Needs the vendor's secret key: not listed for the people running Pharos. */
+    protected $hidden = true;
+
     public function handle(): int
     {
         $path = $this->option('key') ?: config('pharos.license_secret_file');
