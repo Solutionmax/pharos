@@ -71,9 +71,13 @@ class IncidentNoticeMail extends Mailable
             'preferences' => $this->subscriber->preferencesUrl(),
             'when' => $this->update->created_at->translatedFormat('j F Y, H:i'),
             'name' => MailTemplates::nameFor($this->subscriber->email),
-            // Same rule as the status page: resolved is green, a major outage red, anything else open is orange.
-            'tone' => $this->update->status === IncidentStatus::Resolved ? 'ok'
-                : ((int) ($incident->components->max('pivot.status') ?? 0) >= 4 ? 'b' : 'p'),
+            // The status sets the colour: resolved green, monitoring blue (a red "Monitoring" read as a
+            // step back). While it is investigated or identified, the impact: major red, the rest orange.
+            'tone' => match ($this->update->status) {
+                IncidentStatus::Resolved => 'ok',
+                IncidentStatus::Watching => 'm',
+                default => (int) ($incident->components->max('pivot.status') ?? 0) >= 4 ? 'b' : 'p',
+            },
         ]);
     }
 }

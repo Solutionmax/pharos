@@ -105,6 +105,21 @@ class MailTemplatesTest extends TestCase
         $this->assertStringContainsString('The link is good for 24 hours.', $text);
     }
 
+    /** A red "Monitoring" read as a step back: the colour of a mail follows its status, the impact only while it is open. */
+    public function test_the_colour_of_an_incident_mail_follows_its_status(): void
+    {
+        $subscriber = $this->subscriber();
+        $incident = $this->incident();
+        $incident->components()->updateExistingPivot($incident->components->first()->id, ['status' => 4]);
+        $colour = fn (IncidentStatus $status) => (new IncidentNoticeMail($this->update($incident->fresh(), 'x', $status), $subscriber))->render();
+
+        $this->assertStringContainsString('#f04438', $colour(IncidentStatus::Identified));
+        $monitoring = $colour(IncidentStatus::Watching);
+        $this->assertStringContainsString('#2e90fa', $monitoring);
+        $this->assertStringNotContainsString('#f04438', $monitoring);
+        $this->assertStringContainsString('#12b76a', $colour(IncidentStatus::Resolved));
+    }
+
     public function test_the_default_incident_mail_says_what_phase_one_said(): void
     {
         Setting::put('brand.name', 'Acme Cloud');
