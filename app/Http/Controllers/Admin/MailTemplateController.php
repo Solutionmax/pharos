@@ -71,6 +71,8 @@ class MailTemplateController extends Controller
         $user = $request->user();
         $key = $request->input('template');
         $rendered = $this->templates->render($key, $this->templates->sample($key, $user), $request->input('subject'), $request->input('body'));
+        // So it is never mistaken for a real notice in the inbox.
+        $rendered['subject'] = '[Test] '.$rendered['subject'];
 
         try {
             app(MailConfig::class)->sendTo($user->email, new TemplatePreviewMail($rendered));

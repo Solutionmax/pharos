@@ -303,6 +303,7 @@ class MailTemplates
                 'ends' => $start->copy()->addHours(2)->translatedFormat('j F Y, H:i'),
                 'link' => PageUrls::route('status'),
                 'unsubscribe' => PageUrls::onPage('unsubscribe/preview'),
+                'preferences' => PageUrls::onPage('subscribe/preferences/preview'),
                 'name' => $name,
                 'tone' => 'm',
             ];
@@ -316,6 +317,7 @@ class MailTemplates
                 'components' => 'Mail, Outbound queue',
                 'link' => PageUrls::route('status'),
                 'unsubscribe' => PageUrls::onPage('unsubscribe/preview'),
+                'preferences' => PageUrls::onPage('subscribe/preferences/preview'),
                 'when' => Clock::now()->translatedFormat('j F Y, H:i'),
                 'name' => $name,
                 'tone' => 'n',
@@ -336,6 +338,7 @@ class MailTemplates
             'components' => 'Mail, Outbound queue',
             'link' => PageUrls::route('status'),
             'unsubscribe' => PageUrls::onPage('unsubscribe/preview'),
+            'preferences' => PageUrls::onPage('subscribe/preferences/preview'),
             'when' => Clock::now()->translatedFormat('j F Y, H:i'), // the customer's zone, like a real notice
             'name' => $name,
             'tone' => $key === 'incident_resolved' ? 'ok' : 'p',

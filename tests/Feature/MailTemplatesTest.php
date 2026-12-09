@@ -387,14 +387,17 @@ class MailTemplatesTest extends TestCase
         $this->grantBrandPack();
 
         $this->actingAs($this->admin)
-            ->post('/admin/mail-templates/test', ['template' => 'incident_opened', 'subject' => 'Trial {incident}', 'body' => 'Hello {name}'])
+            ->post('/admin/mail-templates/test', ['template' => 'incident_opened', 'subject' => 'Trial {incident}', 'body' => "Hello {name}\n\n- Manage: {preferences}"])
             ->assertRedirect('/admin/mail-templates?template=incident_opened')
             ->assertSessionHas('status', 'Test email sent to raymon@example.net.');
+        $this->actingAs($this->admin)->get('/admin/mail-templates?template=incident_opened')->assertSee('Test email sent to raymon@example.net.');
 
+        // Marked as a test, and every tag filled in as in a real mail.
         Mail::assertSent(TemplatePreviewMail::class, function ($mail) {
             return $mail->hasTo('raymon@example.net')
-                && $mail->envelope()->subject === 'Trial Outbound email delayed'
-                && str_contains($mail->render(), 'Hello raymon');
+                && $mail->envelope()->subject === '[Test] Trial Outbound email delayed'
+                && str_contains($mail->render(), 'Hello raymon')
+                && ! str_contains($mail->render(), '{preferences}');
         });
         $this->assertSame(1, AuditEntry::where('action', 'mail.test')->count());
     }
