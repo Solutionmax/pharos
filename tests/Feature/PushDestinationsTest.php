@@ -198,7 +198,8 @@ class PushDestinationsTest extends TestCase
         $service->incidentChanged($this->incident(), 'incident.created');
         $this->assertSame(0, $service->sendPending());
         // The monthly limit does not lift by asking again, and too many refusals get an address blocked.
-        $this->assertSame(6, WebhookDelivery::sole()->attempts);
+        $this->assertSame(1, WebhookDelivery::sole()->attempts);
+        $this->assertTrue(WebhookDelivery::sole()->gaveUp());
     }
 
     public function test_pushover_keys_are_checked_and_never_flashed_back(): void

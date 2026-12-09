@@ -42,7 +42,7 @@
       <tbody>
       @foreach ($deliveries as $delivery)
         @php
-          [$tone, $word] = $delivery->sent_at ? ['ok', 'Delivered'] : ($delivery->attempts >= 6 ? ['b', 'Failed'] : ['w', 'Retrying']);
+          [$tone, $word] = $delivery->sent_at ? ['ok', 'Delivered'] : ($delivery->gaveUp() ? ['b', 'Failed'] : ['w', 'Retrying']);
         @endphp
         <tr>
           <td class="num" style="white-space:nowrap">{{ $delivery->created_at?->setTimezone(\App\Services\Clock::timezone())->translatedFormat('j M H:i') }}</td>

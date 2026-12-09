@@ -122,8 +122,8 @@ class IntegrationController extends Controller
             ->when($filters['delivery_channel'] ?? null, fn ($q, $format) => $q->whereHas('endpoint', fn ($e) => $e->where('format', $format)));
         match ($filters['delivery_status'] ?? '') {
             'delivered' => $deliveries->whereNotNull('sent_at'),
-            'pending' => $deliveries->whereNull('sent_at')->where('attempts', '<', 6),
-            'failed' => $deliveries->whereNull('sent_at')->where('attempts', '>=', 6),
+            'pending' => $deliveries->pending(),
+            'failed' => $deliveries->failed(),
             default => null,
         };
         $week = now()->subDays(7);
@@ -134,8 +134,8 @@ class IntegrationController extends Controller
             'deliveries' => $deliveries->with('endpoint')->latest('id')->paginate(10, ['*'], 'deliveries_page')->withQueryString(),
             'counters' => [
                 'delivered' => $owned()->whereNotNull('sent_at')->where('sent_at', '>=', $week)->count(),
-                'pending' => $owned()->whereNull('sent_at')->where('attempts', '<', 6)->count(),
-                'failed' => $owned()->whereNull('sent_at')->where('attempts', '>=', 6)->where('created_at', '>=', $week)->count(),
+                'pending' => $owned()->pending()->count(),
+                'failed' => $owned()->failed()->where('created_at', '>=', $week)->count(),
             ],
         ]);
     }

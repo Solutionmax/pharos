@@ -385,7 +385,8 @@ class PageDeliveryTest extends TestCase
 
         $this->assertSame(0, app(OutgoingWebhook::class)->sendPending());
         Http::assertNothingSent();
-        $this->assertSame(6, WebhookDelivery::firstOrFail()->attempts);
+        $this->assertSame(0, WebhookDelivery::firstOrFail()->attempts);
+        $this->assertTrue(WebhookDelivery::firstOrFail()->gaveUp());
 
         $draft = StatusPage::create(['name' => 'Draft', 'slug' => 'draft-webhook', 'is_published' => false]);
         $this->onPage($draft, function () {

@@ -133,13 +133,12 @@ class OutgoingWebhook
         }
         $sent = 0;
         try {
-            $due = WebhookDelivery::whereNull('sent_at')->where('attempts', '<', 6)
-                ->where('next_attempt_at', '<=', now())->oldest('id')->limit(10)->get();
+            $due = WebhookDelivery::pending()->where('next_attempt_at', '<=', now())->oldest('id')->limit(10)->get();
             foreach ($due as $delivery) {
                 $sent += app(PageContext::class)->run($delivery->status_page_id, function () use ($delivery) {
                     $page = app(PageContext::class)->page();
                     if (! $page->is_published || $page->archived_at !== null) {
-                        $delivery->update(['attempts' => 6, 'error' => 'Destination page is unpublished or archived']);
+                        $delivery->update(['next_attempt_at' => null, 'error' => 'Destination page is unpublished or archived']);
 
                         return 0;
                     }
@@ -147,7 +146,7 @@ class OutgoingWebhook
                     $delivery->load('endpoint');
                     $endpoint = $delivery->endpoint;
                     if (! $endpoint?->enabled) {
-                        $delivery->update(['attempts' => 6, 'error' => 'Destination disabled or removed']);
+                        $delivery->update(['next_attempt_at' => null, 'error' => 'Destination disabled or removed']);
 
                         return 0;
                     }
@@ -157,18 +156,20 @@ class OutgoingWebhook
                     // Pushover answers 429 when the month's messages are used up: asking again
                     // does not lift that, and many refusals in a row get this server's address blocked.
                     $permanent = $status >= 400 && $status < 500 && (! in_array($status, [408, 429], true) || ($status === 429 && $endpoint->format === 'pushover'));
+                    // attempts stays the number of calls made: a refusal that is final ends
+                    // the retries by leaving no next attempt, not by raising the count.
+                    $again = ! $ok && ! $permanent && $delivery->attempts < WebhookDelivery::MAX_ATTEMPTS;
                     $delivery->update([
                         'sent_at' => $ok ? now() : null,
-                        'attempts' => $permanent ? 6 : $delivery->attempts,
                         'last_status' => $status,
                         'error' => $endpoint->last_error,
-                        'next_attempt_at' => now()->addSeconds($this->retryAfter ?? min(3600, 60 * (2 ** $delivery->attempts))),
+                        'next_attempt_at' => $again ? now()->addSeconds($this->retryAfter ?? min(3600, 60 * (2 ** $delivery->attempts))) : null,
                     ]);
 
                     return (int) $ok;
                 });
             }
-            WebhookDelivery::where('created_at', '<', now()->subDays(30))->where(fn ($q) => $q->whereNotNull('sent_at')->orWhere('attempts', '>=', 6))->delete();
+            WebhookDelivery::where('created_at', '<', now()->subDays(30))->where(fn ($q) => $q->whereNotNull('sent_at')->orWhere(fn ($q) => $q->failed()))->delete();
         } finally {
             $lock->release();
         }
