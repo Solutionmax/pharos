@@ -86,6 +86,7 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 - Server agent: on Alpine and other BusyBox systems the agent installs into `/etc/crontabs/root`; the installer says when no cron daemon runs; the screen and docs say to leave out `sudo` as root.
 - **Subscribers**: a webhook can be found by its host and shows its number, so two on one host can be told apart. **docs/subscribers.md** explains why a subscriber's address must be public.
 - **Status pages**: the heading without a page limit is translated.
+- A backup no longer carries its own lock into the archive. Restored, that lock blocked **Back up now** for ten minutes without a word. The README and the hosting docs no longer tell you to run `storage:link`.
 
 ### Security
 - DOMPurify 3.5.1 in the incident editor. It closes GHSA-qm7q-q8h9-jg8q and GHSA-hrxw-jjj6-2g2j, two ways around the `SAFE_FOR_TEMPLATES` option. The editor does not use that option, so no installation was open to them; the bundle now carries the fixed version anyway. `npm audit` and `composer audit` report no advisories.

@@ -25,6 +25,8 @@ class BackupArchive
         try {
             $connection = DB::connection();
             $driver = $sqliteSource ? 'sqlite' : $connection->getDriverName();
+            // The backup holds its own lock while it runs: restored, that lock would block backups.
+            $locks = $connection->getTablePrefix().(config('cache.stores.database.lock_table') ?: 'cache_locks');
             if ($driver === 'sqlite') {
                 $source = new \SQLite3($sqliteSource ?? $connection->getConfig('database'), SQLITE3_OPEN_READONLY);
                 $copy = new \SQLite3($snapshot);
@@ -34,11 +36,15 @@ class BackupArchive
                 if ($copy->querySingle('PRAGMA integrity_check') !== 'ok') {
                     throw new \RuntimeException('Snapshot invalid');
                 }
+                if ($copy->querySingle("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = '".\SQLite3::escapeString($locks)."'")) {
+                    $copy->exec('DELETE FROM "'.str_replace('"', '""', $locks).'"');
+                }
                 $source->close();
                 $copy->close();
                 $databaseName = 'database/database.sqlite';
             } elseif ($driver === 'mysql') {
                 $this->mysqldump->snapshot($snapshot, $connection->getConfig());
+                file_put_contents($snapshot, "\n-- Cache locks belong to the server that made this dump.\nDELETE FROM `".str_replace('`', '``', $locks)."`;\n", FILE_APPEND);
                 $databaseName = 'database/database.sql';
             } else {
                 throw new \RuntimeException('Unsupported backup database');

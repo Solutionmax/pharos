@@ -85,6 +85,32 @@ class RemoteBackupTest extends TestCase
         unlink($archive);
     }
 
+    /** A backup is made while its own lock is held: restored, that lock blocked every backup for ten minutes. */
+    public function test_the_snapshot_carries_no_cache_locks(): void
+    {
+        $source = tempnam(sys_get_temp_dir(), 'backup-source');
+        $db = new \SQLite3($source);
+        $db->exec('CREATE TABLE cache_locks("key" TEXT PRIMARY KEY, owner TEXT, expiration INTEGER); INSERT INTO cache_locks VALUES ("pharos:remote-backup", "x", 9999999999);');
+        $archive = app(BackupArchive::class)->create($source);
+        $zip = new \ZipArchive;
+        $zip->open($archive);
+        $snapshot = tempnam(sys_get_temp_dir(), 'snapshot');
+        file_put_contents($snapshot, $zip->getFromName('database/database.sqlite'));
+        $zip->close();
+        $copy = new \SQLite3($snapshot);
+
+        try {
+            $this->assertSame(0, $copy->querySingle('SELECT count(*) FROM cache_locks'));
+            $this->assertSame(1, $db->querySingle('SELECT count(*) FROM cache_locks'), 'the running installation keeps its lock');
+        } finally {
+            $copy->close();
+            $db->close();
+            unlink($source);
+            unlink($snapshot);
+            unlink($archive);
+        }
+    }
+
     public function test_a_failed_backup_names_its_reason_on_the_card_and_in_the_log(): void
     {
         Log::spy();

@@ -328,7 +328,7 @@ git clone https://github.com/solutionmax/pharos.git ~/pharos && cd ~/pharos
 composer install --no-dev --optimize-autoloader
 cp .env.example .env && php artisan key:generate
 touch database/database.sqlite
-php artisan migrate --force && php artisan storage:link
+php artisan migrate --force
 # then point the document root at ~/pharos/public, as above, and add the cron line
 ```
 

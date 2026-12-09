@@ -20,8 +20,10 @@ configuration secrets and live storage. Set the document root to `public/`, copy
 ```sh
 php artisan key:generate --force
 php artisan migrate --force
-php artisan storage:link
 ```
+
+No `php artisan storage:link`: Pharos serves uploaded logos itself, with headers a
+plain symlink would skip.
 
 Keep `.env`, `APP_KEY`, the database and `storage/` during upgrades. Back up files
 and the database consistently before replacing application files. Apply new
