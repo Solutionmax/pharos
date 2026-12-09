@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\UserRole;
 use App\Models\ApiToken;
 use App\Models\Component;
 use App\Models\Incident;
@@ -44,6 +45,32 @@ class DeliverySecurityTest extends TestCase
         $this->assertSame(1, $service->sendPending());
         $this->assertSame(0, $service->sendPending());
         Http::assertSentCount(1);
+    }
+
+    /** Ten a run, once a minute, left a burst of updates minutes behind. */
+    public function test_one_run_sends_more_than_ten(): void
+    {
+        Http::fake();
+        $this->endpoint();
+        $service = app(OutgoingWebhook::class);
+        foreach (range(1, 25) as $i) {
+            $service->incidentChanged($this->incident(), 'incident.created');
+        }
+
+        $this->assertSame(25, $service->sendPending());
+        Http::assertSentCount(25);
+    }
+
+    /** A message not tried yet is queued, not retrying. */
+    public function test_the_log_says_queued_before_the_first_try(): void
+    {
+        Http::fake();
+        $this->endpoint();
+        app(OutgoingWebhook::class)->incidentChanged($this->incident(), 'incident.created');
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+
+        $this->actingAs($admin)->get('/admin/integrations/log')->assertOk()
+            ->assertSee('>Queued', false)->assertDontSee('>Retrying', false);
     }
 
     public function test_rate_limited_delivery_waits_for_retry_after(): void

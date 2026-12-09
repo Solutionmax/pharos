@@ -20,6 +20,9 @@ class OutgoingWebhook
     /** Days before a certificate expires at which destinations hear about it. */
     public const CERTIFICATE_DAYS = [14, 3];
 
+    /** How long one run keeps sending; the scheduler starts the next a minute later. */
+    public const SEND_SECONDS = 45;
+
     private ?int $retryAfter = null;
 
     public function __construct(protected SafeHttp $safe = new SafeHttp) {}
@@ -133,41 +136,45 @@ class OutgoingWebhook
         }
         $sent = 0;
         try {
-            $due = WebhookDelivery::pending()->where('next_attempt_at', '<=', now())->oldest('id')->limit(10)->get();
-            foreach ($due as $delivery) {
-                $sent += app(PageContext::class)->run($delivery->status_page_id, function () use ($delivery) {
-                    $page = app(PageContext::class)->page();
-                    if (! $page->is_published || $page->archived_at !== null) {
-                        $delivery->update(['next_attempt_at' => null, 'error' => 'Destination page is unpublished or archived']);
+            // Batches of ten until the run has used its time, so a burst does not wait minutes;
+            // fresh messages before retries, so one failing destination cannot hold up the rest.
+            $until = now()->addSeconds(self::SEND_SECONDS);
+            while (now()->lt($until) && ($due = WebhookDelivery::pending()->where('next_attempt_at', '<=', now())->orderBy('attempts')->oldest('id')->limit(10)->get())->isNotEmpty()) {
+                foreach ($due as $delivery) {
+                    $sent += app(PageContext::class)->run($delivery->status_page_id, function () use ($delivery) {
+                        $page = app(PageContext::class)->page();
+                        if (! $page->is_published || $page->archived_at !== null) {
+                            $delivery->update(['next_attempt_at' => null, 'error' => 'Destination page is unpublished or archived']);
 
-                        return 0;
-                    }
+                            return 0;
+                        }
 
-                    $delivery->load('endpoint');
-                    $endpoint = $delivery->endpoint;
-                    if (! $endpoint?->enabled) {
-                        $delivery->update(['next_attempt_at' => null, 'error' => 'Destination disabled or removed']);
+                        $delivery->load('endpoint');
+                        $endpoint = $delivery->endpoint;
+                        if (! $endpoint?->enabled) {
+                            $delivery->update(['next_attempt_at' => null, 'error' => 'Destination disabled or removed']);
 
-                        return 0;
-                    }
-                    $delivery->increment('attempts');
-                    $ok = $this->deliver($endpoint, $delivery->payload);
-                    $status = $endpoint->last_status;
-                    // Pushover answers 429 when the month's messages are used up: asking again
-                    // does not lift that, and many refusals in a row get this server's address blocked.
-                    $permanent = $status >= 400 && $status < 500 && (! in_array($status, [408, 429], true) || ($status === 429 && $endpoint->format === 'pushover'));
-                    // attempts stays the number of calls made: a refusal that is final ends
-                    // the retries by leaving no next attempt, not by raising the count.
-                    $again = ! $ok && ! $permanent && $delivery->attempts < WebhookDelivery::MAX_ATTEMPTS;
-                    $delivery->update([
-                        'sent_at' => $ok ? now() : null,
-                        'last_status' => $status,
-                        'error' => $endpoint->last_error,
-                        'next_attempt_at' => $again ? now()->addSeconds($this->retryAfter ?? min(3600, 60 * (2 ** $delivery->attempts))) : null,
-                    ]);
+                            return 0;
+                        }
+                        $delivery->increment('attempts');
+                        $ok = $this->deliver($endpoint, $delivery->payload);
+                        $status = $endpoint->last_status;
+                        // Pushover answers 429 when the month's messages are used up: asking again
+                        // does not lift that, and many refusals in a row get this server's address blocked.
+                        $permanent = $status >= 400 && $status < 500 && (! in_array($status, [408, 429], true) || ($status === 429 && $endpoint->format === 'pushover'));
+                        // attempts stays the number of calls made: a refusal that is final ends
+                        // the retries by leaving no next attempt, not by raising the count.
+                        $again = ! $ok && ! $permanent && $delivery->attempts < WebhookDelivery::MAX_ATTEMPTS;
+                        $delivery->update([
+                            'sent_at' => $ok ? now() : null,
+                            'last_status' => $status,
+                            'error' => $endpoint->last_error,
+                            'next_attempt_at' => $again ? now()->addSeconds($this->retryAfter ?? min(3600, 60 * (2 ** $delivery->attempts))) : null,
+                        ]);
 
-                    return (int) $ok;
-                });
+                        return (int) $ok;
+                    });
+                }
             }
             WebhookDelivery::where('created_at', '<', now()->subDays(30))->where(fn ($q) => $q->whereNotNull('sent_at')->orWhere(fn ($q) => $q->failed()))->delete();
         } finally {
