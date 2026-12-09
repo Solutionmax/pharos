@@ -15,6 +15,9 @@ class StatusPage extends Model
 
     public const FALLBACK_DEFAULT_ID = 1;
 
+    /** What the migration names the first page before anyone has named it: the installer replaces it. */
+    public const UNNAMED = 'Status page';
+
     public const TAG_COLORS = [
         'blue' => 'Blue', 'teal' => 'Teal', 'violet' => 'Violet',
         'amber' => 'Amber', 'rose' => 'Rose', 'slate' => 'Slate',

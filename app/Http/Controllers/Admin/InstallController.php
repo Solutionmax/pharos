@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
+use App\Models\StatusPage;
 use App\Models\User;
 use App\Services\InitialSetup;
+use App\Services\PageContext;
 use App\Services\SetupKeyUnavailable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -74,6 +76,10 @@ class InstallController extends Controller
                 ]);
 
                 Setting::put('brand.name', $data['site']);
+                // The feed, the widget, incident pages and reports read the page's own
+                // name. Only the placeholder is replaced; a name someone chose stays.
+                StatusPage::query()->whereKey(app(PageContext::class)->id())
+                    ->where('name', StatusPage::UNNAMED)->update(['name' => $data['site']]);
                 Setting::put('app.timezone', $data['timezone'] ?? 'UTC');
 
                 return $user;

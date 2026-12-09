@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Setting;
+use App\Models\StatusPage;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -85,6 +86,28 @@ class InstallTest extends TestCase
         $this->assertTrue(Hash::check('correct-horse-battery-staple', $user->password));
         $this->assertSame('Acme Hosting', Setting::get('brand.name'));
         $this->assertAuthenticatedAs($user);
+    }
+
+    /** QA of 1.5.0-beta.1: the feed, widget, incident page and reports still said "Status page". */
+    public function test_the_name_typed_at_installation_names_the_default_page_too(): void
+    {
+        $this->assertSame('Status page', StatusPage::default()->name);
+
+        $this->post('/admin/install', $this->valid);
+
+        $this->assertSame('Acme Hosting', StatusPage::default()->name);
+        $this->getJson('/widget.json')->assertOk()->assertJsonPath('name', 'Acme Hosting');
+        $this->get('/feed.xml')->assertOk()->assertSee('<title>Acme Hosting', false);
+    }
+
+    public function test_a_default_page_someone_already_named_keeps_its_name(): void
+    {
+        StatusPage::default()->update(['name' => 'Customer portal']);
+
+        $this->post('/admin/install', $this->valid);
+
+        $this->assertSame('Customer portal', StatusPage::default()->name);
+        $this->assertSame('Acme Hosting', Setting::get('brand.name'));
     }
 
     public function test_the_setup_screen_is_gone_once_an_account_exists(): void
