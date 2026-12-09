@@ -232,6 +232,8 @@
   }
 
   document.addEventListener('pointermove', function (e) {
+    // The live refresh may have swapped the chart under an open readout: drop it rather than leave it hanging.
+    if (lineShown && !lineShown.chart.svg.isConnected) hideLine();
     var chart = lineChartAt(e.target);
     if (chart) pointLine(chart, e);
     // A finger leaves the moment it lifts: only a mouse that moved off the plot puts the readout away.
