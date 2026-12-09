@@ -119,6 +119,17 @@ class NotFoundPageTest extends TestCase
         }
     }
 
+    /** A refused action showed the framework's bare "Forbidden" page; our own reason is the lede. */
+    public function test_a_403_wears_the_shell_and_gives_the_reason(): void
+    {
+        User::factory()->create();
+        Route::get('/__forbidden/{why}', fn (string $why) => $why === 'none' ? abort(403) : abort(403, 'The default status page cannot be deleted.'));
+
+        $this->get('/__forbidden/reason')->assertStatus(403)->assertSee('Error 403')->assertSee('class="pa-wall"', false)
+            ->assertSee('The default status page cannot be deleted.');
+        $this->get('/__forbidden/none')->assertStatus(403)->assertSee('You do not have access to this address.');
+    }
+
     /** An hourly limit said "Wait a minute"; the Try again link repeated a ?token= from the address. */
     public function test_the_429_page_names_the_real_wait_and_never_repeats_a_token(): void
     {

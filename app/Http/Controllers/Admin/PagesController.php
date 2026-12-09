@@ -319,7 +319,7 @@ class PagesController extends Controller
 
     protected function ensureCapacity(License $license): void
     {
-        abort_if($this->atCapacity($license), 403, 'The status-page licence limit has been reached.');
+        abort_if($this->atCapacity($license), 403, 'This installation has reached its status page limit. Archive a page, or see Branding for plans with more pages.');
     }
 
     protected function atCapacity(License $license): bool
