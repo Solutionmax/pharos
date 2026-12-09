@@ -28,6 +28,9 @@ class MailTemplates
         'renderer' => ['soft_break' => "<br>\n"],
     ];
 
+    /** Tags whose value is an address. */
+    protected const LINK_TAGS = ['link', 'unsubscribe', 'preferences'];
+
     protected const INCIDENT_TAGS = ['brand', 'incident', 'status', 'message', 'components', 'link', 'unsubscribe', 'preferences', 'when', 'name'];
 
     protected const INCIDENT_BODY = <<<'MD'
@@ -358,6 +361,15 @@ class MailTemplates
                 fn ($m) => $m[1].str_replace("\n", "\n".$m[1], $vars['message']),
                 $body,
             );
+        }
+
+        // A link tag written bare in the text becomes an autolink. Escaped like the other
+        // values, its dots ended the autolinker at the first word of the host.
+        foreach (self::LINK_TAGS as $tag) {
+            if (($vars[$tag] ?? '') !== '') {
+                $url = str_replace(['<', '>', ' '], ['%3C', '%3E', '%20'], $vars[$tag]);
+                $body = preg_replace_callback('/(?<![(<])\{'.$tag.'\}/', fn () => '<'.$url.'>', $body);
+            }
         }
 
         return strtr($body, self::pairs($vars, escape: true));
