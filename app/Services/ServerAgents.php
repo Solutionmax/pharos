@@ -141,6 +141,8 @@ class ServerAgents
     /** Only the next screen gets the plain key: flash data, gone after one page view. */
     private static function reveal(ServerAgent $agent, string $key): void
     {
-        session()->flash('agent_key', ['component' => $agent->component_id, 'key' => $key]);
+        // The request's own store: a call on the session manager made Larastan build a session,
+        // which needs APP_KEY, so the analysis failed where CI runs it without a .env.
+        request()->session()->flash('agent_key', ['component' => $agent->component_id, 'key' => $key]);
     }
 }
