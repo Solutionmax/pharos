@@ -69,7 +69,7 @@
         <figcaption>{{ __('Browser tab') }}</figcaption>
         <div class="bx-browser" aria-hidden="true">
           <div class="bx-tabs">
-            <span class="bx-tab"><img data-pv="favicon" src="{{ $brand['favicon'] }}" alt="" width="16" height="16"><span data-pv="title">{{ $brand['name'] }} {{ __('Status') }}</span><i>×</i></span>
+            <span class="bx-tab"><img data-pv="favicon" src="{{ $brand['favicon'] }}" alt="" width="16" height="16"><span data-pv="title">{{ \App\Services\Branding::withStatus($brand['name']) }}</span><i>×</i></span>
             <span class="bx-tab ghost"></span>
           </div>
           <div class="bx-url"><span class="bx-padlock"></span><span class="mono">{{ preg_replace('~^https?://~', '', $page->publicUrl()) }}</span></div>

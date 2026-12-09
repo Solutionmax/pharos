@@ -64,7 +64,7 @@ class PublicationController extends Controller
         $xml->startElement('rss');
         $xml->writeAttribute('version', '2.0');
         $xml->startElement('channel');
-        $xml->writeElement('title', $this->xmlText(app(PageContext::class)->page()->name.' '.__('Status updates')));
+        $xml->writeElement('title', $this->xmlText(__(':name updates', ['name' => Branding::withStatus(app(PageContext::class)->page()->name)])));
         $xml->writeElement('link', PageUrls::route('status'));
         $xml->writeElement('description', __('Incidents and scheduled maintenance'));
         $incidents = Incident::public()->with(['updates' => fn ($q) => $q->reorder()->latest('created_at')->latest('id')->limit(1)])->latest('occurred_at')->limit(50)->get();

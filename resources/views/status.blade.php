@@ -7,7 +7,7 @@
 @include('partials.theme-early', ['theme' => $theme ?? $branding->theme(), 'rememberTheme' => $chrome ?? true])
 @php
   // The headline leads the title, unless the page was set not to show it.
-  $shareTitle = ($modules['page.show_overall'] ? $hero['headline'].' · ' : '').$branding->name().' '.__('Status');
+  $shareTitle = ($modules['page.show_overall'] ? $hero['headline'].' · ' : '').\App\Services\Branding::withStatus($branding->name());
   $shareUrl = \App\Services\PageUrls::route('status', ($page ?? 1) > 1 ? ['page' => $page] : []);
   // The response time chart brings its own sheet and script, loaded only where a component shows one.
   $hasLatency = $modules['page.show_services'] && ($loose->contains('show_latency', true) || $groups->contains(fn ($group) => $group->components->contains('show_latency', true)));
