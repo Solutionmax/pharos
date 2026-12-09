@@ -126,7 +126,7 @@
           <div class="pv-inc">
             <div class="pv-hd"><h4 data-pv="title">{{ __('Your title appears here') }}</h4><span class="pill p" data-pv="status" style="font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--orange-soft);color:var(--orange-ink)">{{ __('Investigating') }}</span></div>
             <p class="pv-aff" data-pv="affects" hidden>{{ __('Affects') }} <b></b></p>
-            <div class="pv-tl"><strong data-pv="status-line">{{ __('Investigating') }}</strong><time>{{ \App\Services\Clock::withInstallationZone(fn () => \App\Services\Clock::now()->format('H:i')) }}</time><p data-pv="message">{{ __('What you know, what you are doing, and when you will post again.') }}</p></div>
+            <div class="pv-tl"><strong data-pv="status-line">{{ __('Investigating') }}</strong><time data-pv="time">{{ \App\Services\Clock::withInstallationZone(fn () => \App\Services\Clock::now()->format('H:i')) }}</time><p data-pv="message">{{ __('What you know, what you are doing, and when you will post again.') }}</p></div>
           </div>
         </div>
         <div class="ix-note warn pv-private" data-pv="private" style="display:none"><span aria-hidden="true">⚠</span><span>{{ __('Not public: customers do not see this incident and subscribers are not mailed.') }}</span></div>
