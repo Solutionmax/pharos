@@ -78,7 +78,11 @@ confirmed by an administrator before use (**Status pages → Edit**, **Custom do
 Do not use the central installation host as a page's custom domain. Unknown public
 hosts return 404; administration and the API remain on the central `APP_URL` host.
 
-The central display alias redirects to a page's custom domain. Confirmation and
+The central display alias redirects to a page's custom domain. That redirect and every
+link to the page (the list of status pages, the feed, the widget) use `https://`, also
+when `APP_URL` itself is `http://`: a custom domain without a certificate does not work
+from those links. In a lab without TLS, leave the domain empty and use the page's
+`/status/<slug>` address. Confirmation and
 unsubscribe links deliberately use the central installation URL and fixed page slug,
 so changing a customer's domain does not invalidate old subscription messages.
 
