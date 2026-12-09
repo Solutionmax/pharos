@@ -41,6 +41,7 @@ class UpdateController extends Controller
             'checkedAt' => $check['checked_at'] ? Carbon::parse($check['checked_at']) : null,
             'nextCheckAt' => $check['checked_at'] ? Carbon::parse($check['checked_at'])->addMinutes(Updater::CHECK_INTERVAL_MINUTES) : null,
             'manifestHost' => $this->updater->manifestHost(),
+            'autoCheck' => $this->updater->checksAutomatically(),
             'backups' => $this->selfUpdater->backups(),
             'managed' => $this->updater->managed(),
             'managedStatus' => $this->updater->managedStatus(),

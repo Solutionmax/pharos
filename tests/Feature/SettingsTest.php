@@ -455,13 +455,14 @@ class SettingsTest extends TestCase
         config(['pharos.update.check_enabled' => true, 'pharos.update.manifest_url' => 'https://releases.example.net/latest.json']);
         Http::fake(['releases.example.net/*' => Http::response('', 404)]);
 
+        // The switch is about the check Pharos makes by itself; Check again asks anyway (UpdateTest).
         Setting::put('update.check_enabled', '0');
-        $this->assertSame('disabled', app(Updater::class)->lastCheck(fresh: true)['state']);
+        $this->assertSame('disabled', app(Updater::class)->lastCheck()['state']);
         Http::assertNothingSent();
 
         Setting::put('update.check_enabled', '1');
         config(['pharos.update.check_enabled' => false]);
-        $this->assertSame('no_release', app(Updater::class)->lastCheck(fresh: true)['state']);
+        $this->assertSame('no_release', app(Updater::class)->lastCheck()['state']);
     }
 
     public function test_the_general_tab_stays_closed_to_members(): void

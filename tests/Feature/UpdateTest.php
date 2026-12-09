@@ -727,6 +727,36 @@ class UpdateTest extends TestCase
         Http::assertSentCount(2);
     }
 
+    /**
+     * QA of 1.5.0-beta.1: with the automatic check off, Check again said "checking is
+     * switched off" and asked nothing, while Settings promises it still checks.
+     */
+    public function test_check_again_asks_the_server_while_automatic_checks_are_off(): void
+    {
+        config(['pharos.update.check_enabled' => false]);
+        Http::fake(['releases.example.net/*' => Http::response($this->manifest())]);
+
+        $this->actingAs($this->user)->get('/admin/updates')->assertOk()
+            ->assertSee('Checking is switched off');
+        Http::assertNothingSent();
+
+        $this->actingAs($this->user)->get('/admin/updates?refresh=1')
+            ->assertRedirect('/admin/updates')
+            ->assertSessionHas('status', 'Checked just now: 1.1.0 is available.');
+        Http::assertSentCount(1);
+
+        // The screen shows what that check found, and nothing asks again by itself.
+        $this->actingAs($this->user)->get('/admin/updates')->assertOk()
+            ->assertSee('1.1.0')
+            ->assertSee('Last checked')
+            ->assertDontSee('Checking is switched off')
+            ->assertDontSee('every hour')
+            ->assertDontSee('next automatic check in')
+            ->assertDontSee('Pharos checks once an hour');
+        $this->assertSame('1.1.0', app(Updater::class)->latest()['version'] ?? null);
+        Http::assertSentCount(1);
+    }
+
     public function test_check_again_reports_nothing_new(): void
     {
         Http::fake(['releases.example.net/*' => Http::response($this->manifest(['version' => '1.0.0']))]);

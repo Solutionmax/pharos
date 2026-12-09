@@ -110,19 +110,33 @@ class Updater
      * is down or answers 404 used to be asked again on every admin page — and
      * an install behind a firewall waited the full timeout for each of them.
      *
+     * Fresh is someone asking (Check again, Install, pharos:update), so it asks the
+     * release server also with the automatic check off. Off, nothing else does: the
+     * screens show what such a check found until the hour is up.
+     *
      * @return array{state:'ok'|'no_release'|'unreachable'|'invalid'|'stale'|'disabled',manifest:array|null,checked_at:string|null,error:string|null}
      */
     public function lastCheck(bool $fresh = false): array
     {
-        if (! InstallSettings::updateCheckEnabled() || ! config('pharos.update.manifest_url')) {
-            return ['state' => 'disabled', 'manifest' => null, 'checked_at' => null, 'error' => null];
+        $disabled = ['state' => 'disabled', 'manifest' => null, 'checked_at' => null, 'error' => null];
+
+        if (! config('pharos.update.manifest_url')) {
+            return $disabled;
         }
 
         if ($fresh) {
             Cache::forget(self::CACHE_KEY);
+        } elseif (! InstallSettings::updateCheckEnabled()) {
+            return Cache::get(self::CACHE_KEY, $disabled);
         }
 
         return Cache::remember(self::CACHE_KEY, now()->addMinutes(self::CHECK_INTERVAL_MINUTES), fn () => $this->check());
+    }
+
+    /** Whether Pharos asks the release server by itself, once an hour. */
+    public function checksAutomatically(): bool
+    {
+        return InstallSettings::updateCheckEnabled() && (bool) config('pharos.update.manifest_url');
     }
 
     /** The host the manifest comes from, for telling the operator who is asked. */

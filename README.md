@@ -528,6 +528,8 @@ Besides the checks and notifications you set up yourself, Pharos contacts us in 
   server keeps no IP address, only a count per day per version and a count per day per country
   (the country Cloudflare names for the connection, kept as a separate count). It follows the update check:
   switch that off under **Settings → General** (or set `PHAROS_UPDATE_CHECK=false`) and both stop.
+  The update check then runs only when you ask for it: **Check again** on **Updates**, or
+  `php artisan pharos:update`.
   `PHAROS_HEARTBEAT_URL=` (empty) switches off only the heartbeat.
 
 The **Feedback** button in the admin sends nothing until an admin presses Send. It shows what goes

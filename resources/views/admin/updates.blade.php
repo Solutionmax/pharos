@@ -61,13 +61,13 @@
   <div class="op-kpi">
     <span class="k">{{ __('How this install updates') }}</span>
     <span class="v" style="font-size:19px">{{ $managed ? __('From the host') : ($writable ? __('By itself') : __('By hand')) }}</span>
-    <span class="n">{{ $managed ? __('Docker image, pulled outside the app') : ($writable ? __('Downloads and replaces its own files') : __('The directory is not writable')) }}@if ($state !== 'disabled' && $manifestHost) {{ __('· Checks') }} {{ $manifestHost }} {{ __('every hour') }} @endif</span>
+    <span class="n">{{ $managed ? __('Docker image, pulled outside the app') : ($writable ? __('Downloads and replaces its own files') : __('The directory is not writable')) }}@if ($autoCheck && $manifestHost) {{ __('· Checks') }} {{ $manifestHost }} {{ __('every hour') }} @endif</span>
   </div>
 </div>
 
 <p class="note" style="margin:-4px 0 16px">
   @if ($checkedAt)
-    {{ __('Last checked') }} {{ $checkedAt->gt(now()->subMinute()) ? __('just now') : $checkedAt->diffForHumans() }} {{ __('· next automatic check in') }} {{ $nextCheckAt->diffForHumans(['parts' => 1, 'syntax' => \Carbon\Carbon::DIFF_ABSOLUTE]) }}
+    {{ __('Last checked') }} {{ $checkedAt->gt(now()->subMinute()) ? __('just now') : $checkedAt->diffForHumans() }}@if ($autoCheck) {{ __('· next automatic check in') }} {{ $nextCheckAt->diffForHumans(['parts' => 1, 'syntax' => \Carbon\Carbon::DIFF_ABSOLUTE]) }}@endif
   @else
     {{ __('Never checked yet') }}
   @endif
@@ -115,7 +115,11 @@
   <header><h3>{{ __('Install') }}</h3>@if ($security)<span class="ix-state {{ $required ? 'b' : 'w' }}" style="margin-left:auto">{{ $required ? __('Security update') : __('Recommended update') }}</span>@elseif ($available)<span class="ix-state w" style="margin-left:auto">{{ $latest['version'] }} {{ __('available') }}</span>@else<span class="ix-state ok" style="margin-left:auto">{{ __('Nothing to install') }}</span>@endif</header>
   <div class="bd" style="display:flex;flex-direction:column;gap:14px">
     @if (! $available)
-      <p class="note">{{ __('Nothing to do. Pharos checks once an hour, and you can force it with') }} <b>{{ __('Check again') }}</b>.</p>
+      @if ($autoCheck)
+        <p class="note">{{ __('Nothing to do. Pharos checks once an hour, and you can force it with') }} <b>{{ __('Check again') }}</b>.</p>
+      @else
+        <p class="note">{{ __('Nothing to do. Automatic checks are off, so Pharos only checks when you press') }} <b>{{ __('Check again') }}</b>.</p>
+      @endif
     @elseif ($managed)
       <x-note id="updates.managed">
         <b>{{ __('Update on the Docker host.') }}</b> {{ __('This installation has no connected host updater.
