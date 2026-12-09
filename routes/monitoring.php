@@ -38,6 +38,7 @@ Route::prefix('admin/passkeys')->name('admin.passkeys.')->middleware(['guest', N
 Route::prefix('admin/profile/passkeys')->name('admin.profile.passkeys.')->middleware(['auth', AuthenticateSession::class, NoStore::class, 'throttle:10,1,pharos-passkey-profile:'])->group(function () {
     Route::post('options', [PasskeyController::class, 'createOptions'])->name('options');
     Route::post('/', [PasskeyController::class, 'register'])->name('store');
+    Route::patch('{passkey}', [PasskeyController::class, 'rename'])->name('rename');
     Route::delete('{passkey}', [PasskeyController::class, 'destroy'])->name('destroy');
 });
 // The server agent, to pipe into sh. No session, no cookie: curl fetches it.

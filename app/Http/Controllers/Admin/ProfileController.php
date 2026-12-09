@@ -12,6 +12,7 @@ use App\Services\Localization;
 use App\Services\Notes;
 use App\Services\SignInStatus;
 use App\Services\Totp;
+use App\Services\TotpQr;
 use App\Services\UserSessions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -41,9 +42,11 @@ class ProfileController extends Controller
             'pageCount' => $user->isAdmin() ? null : $user->statusPages()->whereNull('archived_at')->count(),
             // Present only between "start setting up" and confirming a code.
             'pendingSecret' => $user->totp_secret && ! $user->hasTwoFactor() ? $user->totp_secret : null,
-            'otpauthUri' => $user->totp_secret && ! $user->hasTwoFactor()
+            'otpauthUri' => $otpauthUri = $user->totp_secret && ! $user->hasTwoFactor()
                 ? $this->totp->uri($user->totp_secret, $user->email, app(Branding::class)->name())
                 : null,
+            'qrSvg' => $otpauthUri !== null ? TotpQr::svg($otpauthUri) : null,
+            'recoveryText' => self::recoveryText($request->session()->get('recovery_codes'), $user->email),
             'recoveryLeft' => $user->hasTwoFactor() ? $user->recoveryCodes()->whereNull('used_at')->count() : 0,
             'hiddenNotes' => count($user->dismissed_notes ?? []),
             'hiddenByPage' => Notes::hiddenByPage($user->dismissed_notes ?? []),
@@ -51,6 +54,22 @@ class ProfileController extends Controller
     }
 
     /** "Got it" on a note. The script answers with fetch; without it the form posts and comes back. */
+    /**
+     * The recovery codes as the text that is copied, downloaded or printed: one code per
+     * line, with what they are for. Null when this response does not show them.
+     */
+    private static function recoveryText(mixed $codes, string $email): ?string
+    {
+        if (! is_array($codes) || $codes === []) {
+            return null;
+        }
+        $brand = app(Branding::class)->name();
+
+        return __('Recovery codes for :email at :brand (:url)', ['email' => $email, 'brand' => $brand, 'url' => url('/admin')])."\n"
+            .__('Made :date. Each code signs you in once.', ['date' => now()->toDateString()])."\n\n"
+            .implode("\n", array_map('strval', $codes))."\n";
+    }
+
     public function dismissNote(Request $request, string $id)
     {
         $request->user()->dismissNote($id);

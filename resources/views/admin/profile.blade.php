@@ -44,8 +44,19 @@
           <div class="copy"><code>{{ $code }}</code></div>
         @endforeach
       </div>
+      @if ($recoveryText)
+        @php $recoveryFile = (\Illuminate\Support\Str::slug(app(\App\Services\Branding::class)->name()) ?: 'pharos').'-recovery-codes.txt'; @endphp
+        <pre id="recovery-codes-text" hidden>{{ $recoveryText }}</pre>
+        <div class="op-acts pf-codes-acts">
+          <button class="btn ghost op-sm" type="button" data-copy-target="recovery-codes-text">{{ __('Copy all codes') }}</button>
+          <a class="btn ghost op-sm" download="{{ $recoveryFile }}" href="data:text/plain;charset=utf-8,{{ rawurlencode($recoveryText) }}">{{ __('Download as text file') }}</a>
+          <button class="btn ghost op-sm" type="button" data-print>{{ __('Print') }}</button>
+          <span class="op-dim">{{ __('The file is') }} <span class="mono">{{ $recoveryFile }}</span>{{ __(', with the account and the date.') }}</span>
+        </div>
+      @endif
     </div>
   </section>
+  <script @nonce defer src="{{ asset('assets/pharos-ops.js') }}?v={{ @filemtime(public_path('assets/pharos-ops.js')) }}"></script>
 @endif
 
 <div class="pf-grid">
@@ -193,10 +204,18 @@
             @elseif ($pendingSecret)
               <p>{{ __('Almost there. Add the key to your authenticator app, then enter a code to switch it on. Nothing changes about signing in until you do.') }}</p>
               <div class="pf-setup">
-                <label class="ix-lbl">{{ __('Setup key') }}</label>
-                <div class="copy"><code>{{ trim(chunk_split($pendingSecret, 4, ' ')) }}</code></div>
-                <label class="ix-lbl">{{ __('Or paste this link into the app') }}</label>
-                <div class="copy"><code>{{ $otpauthUri }}</code></div>
+                <div class="pf-qr">
+                  {{-- Drawn on this server from the otpauth link; no text from the user is in the markup. --}}
+                  <div class="pf-qr-code" role="img" aria-label="{{ __('QR code for your authenticator app') }}">{!! $qrSvg !!}</div>
+                  <p><b>{{ __('Scan this code with your authenticator app.') }}</b><span class="op-dim">{{ __('It is drawn on this server, nothing is sent elsewhere. On the phone itself, or no camera: enter the key by hand.') }}</span></p>
+                </div>
+                <details class="beta-disclosure">
+                  <summary>{{ __('Enter the key by hand') }}<span class="beta-chevron" aria-hidden="true">⌄</span></summary>
+                  <label class="ix-lbl">{{ __('Setup key') }}</label>
+                  <div class="copy"><code>{{ trim(chunk_split($pendingSecret, 4, ' ')) }}</code></div>
+                  <label class="ix-lbl">{{ __('Or paste this link into the app') }}</label>
+                  <div class="copy"><code>{{ $otpauthUri }}</code></div>
+                </details>
                 <form method="POST" action="{{ route('admin.profile.two-factor.confirm') }}">
                   @csrf
                   <label class="ix-lbl" for="code">{{ __('Code from the app') }}</label>

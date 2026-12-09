@@ -8,6 +8,11 @@
         @foreach ($passkeys as $key)
           <details class="beta-disclosure">
             <summary>{{ $key->name }}<span class="op-dim">{{ $key->last_used_at?->diffForHumans() ?? __('Never used') }}</span><span class="beta-chevron" aria-hidden="true">⌄</span></summary>
+            <form class="beta-form" method="post" action="{{ route('admin.profile.passkeys.rename', $key->id) }}">
+              @csrf @method('PATCH')
+              <div class="field"><label for="passkey-name-{{ $key->id }}">{{ __('Name') }}</label><input id="passkey-name-{{ $key->id }}" name="name" type="text" maxlength="100" required value="{{ $key->name }}"></div>
+              <div class="op-acts"><button class="btn op-sm">{{ __('Save name') }}</button></div>
+            </form>
             <form class="beta-form" method="post" action="{{ route('admin.profile.passkeys.destroy', $key->id) }}">
               @csrf @method('DELETE')
               <div class="field"><label for="passkey-password-{{ $key->id }}">{{ __('Current password') }}</label><input id="passkey-password-{{ $key->id }}" name="current_password" type="password" autocomplete="current-password" required></div>

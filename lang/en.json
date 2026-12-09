@@ -2685,5 +2685,18 @@
     "Log incident": "Log incident",
     "Incident \":name\" logged. Nobody was notified.": "Incident \":name\" logged. Nobody was notified.",
     "An incident cannot end in the future.": "An incident cannot end in the future.",
-    "An incident cannot end before it started.": "An incident cannot end before it started."
+    "An incident cannot end before it started.": "An incident cannot end before it started.",
+    "Passkey renamed.": "Passkey renamed.",
+    "Save name": "Save name",
+    "Copy all codes": "Copy all codes",
+    "Download as text file": "Download as text file",
+    "Print": "Print",
+    "The file is": "The file is",
+    ", with the account and the date.": ", with the account and the date.",
+    "QR code for your authenticator app": "QR code for your authenticator app",
+    "Scan this code with your authenticator app.": "Scan this code with your authenticator app.",
+    "It is drawn on this server, nothing is sent elsewhere. On the phone itself, or no camera: enter the key by hand.": "It is drawn on this server, nothing is sent elsewhere. On the phone itself, or no camera: enter the key by hand.",
+    "Enter the key by hand": "Enter the key by hand",
+    "Recovery codes for :email at :brand (:url)": "Recovery codes for :email at :brand (:url)",
+    "Made :date. Each code signs you in once.": "Made :date. Each code signs you in once."
 }

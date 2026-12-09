@@ -2685,5 +2685,18 @@
     "Log incident": "Vorfall erfassen",
     "Incident \":name\" logged. Nobody was notified.": "Vorfall \":name\" erfasst. Niemand wurde benachrichtigt.",
     "An incident cannot end in the future.": "Ein Vorfall kann nicht in der Zukunft enden.",
-    "An incident cannot end before it started.": "Ein Vorfall kann nicht enden, bevor er begonnen hat."
+    "An incident cannot end before it started.": "Ein Vorfall kann nicht enden, bevor er begonnen hat.",
+    "Passkey renamed.": "Passkey umbenannt.",
+    "Save name": "Namen speichern",
+    "Copy all codes": "Alle Codes kopieren",
+    "Download as text file": "Als Textdatei herunterladen",
+    "Print": "Drucken",
+    "The file is": "Die Datei heißt",
+    ", with the account and the date.": ", mit dem Konto und dem Datum.",
+    "QR code for your authenticator app": "QR-Code für Ihre Authenticator-App",
+    "Scan this code with your authenticator app.": "Scannen Sie diesen Code mit Ihrer Authenticator-App.",
+    "It is drawn on this server, nothing is sent elsewhere. On the phone itself, or no camera: enter the key by hand.": "Er wird auf diesem Server gezeichnet, nichts wird woandershin gesendet. Auf dem Telefon selbst oder ohne Kamera: Geben Sie den Schlüssel von Hand ein.",
+    "Enter the key by hand": "Schlüssel von Hand eingeben",
+    "Recovery codes for :email at :brand (:url)": "Wiederherstellungscodes für :email bei :brand (:url)",
+    "Made :date. Each code signs you in once.": "Erstellt am :date. Jeder Code meldet Sie einmal an."
 }

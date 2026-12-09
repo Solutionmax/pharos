@@ -63,6 +63,17 @@ class PasskeyController extends Controller
         return response()->json(['redirect' => PageUrls::landing($user)]);
     }
 
+    /** A name only tells your own passkeys apart, so changing it asks no password. */
+    public function rename(Request $r, int $passkey)
+    {
+        $key = Passkey::whereKey($passkey)->where('user_id', $r->user()->id)->firstOrFail();
+        $data = $r->validate(['name' => ['required', 'string', 'max:100']]);
+        $key->update(['name' => $data['name']]);
+        Audit::record('passkey.renamed');
+
+        return back()->with('status', __('Passkey renamed.'));
+    }
+
     public function destroy(Request $r, int $passkey)
     {
         $key = Passkey::whereKey($passkey)->where('user_id', $r->user()->id)->firstOrFail();

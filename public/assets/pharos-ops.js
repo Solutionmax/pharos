@@ -5,6 +5,9 @@
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
 
+  /* ---------- print buttons (recovery codes) ---------- */
+  $$('[data-print]').forEach((button) => button.addEventListener('click', () => window.print()));
+
   /* ---------- copy buttons ---------- */
   $$('[data-copy-target]').forEach((button) => button.addEventListener('click', async () => {
     const target = document.getElementById(button.dataset.copyTarget);
@@ -143,6 +146,11 @@
       $('[data-pv="title"]', preview).textContent = title.value.trim() || t("Your title appears here");
       $('[data-pv="status"]', preview).textContent = labels[status] || '';
       $('[data-pv="status-line"]', preview).textContent = labels[status] || '';
+      // Logged after the fact: the update carries the time it ended, not now.
+      const when = $('[data-pv="time"]', preview), ended = $('#resolved_at', report);
+      when.dataset.now ??= when.textContent;
+      const end = status === '4' && ended && ended.value ? new Date(ended.value) : null;
+      when.textContent = end && !isNaN(end) ? end.toLocaleString(document.documentElement.lang || undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : when.dataset.now;
       $('[data-pv="message"]', preview).textContent = message.value.trim() || t("What you know, what you are doing, and when you will post again.");
       const aff = $('[data-pv="affects"]', preview);
       aff.hidden = affected.length === 0;

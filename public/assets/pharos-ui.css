@@ -450,6 +450,13 @@ html.pui-locked{overflow:hidden}
 .pf-sec .ic.good{background:var(--green-soft);color:var(--green-ink)}.pf-sec .ic.warn{background:var(--amber-soft);color:var(--amber-ink)}.pf-sec .ic.n{background:var(--bg-tint);color:var(--ink-2)}
 .pf-sec b{display:block;font-size:14px}.pf-sec p{font-size:12.5px;color:var(--ink-3);margin:2px 0 8px;overflow-wrap:anywhere}
 .pf-sec form,.pf-setup{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.pf-qr{display:flex;gap:16px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px}
+.pf-qr-code{flex:none;padding:6px;border-radius:8px;background:#fff;line-height:0}
+.pf-qr-code svg{display:block;width:132px;height:132px}
+.pf-qr p{display:flex;flex-direction:column;gap:4px;margin:0;font-size:13px}
+.pf-codes-acts{margin-top:14px;align-items:center;flex-wrap:wrap}
+/* Print on the recovery codes card: the codes only, not the rest of the profile. */
+@media print{body *{visibility:hidden}.pf-codes,.pf-codes *{visibility:visible}.pf-codes{position:absolute;top:0;left:0;width:100%}.pf-codes-acts{display:none}}
 .pf-sec form .btn{align-self:flex-start;margin-top:8px}
 .pf-sec .ix-more{margin-top:8px}
 .pf-sess{list-style:none;margin:0;padding:0}
