@@ -74,7 +74,13 @@ class ApiNotFoundAndHeadersTest extends TestCase
         $this->get('/api/v1/components')->assertHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
         $this->get('https://localhost/api/v1/components')->assertHeader('Strict-Transport-Security', 'max-age=31536000');
         $this->get('http://localhost/api/v1/components')->assertHeaderMissing('Strict-Transport-Security');
-        // The health page draws itself with an outside stylesheet; it gets no policy that would break it.
-        $this->get('/up')->assertOk()->assertHeaderMissing('Content-Security-Policy');
+    }
+
+    /** Laravel's own /up page loaded fonts and a script from two outside hosts. */
+    public function test_the_health_check_is_plain_text_without_outside_requests(): void
+    {
+        $up = $this->get('/up')->assertOk()->assertHeader('Content-Type', 'text/plain; charset=UTF-8');
+
+        $this->assertSame('OK', $up->getContent());
     }
 }

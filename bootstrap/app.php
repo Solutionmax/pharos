@@ -23,6 +23,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Session\TokenMismatchException;
+use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -32,7 +33,8 @@ $app = Application::configure(basePath: dirname(__DIR__))
         web: __DIR__.'/../routes/web.php',
         api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
-        health: '/up',
+        // Not Laravel's health: '/up', whose page loads fonts and a script from outside hosts.
+        then: fn () => Route::get('/up', fn () => response('OK', 200, ['Content-Type' => 'text/plain; charset=UTF-8'])),
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // The admin lives under /admin, so the framework's default "login" route
