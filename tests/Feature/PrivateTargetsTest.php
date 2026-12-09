@@ -98,6 +98,51 @@ class PrivateTargetsTest extends TestCase
         $this->assertStringContainsString('private network (192.168.1.1)', (string) session('errors')->first('check_target'));
     }
 
+    /** This machine and link local are refused when saved, for everyone, by the rule every run applies. */
+    public function test_this_machine_and_link_local_are_refused_on_save_even_for_an_admin(): void
+    {
+        $this->allowEditors();
+
+        foreach ([$this->admin, $this->editor] as $user) {
+            foreach ([
+                ['check_type' => 'http', 'check_target' => 'http://127.0.0.1:8080/'],
+                ['check_type' => 'http', 'check_target' => 'http://169.254.169.254/latest/meta-data/'],
+                ['check_type' => 'http', 'check_target' => 'http://[::1]/'],
+                ['check_type' => 'http', 'check_target' => 'http://0.0.0.0/'],
+                ['check_type' => 'tcp', 'check_target' => '127.0.0.1:3306'],
+            ] as $target) {
+                $this->actingAs($user)->post($this->pageUrl('components'), $this->componentForm($target))
+                    ->assertSessionHasErrors('check_target');
+            }
+        }
+
+        $this->assertSame(0, Component::count());
+        $this->assertStringContainsString('(127.0.0.1)', (string) session('errors')->first('check_target'));
+    }
+
+    /** A port outside 1 to 65535 is a field error, not a check that fails with a PHP message. */
+    public function test_a_tcp_port_outside_the_range_is_refused_on_save(): void
+    {
+        foreach (['shop.public.test:0', 'shop.public.test:99999', 'shop.public.test:65536'] as $target) {
+            $this->actingAs($this->admin)->post($this->pageUrl('components'), $this->componentForm(['check_type' => 'tcp', 'check_target' => $target]))
+                ->assertSessionHasErrors('check_target');
+        }
+        $this->actingAs($this->admin)->post($this->pageUrl('components'), $this->componentForm(['check_type' => 'tcp', 'check_target' => 'shop.public.test:65535']))
+            ->assertSessionHasNoErrors();
+        $this->assertSame(1, Component::count());
+    }
+
+    public function test_a_tcp_check_saved_earlier_with_a_bad_port_fails_with_a_clean_message(): void
+    {
+        $component = Component::create(['name' => 'Old TCP']);
+        $check = Check::create(['component_id' => $component->id, 'type' => CheckType::Tcp, 'target' => 'shop.public.test:99999', 'interval_seconds' => 60, 'enabled' => true]);
+
+        $result = app(Probe::class)->run($check);
+
+        $this->assertFalse($result->ok);
+        $this->assertSame('Target must be host:port with a port from 1 to 65535', $result->message);
+    }
+
     public function test_a_page_editor_may_still_check_public_targets(): void
     {
         $this->actingAs($this->editor)->post($this->pageUrl('components'), $this->componentForm(['check_target' => 'https://shop.public.test/health']))

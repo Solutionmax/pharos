@@ -276,10 +276,22 @@ class ComponentController extends Controller
     {
         return function (string $attribute, mixed $value, \Closure $fail) use ($request, $component) {
             $type = $request->input('check_type') === 'tcp' ? 'tcp' : 'http';
+            $host = PrivateTargets::host($type, (string) $value);
+            if ($type === 'tcp' && ! PrivateTargets::validPort((string) $value)) {
+                $fail(__('The port must be a number from 1 to 65535.'));
+
+                return;
+            }
+            // This machine and link local fail on every run, for everyone: say so now
+            // instead of saving a check that opens a public incident.
+            if ($host !== null && ($problem = PrivateTargets::never($host)) !== null) {
+                $fail($problem);
+
+                return;
+            }
             if (PrivateTargets::mayChoose($request->user()) || $this->keepsCheckTarget($component?->check, $type, (string) $value)) {
                 return;
             }
-            $host = PrivateTargets::host($type, (string) $value);
             if ($host !== null && ($problem = PrivateTargets::problem($host)) !== null) {
                 $fail($problem);
             }
@@ -346,10 +358,15 @@ class ComponentController extends Controller
         // Set by an installation administrator, private networks are fine at run
         // time too. An editor keeps that only while the target stays the same.
         $allowPrivate = $savedByAdmin || ($component->check?->allow_private && $this->keepsCheckTarget($component->check, $type->value, $target));
+        // Another kind of check starts afresh: a heartbeat would otherwise count its
+        // silence from the last run of the HTTP check it replaced.
+        $fresh = $component->check !== null && $component->check->type !== $type
+            ? ['last_run_at' => null, 'consecutive_failures' => 0, 'consecutive_successes' => 0]
+            : [];
 
         Check::updateOrCreate(
             ['component_id' => $component->id],
-            [
+            $fresh + [
                 'type' => $type,
                 'target' => $target,
                 'allow_private' => $allowPrivate,

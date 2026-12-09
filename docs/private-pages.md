@@ -46,15 +46,16 @@ theme.
 Every answer of a private page carries `Cache-Control: private, no-store` and
 `X-Robots-Tag: noindex`, so no proxy or CDN keeps a copy and search engines leave
 it out. A private page is never sent on to its own domain from the installation
-address: that would show the domain to someone without the password. Each address
-needs its own pass, so a visitor who uses both types the password twice.
+address: that would show the domain to someone without the password. Its links and
+the subscribe form stay on the address it was opened on as well. Each address needs
+its own pass, so a visitor who uses both types the password twice.
 
 Failed passwords are limited to 5 per address and page in 5 minutes, and to 100 per
 page in an hour from all addresses together. Visitors who are in already keep their
 access when the limit is reached.
 
-A visitor signs out with **Sign out** in the footer of the page, which leads to the
-lock screen.
+A visitor signs out with **Sign out** in the footer of the page: the pass on that
+device ends at once and the lock screen opens.
 
 ## Admins
 

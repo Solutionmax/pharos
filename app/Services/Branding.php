@@ -51,6 +51,14 @@ class Branding
         return Setting::get('brand.name', 'Pharos');
     }
 
+    /** "Acme Status": the name with Status after it, unless the name already ends with that word. */
+    public static function withStatus(string $name): string
+    {
+        $name = trim($name);
+
+        return preg_match('/\bstatus$/iu', $name) ? $name : $name.' '.__('Status');
+    }
+
     public function accent(): string
     {
         return Setting::get('brand.accent', '#0079d2');

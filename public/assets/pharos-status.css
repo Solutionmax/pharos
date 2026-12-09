@@ -231,6 +231,9 @@ details.grp>summary .nm em{white-space:nowrap}
 footer{display:grid;gap:12px;margin-top:96px;padding-top:20px;border-top:1px solid var(--line);font-size:12px;color:var(--ink-3)}
 footer .links{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
 footer .live-refresh{margin:0 0 0 auto}
+footer .leave{display:contents}
+footer .leave button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+footer .leave button:hover{text-decoration:underline;text-underline-offset:3px}
 footer .sign a{text-decoration:underline;text-underline-offset:3px}
 
 @media(max-width:720px){

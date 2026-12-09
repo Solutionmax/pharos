@@ -4,7 +4,7 @@
 <meta name="description" content="{{ $shareDescription }}">
 <link rel="canonical" href="{{ $shareUrl }}">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="{{ $branding->name() }} {{ __('Status') }}">
+<meta property="og:site_name" content="{{ \App\Services\Branding::withStatus($branding->name()) }}">
 <meta property="og:title" content="{{ $shareTitle }}">
 <meta property="og:description" content="{{ $shareDescription }}">
 <meta property="og:url" content="{{ $shareUrl }}">

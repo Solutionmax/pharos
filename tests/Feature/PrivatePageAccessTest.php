@@ -133,7 +133,10 @@ class PrivatePageAccessTest extends TestCase
     public function test_signing_out_closes_the_page_again(): void
     {
         $pass = $this->unlock();
-        $this->visit($pass, '/')->assertSee('href="http://localhost/access"', false)->assertSee('Sign out');
+        // One click: Sign out in the footer is a form that ends the pass, not a link to the lock screen.
+        $this->visit($pass, '/')->assertSee('<form class="leave" method="POST" action="http://localhost/access">', false)
+            ->assertSee('<input type="hidden" name="_method" value="DELETE">', false)->assertSee('Sign out')
+            ->assertDontSee('<a href="http://localhost/access">', false);
 
         $out = $this->call('DELETE', '/access', [], $pass)->assertRedirect('/access');
         $this->assertLessThan(time(), $out->getCookie(PrivatePass::COOKIE, false)->getExpiresTime());
@@ -236,6 +239,26 @@ class PrivatePageAccessTest extends TestCase
         $this->get('https://status.harbour.test/access')->assertOk()->assertSee('status.harbour.test')->assertDontSee('Harbour crane');
     }
 
+    /** Asked on the installation address, the page's forms and links stay there: its domain has no pass and another CSP. */
+    public function test_a_private_page_asked_on_the_installation_address_subscribes_there(): void
+    {
+        Setting::put('subscribers.enabled', '1');
+        $page = StatusPage::create(['name' => 'Harbour', 'slug' => 'harbour', 'is_published' => true, 'domain' => 'status.harbour.test']);
+        $page->forceFill(['is_private' => true, 'private_password' => 'harbour password'])->save();
+        $pass = $this->post('/status/harbour/access', ['password' => 'harbour password'])->getCookie(PrivatePass::COOKIE, false)->getValue();
+
+        $html = $this->visit([PrivatePass::COOKIE => $pass], '/status/harbour')->assertOk()->getContent();
+
+        $this->assertStringContainsString('action="http://localhost/status/harbour/subscribe" data-token-url="http://localhost/status/harbour/subscribe/token"', $html);
+        $this->assertStringNotContainsString('status.harbour.test', $html);
+        $this->visit([PrivatePass::COOKIE => $pass], '/status/harbour/subscribe/token')->assertOk()->assertJsonStructure(['token']);
+
+        // On its own domain it keeps its own address.
+        $domainPass = $this->post('https://status.harbour.test/access', ['password' => 'harbour password'])->getCookie(PrivatePass::COOKIE, false)->getValue();
+        $this->visit([PrivatePass::COOKIE => $domainPass], 'https://status.harbour.test/')->assertOk()
+            ->assertSee('action="https://status.harbour.test/subscribe"', false);
+    }
+
     public function test_subscribing_needs_the_password_first(): void
     {
         Setting::put('subscribers.enabled', '1');
@@ -282,6 +305,28 @@ class PrivatePageAccessTest extends TestCase
         $this->assertPrivate($missing);
         $this->get('/no/such/address')->assertNotFound()->assertDontSee('Northwind Private');
         $this->get('/access')->assertOk()->assertDontSee('Northwind Private');
+    }
+
+    /** A limit trips before the page is known: the error may not fall back on the default page's name and logo. */
+    public function test_an_error_before_the_page_is_known_names_no_page(): void
+    {
+        $this->page->forceFill(['is_private' => false])->save();
+        Setting::put('brand.name', 'Northwind Public');
+        $page = StatusPage::create(['name' => 'Harbour', 'slug' => 'harbour', 'is_published' => true, 'domain' => 'status.harbour.test']);
+        $page->forceFill(['is_private' => true, 'private_password' => 'harbour password'])->save();
+
+        foreach (['/status/harbour/access', 'https://status.harbour.test/access'] as $lock) {
+            $limited = null;
+            for ($try = 0; $try < 12 && $limited === null; $try++) {
+                $response = $this->post($lock, ['password' => 'wrong']);
+                $limited = $response->getStatusCode() === 429 ? $response : null;
+            }
+            $this->assertNotNull($limited, $lock);
+            $limited->assertDontSee('Northwind Public')->assertDontSee('rel="icon"', false);
+        }
+
+        // The public default page keeps its name on its own errors.
+        $this->get('http://localhost/no/such/address')->assertNotFound()->assertSee('Northwind Public');
     }
 
     public function test_the_lock_screen_only_sends_visitors_to_this_host(): void

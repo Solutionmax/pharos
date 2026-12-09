@@ -144,6 +144,35 @@ class ServicesTest extends TestCase
         );
     }
 
+    /** The arrows swap with the neighbour, never with the far end, also when positions tie or have gaps. */
+    public function test_a_service_moves_one_step_in_a_longer_list_with_tied_positions(): void
+    {
+        $this->group('Containers', 0);
+        $this->group('Web', 0);
+        $this->group('Hidden infra', 3);
+        $this->group('Mail', 7);
+        $last = $this->group('Collapsed group', 7);
+
+        $this->actingAs($this->user)->post("/admin/services/{$last->id}/move", ['direction' => 'up'])->assertRedirect();
+        $this->assertSame(['Containers', 'Web', 'Hidden infra', 'Collapsed group', 'Mail'], $this->order());
+
+        $this->post("/admin/services/{$last->id}/move", ['direction' => 'up'])->assertRedirect();
+        $this->assertSame(['Containers', 'Web', 'Collapsed group', 'Hidden infra', 'Mail'], $this->order());
+
+        $web = ComponentGroup::where('name', 'Web')->sole();
+        $this->post("/admin/services/{$web->id}/move", ['direction' => 'up'])->assertRedirect();
+        $this->assertSame(['Web', 'Containers', 'Collapsed group', 'Hidden infra', 'Mail'], $this->order());
+
+        $this->post("/admin/services/{$web->id}/move", ['direction' => 'down'])->assertRedirect();
+        $this->assertSame(['Containers', 'Web', 'Collapsed group', 'Hidden infra', 'Mail'], $this->order());
+    }
+
+    /** @return list<string> */
+    private function order(): array
+    {
+        return ComponentGroup::orderBy('position')->orderBy('id')->pluck('name')->all();
+    }
+
     public function test_moving_the_first_service_up_changes_nothing(): void
     {
         $first = $this->group('Email', 1);

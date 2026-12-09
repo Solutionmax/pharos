@@ -7,7 +7,7 @@
 @include('partials.theme-early', ['theme' => $theme ?? $branding->theme(), 'rememberTheme' => $chrome ?? true])
 @php
   // The headline leads the title, unless the page was set not to show it.
-  $shareTitle = ($modules['page.show_overall'] ? $hero['headline'].' · ' : '').$branding->name().' '.__('Status');
+  $shareTitle = ($modules['page.show_overall'] ? $hero['headline'].' · ' : '').\App\Services\Branding::withStatus($branding->name());
   $shareUrl = \App\Services\PageUrls::route('status', ($page ?? 1) > 1 ? ['page' => $page] : []);
   // The response time chart brings its own sheet and script, loaded only where a component shows one.
   $hasLatency = $modules['page.show_services'] && ($loose->contains('show_latency', true) || $groups->contains(fn ($group) => $group->components->contains('show_latency', true)));
@@ -314,8 +314,9 @@
       @if ($modules['page.show_feed'])<a href="{{ \App\Services\PageUrls::route('public.feed') }}">{{ __('RSS feed') }}</a>@endif
       @if ($modules['page.show_reports'])<a href="{{ \App\Services\PageUrls::route('public.reports') }}">{{ __('Monthly reports') }}</a>@endif
       @if ($modules['page.show_api_link'])<a href="{{ \App\Services\PageUrls::api('components') }}">{{ __('API') }}</a>@endif
-      {{-- A private page: the way to close it again on this device (the lock screen, which offers it). --}}
-      @if ($chrome && app(\App\Services\PageContext::class)->page()->is_private)<a href="{{ url(app(\App\Services\PrivatePages::class)->path(request(), 'private.access')) }}">{{ __('Sign out') }}</a>@endif
+      {{-- A private page: close it again on this device in one click. A private page is never
+           cached (no-store), so the form's token is this visitor's own. --}}
+      @if ($chrome && app(\App\Services\PageContext::class)->page()->is_private)<form class="leave" method="POST" action="{{ url(app(\App\Services\PrivatePages::class)->path(request(), 'private.access')) }}">@csrf @method('DELETE')<button type="submit">{{ __('Sign out') }}</button></form>@endif
       <span>{{ __('Times in :zone', ['zone' => \App\Services\Clock::offsetLabel()]) }}</span>
       @if ($chrome)<span id="live-refresh" class="live-refresh">{{ __('Refreshes every 30 seconds') }}</span>@endif
     </div>

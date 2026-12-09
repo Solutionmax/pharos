@@ -61,9 +61,11 @@ class Check extends Model
         if (! $this->enabled) {
             return false;
         }
-        // A server whose agent never reported has nothing to judge yet: no line was run on it.
+        // A server whose agent never reported, or a job that never called in, has
+        // nothing to judge yet: judged from creation, a new heartbeat was an outage
+        // with a public incident before the job could call even once.
         if ($this->last_run_at === null) {
-            return $this->type !== CheckType::Agent;
+            return ! in_array($this->type, [CheckType::Agent, CheckType::Heartbeat], true);
         }
         $now ??= now();
 

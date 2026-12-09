@@ -51,7 +51,7 @@
     root.style.setProperty('--pv-accent', accent);
     each('[data-pv="accent-hex"]', function (el) { el.textContent = accent; });
     each('[data-pv="name"]', function (el) { el.textContent = name; });
-    each('[data-pv="title"]', function (el) { el.textContent = name + t(" Status"); });
+    each('[data-pv="title"]', function (el) { el.textContent = /\bstatus$/i.test(name.trim()) ? name.trim() : name + t(" Status"); });
     each('[data-pv="favicon"]', function (el) { el.src = favicon || d.favicon; });
 
     // Mirrors partials/logo.blade.php: a custom logo wins, then the wordmark

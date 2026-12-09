@@ -46,11 +46,11 @@ class LatencyHistory
     /**
      * @return array{
      *   range:string, step:int, start:int, end:int, checks:int, average:float|null,
-     *   slowest:array{ms:int, at:int}|null, latest:int|null,
+     *   slowest:array{ms:int, at:int}|null, latest:int|null, above:int,
      *   buckets:list<array{at:int, avg:float|null, min:int|null, max:int|null, sum:int, count:int}>
      * }
      */
-    public function for(Component $component, string $range = self::DEFAULT_RANGE): array
+    public function for(Component $component, string $range = self::DEFAULT_RANGE, ?int $limit = null): array
     {
         $range = self::range($range);
         ['step' => $step, 'buckets' => $count] = self::RANGES[$range];
@@ -63,6 +63,7 @@ class LatencyHistory
         $slowest = [];
         $worst = null;
         $latest = null;
+        $above = 0;
 
         for ($from = $start; $from < $end; $from += self::SLICE_SECONDS) {
             $rows = DB::table('check_results')
@@ -89,6 +90,9 @@ class LatencyHistory
                     $worst = ['ms' => $ms, 'at' => $at];
                 }
                 $latest = $at;
+                if ($limit !== null && $ms > $limit) {
+                    $above++;
+                }
             }
         }
 
@@ -114,6 +118,8 @@ class LatencyHistory
             'average' => $checks ? (float) (array_sum($sums) / $checks) : null,
             'slowest' => $worst,
             'latest' => $latest,
+            // Checks slower than the limit: each stands for one interval of time above it.
+            'above' => $above,
             'buckets' => $buckets,
         ];
     }
