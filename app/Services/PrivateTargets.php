@@ -38,6 +38,22 @@ final class PrivateTargets
         return $ip === null ? null : __('That address is on a private network (:ip). Only an installation administrator can use private addresses, unless page editors are allowed to under Settings, General.', ['ip' => $ip]);
     }
 
+    /** Why a host may never be used, by anyone: this machine or link local, the rule of every run. */
+    public static function never(string $host): ?string
+    {
+        $ip = app(SafeHttp::class)->neverReachableAddress($host);
+
+        return $ip === null ? null : __('That address is this machine or link local (:ip). No check may use it.', ['ip' => $ip]);
+    }
+
+    /** Does a TCP host:port target name a port a socket can open? */
+    public static function validPort(string $target): bool
+    {
+        $port = (int) substr($target, (int) strrpos($target, ':') + 1);
+
+        return $port >= 1 && $port <= 65535;
+    }
+
     /** The host of an HTTP URL or a TCP host:port target, or null for anything else. */
     public static function host(string $type, string $target): ?string
     {

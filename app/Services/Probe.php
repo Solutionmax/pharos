@@ -110,6 +110,11 @@ class Probe
         }
         $host = trim($m[1], '[]');
         $port = (int) $m[2];
+        // Saved before the form checked the range: fsockopen would answer with a
+        // PHP parse error that names the resolved address.
+        if ($port < 1 || $port > 65535) {
+            return new ProbeResult(false, null, 'Target must be host:port with a port from 1 to 65535');
+        }
 
         try {
             $connectTo = $this->privateAllowed($check) ? $this->safe->resolveOwn($host) : $this->safe->resolvePublic($host);

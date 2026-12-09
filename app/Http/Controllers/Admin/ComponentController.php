@@ -276,10 +276,22 @@ class ComponentController extends Controller
     {
         return function (string $attribute, mixed $value, \Closure $fail) use ($request, $component) {
             $type = $request->input('check_type') === 'tcp' ? 'tcp' : 'http';
+            $host = PrivateTargets::host($type, (string) $value);
+            if ($type === 'tcp' && ! PrivateTargets::validPort((string) $value)) {
+                $fail(__('The port must be a number from 1 to 65535.'));
+
+                return;
+            }
+            // This machine and link local fail on every run, for everyone: say so now
+            // instead of saving a check that opens a public incident.
+            if ($host !== null && ($problem = PrivateTargets::never($host)) !== null) {
+                $fail($problem);
+
+                return;
+            }
             if (PrivateTargets::mayChoose($request->user()) || $this->keepsCheckTarget($component?->check, $type, (string) $value)) {
                 return;
             }
-            $host = PrivateTargets::host($type, (string) $value);
             if ($host !== null && ($problem = PrivateTargets::problem($host)) !== null) {
                 $fail($problem);
             }

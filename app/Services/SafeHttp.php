@@ -92,6 +92,12 @@ class SafeHttp
         return $addresses[0];
     }
 
+    /** The address behind a host that nothing may reach, or null when there is none. */
+    public function neverReachableAddress(string $host): ?string
+    {
+        return $this->forbiddenAmong($this->addresses(trim($host, '[]')));
+    }
+
     /** The address behind a URL that nothing may reach, or null when there is none. */
     public function forbiddenAddress(string $url): ?string
     {
