@@ -366,7 +366,8 @@ class HostUpdaterTest extends TestCase
         $this->heartbeat();
         Http::fake(['releases.example.net/*' => Http::response($this->manifest())]);
 
-        $this->artisan('pharos:update', ['--no-interaction' => true])
+        $this->artisan('pharos:update')
+            ->expectsConfirmation('Ask the updater service to install 1.1.0 now?', 'yes')
             ->expectsOutputToContain('Asked the updater service to install 1.1.0.')
             ->expectsOutputToContain('docker compose logs -f updater')
             ->assertSuccessful();
@@ -378,7 +379,7 @@ class HostUpdaterTest extends TestCase
         $this->docker();
         Http::fake(['releases.example.net/*' => Http::response($this->manifest())]);
 
-        $this->artisan('pharos:update', ['--no-interaction' => true])
+        $this->artisan('pharos:update')
             ->expectsOutputToContain('no updater service is connected')
             ->expectsOutputToContain('docker compose pull && docker compose up -d')
             ->assertSuccessful();
