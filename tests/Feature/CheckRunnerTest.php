@@ -569,6 +569,20 @@ class CheckRunnerTest extends TestCase
         $this->assertTrue($check->fresh()->last_run_at->isAfter(now()->subMinute()));
     }
 
+    /** `curl -fsS URL` and wget from a cron job send GET; HEAD comes with it. */
+    public function test_a_heartbeat_also_takes_get_and_head(): void
+    {
+        $check = $this->makeCheck([
+            'type' => CheckType::Heartbeat,
+            'target' => 'hb_get',
+            'last_run_at' => now()->subDay(),
+        ]);
+
+        $this->get('/api/v1/heartbeat/hb_get')->assertOk()->assertJson(['ok' => true]);
+        $this->assertTrue($check->fresh()->last_run_at->isAfter(now()->subMinute()));
+        $this->call('HEAD', '/api/v1/heartbeat/hb_get')->assertOk();
+    }
+
     public function test_a_single_ping_clears_a_heartbeat_outage(): void
     {
         $check = $this->makeCheck([

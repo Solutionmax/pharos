@@ -2827,13 +2827,79 @@
           "description": "The heartbeat address of the component, shown in the admin."
         }
       ],
+      "get": {
+        "operationId": "heartbeatGet",
+        "tags": [
+          "Heartbeats"
+        ],
+        "summary": "Check in from a job (GET)",
+        "description": "No token header: the unguessable address is the credential. Call it only when the job succeeded; silence past the interval is the alarm. GET and HEAD work too, for `curl -fsS <url>` or wget from cron. Works on an unpublished page too. Rate limit: 120 requests a minute per calling address.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Received.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  }
+                },
+                "example": {
+                  "ok": true
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No heartbeat check has this address.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/TokenError"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Message"
+                    }
+                  ]
+                },
+                "examples": {
+                  "unknown": {
+                    "value": {
+                      "error": "Unknown heartbeat"
+                    }
+                  },
+                  "page": {
+                    "summary": "Unknown or archived page",
+                    "value": {
+                      "message": "Not found."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      },
       "post": {
         "operationId": "heartbeat",
         "tags": [
           "Heartbeats"
         ],
         "summary": "Check in from a job",
-        "description": "No token header: the unguessable address is the credential. Call it only when the job succeeded; silence past the interval is the alarm. Works on an unpublished page too. Rate limit: 120 requests a minute per calling address.",
+        "description": "No token header: the unguessable address is the credential. Call it only when the job succeeded; silence past the interval is the alarm. GET and HEAD work too, for `curl -fsS <url>` or wget from cron. Works on an unpublished page too. Rate limit: 120 requests a minute per calling address.",
         "security": [],
         "responses": {
           "200": {
@@ -4859,7 +4925,10 @@
             ]
           },
           "labels": {
-            "type": ["object", "null"],
+            "type": [
+              "object",
+              "null"
+            ],
             "description": "Empty, null or left out: the alert is ignored.",
             "properties": {
               "pharos_component": {

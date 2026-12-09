@@ -17,7 +17,8 @@ Route::prefix('v1')->group(function () {
     Route::get('incidents', [IncidentController::class, 'index']);
     // Per IP, with its own bucket: a job pings once a minute at most, but many
     // jobs behind one NAT add up, and they must not use up the write budget.
-    Route::post('heartbeat/{token}', [HeartbeatController::class, 'ping'])->middleware('throttle:120,1,heartbeat');
+    // GET too: `curl -fsS URL` and wget from a cron job send GET (and HEAD comes with it).
+    Route::match(['get', 'post'], 'heartbeat/{token}', [HeartbeatController::class, 'ping'])->middleware('throttle:120,1,heartbeat');
 
     Route::middleware([ApiTokenAuth::class, FeatureRequestLimits::class, 'throttle:60,1,api-write'])->group(function () {
         Route::post('integrations/kuma/{component}', KumaController::class);
