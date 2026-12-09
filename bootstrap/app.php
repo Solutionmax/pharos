@@ -107,7 +107,8 @@ $app = Application::configure(basePath: dirname(__DIR__))
             return null;
         });
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
+            // cron/run is called by a job, never read in a browser.
+            fn (Request $request) => $request->is('api/*', 'cron/run') || $request->expectsJson(),
         );
     })->create();
 

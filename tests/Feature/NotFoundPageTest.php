@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\Branding;
 use App\Services\License;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
 use RuntimeException;
@@ -116,6 +117,18 @@ class NotFoundPageTest extends TestCase
             $out->assertSee('Error '.$code)->assertSee($heading)->assertSee('class="pa-wall"', false);
             $this->assertLessThan(15 * 1024, strlen((string) $out->getContent()), (string) $code);
         }
+    }
+
+    /** An hourly limit said "Wait a minute"; the Try again link repeated a ?token= from the address. */
+    public function test_the_429_page_names_the_real_wait_and_never_repeats_a_token(): void
+    {
+        User::factory()->create();
+        Route::get('/__slow/{seconds}', fn (int $seconds) => throw new ThrottleRequestsException('', null, ['Retry-After' => $seconds]));
+
+        $this->get('/__slow/3540?token=s3cr3t-value&page=2')->assertStatus(429)
+            ->assertSee('Try again in 59 minutes.')->assertDontSee('Wait a minute')
+            ->assertDontSee('s3cr3t-value')->assertSee('page=2', false);
+        $this->get('/__slow/40')->assertSee('Wait a minute, then try again.');
     }
 
     public function test_a_public_form_that_expired_gets_the_419_page_not_the_admin_sign_in(): void

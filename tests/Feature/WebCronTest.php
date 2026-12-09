@@ -35,6 +35,19 @@ class WebCronTest extends TestCase
         }
     }
 
+    /** A job caller gets JSON from /cron/run, also when it is refused, like from POST /api/cron. */
+    public function test_cron_run_answers_in_json_even_when_refused(): void
+    {
+        config(['monitoring.web_cron_token' => str_repeat('x', 40)]);
+        Setting::put('cron.web_enabled', '1');
+        Artisan::shouldReceive('call')->never();
+
+        $this->get('/cron/run?token=wrong')->assertUnauthorized()->assertHeader('Content-Type', 'application/json');
+        $this->get('/cron/run?token=wrong');
+        $this->get('/cron/run?token=wrong')->assertStatus(429)->assertHeader('Content-Type', 'application/json')
+            ->assertDontSee('wrong');
+    }
+
     public function test_profile_ceremonies_do_not_consume_remote_backup_limit(): void
     {
         config(['monitoring.webauthn_origin' => 'https://localhost']);

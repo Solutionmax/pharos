@@ -22,7 +22,7 @@
       // Someone signed in on an admin address is shown the way back into the admin.
       $viewer = request()->is('admin', 'admin/*') ? $safe(fn () => auth()->user(), null) : null;
       $back = match (true) {
-          ($retry ?? false) && request()->isMethod('GET') => ['url' => request()->fullUrl(), 'label' => __('Try again')],
+          ($retry ?? false) && request()->isMethod('GET') => ['url' => request()->fullUrlWithoutQuery(['token']), 'label' => __('Try again')],
           $viewer === null => ['url' => url('/'), 'label' => __('Go to the status page')],
           $viewer->isAdmin() => ['url' => route('admin.pages.index'), 'label' => __('Back to Status pages')],
           default => ['url' => route('admin.overview'), 'label' => __('Back to the admin')],
