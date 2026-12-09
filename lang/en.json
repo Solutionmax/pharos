@@ -2656,5 +2656,6 @@
     "Put your own icon in the browser tab instead of the Pharos lighthouse.": "Put your own icon in the browser tab instead of the Pharos lighthouse.",
     "Open subscriber emails with your logo instead of the Pharos one, and change their wording.": "Open subscriber emails with your logo instead of the Pharos one, and change their wording.",
     "Every page shows Powered by Pharos in its footer. The Brand pack lets you remove it.": "Every page shows Powered by Pharos in its footer. The Brand pack lets you remove it.",
-    "Skip to content": "Skip to content"
+    "Skip to content": "Skip to content",
+    "There is already a service called :name on this page.": "There is already a service called :name on this page."
 }

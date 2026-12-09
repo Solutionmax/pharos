@@ -84,6 +84,16 @@ class ServicesTest extends TestCase
         return ComponentGroup::create(['name' => $name, 'position' => $position, 'visible' => $visible]);
     }
 
+    /** Two services called "Web" gave two identical pills on the component form. */
+    public function test_a_service_name_is_used_once_per_page(): void
+    {
+        $web = $this->group('Web');
+        $this->actingAs($this->user)->post('/admin/services', ['name' => 'Web'])
+            ->assertSessionHasErrors(['name' => 'There is already a service called Web on this page.']);
+        $this->actingAs($this->user)->put('/admin/services/'.$web->id, ['name' => 'Web'])->assertSessionHasNoErrors();
+        $this->assertSame(1, ComponentGroup::where('name', 'Web')->count());
+    }
+
     public function test_a_service_can_be_created_from_the_admin(): void
     {
         $this->actingAs($this->user)->post('/admin/services', [

@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\ComponentGroup;
+use App\Services\PageContext;
 use App\Services\PageUrls;
 use App\Services\Uptime;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 /**
  * Services are the top level of the status page. Cachet calls them component
@@ -133,11 +135,15 @@ class GroupController extends Controller
 
     protected function validated(Request $request): array
     {
+        $group = $request->route('group');
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:80'],
+            // One name per service on a page: two "Web" pills cannot be told apart.
+            'name' => ['required', 'string', 'max:80', Rule::unique('component_groups', 'name')
+                ->where('status_page_id', app(PageContext::class)->id())
+                ->ignore($group instanceof ComponentGroup ? $group->id : null)],
             'collapsed' => ['sometimes', 'boolean'],
             'visible' => ['sometimes', 'boolean'],
-        ]);
+        ], ['name.unique' => __('There is already a service called :name on this page.', ['name' => (string) $request->input('name')])]);
 
         return [
             'name' => $data['name'],

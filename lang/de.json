@@ -2656,5 +2656,6 @@
     "Put your own icon in the browser tab instead of the Pharos lighthouse.": "Zeigen Sie Ihr eigenes Symbol im Browser-Tab statt des Pharos-Leuchtturms.",
     "Open subscriber emails with your logo instead of the Pharos one, and change their wording.": "Beginnen Sie E-Mails an Abonnenten mit Ihrem Logo statt dem von Pharos und ändern Sie ihren Wortlaut.",
     "Every page shows Powered by Pharos in its footer. The Brand pack lets you remove it.": "Jede Seite zeigt Powered by Pharos in der Fußzeile. Mit dem Brand pack können Sie es entfernen.",
-    "Skip to content": "Zum Inhalt springen"
+    "Skip to content": "Zum Inhalt springen",
+    "There is already a service called :name on this page.": "Auf dieser Seite gibt es bereits einen Dienst namens :name."
 }
