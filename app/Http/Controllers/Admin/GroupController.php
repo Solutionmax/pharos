@@ -112,16 +112,20 @@ class GroupController extends Controller
 
     public function move(Request $request, ComponentGroup $group)
     {
-        $direction = $request->input('direction') === 'up' ? -1 : 1;
-        $neighbour = ComponentGroup::orderBy('position')
-            ->where('position', $direction < 0 ? '<' : '>', $group->position)
-            ->orderBy('position', $direction < 0 ? 'desc' : 'asc')
-            ->first();
+        // Renumber the list as it is shown, then swap with the neighbour: tied or
+        // gapped positions (an imported or auto-made service) made a move jump.
+        $groups = ComponentGroup::orderBy('position')->orderBy('id')->get()->values();
+        $at = $groups->search(fn (ComponentGroup $row) => $row->is($group));
+        $to = $at + ($request->input('direction') === 'up' ? -1 : 1);
 
-        if ($neighbour) {
-            [$group->position, $neighbour->position] = [$neighbour->position, $group->position];
-            $group->save();
-            $neighbour->save();
+        if ($at !== false && $groups->has($to)) {
+            $order = $groups->all();
+            [$order[$at], $order[$to]] = [$order[$to], $order[$at]];
+
+            foreach ($order as $index => $row) {
+                $row->position = $index + 1;
+                $row->save();
+            }
         }
 
         return redirect()->to($this->back($request));
