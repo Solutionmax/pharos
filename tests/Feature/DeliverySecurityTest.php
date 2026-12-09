@@ -13,6 +13,7 @@ use App\Models\WebhookEndpoint;
 use App\Services\OutgoingWebhook;
 use App\Services\SafeHttp;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -149,6 +150,18 @@ class DeliverySecurityTest extends TestCase
         $this->actingAs($user)->post('/admin/integrations/notifications', $form + ['url' => 'https://203.0.113.10/signal/v2/send'])->assertSessionHasNoErrors();
         $this->actingAs($user)->post('/admin/integrations/notifications', $form + ['url' => 'https://203.0.113.10/v2/send/other'])->assertSessionHasErrors('url');
         $this->assertDatabaseCount('webhook_endpoints', 1);
+    }
+
+    /** "...TLS and receiver.." had two full stops. */
+    public function test_a_failed_test_call_ends_with_one_full_stop(): void
+    {
+        Http::fake(fn () => throw new ConnectionException('Connection refused'));
+        $endpoint = $this->endpoint();
+        $user = User::create(['name' => 'Admin', 'email' => 'dots@example.test', 'password' => bcrypt('local-test-password')]);
+        $user->statusPages()->attach(StatusPage::default());
+
+        $this->actingAs($user)->post('/admin/integrations/notifications/'.$endpoint->id.'/test')
+            ->assertSessionHas('status', fn (string $status) => str_ends_with($status, 'receiver.') && ! str_contains($status, '..'));
     }
 
     public function test_telegram_stores_credentials_encrypted_and_sends_plain_text(): void

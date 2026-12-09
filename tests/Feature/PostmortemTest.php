@@ -230,7 +230,8 @@ class PostmortemTest extends TestCase
     {
         $this->subscriber();
         $this->save($this->incident(), ['published' => 1]);
-        $this->save($this->incident(), ['mail' => 1]);
+        // A draft with the tick says the tick waits for publishing, instead of dropping it silently.
+        $this->save($this->incident(), ['mail' => 1])->assertSessionHas('status', 'Postmortem saved as a draft. Nothing was sent: subscribers get it when you publish it with the tick on.');
         $this->save($this->incident(['visibility' => 'internal']), ['published' => 1, 'mail' => 1]);
         Subscriptions::set(false);
         $this->save($this->incident(), ['published' => 1, 'mail' => 1]);

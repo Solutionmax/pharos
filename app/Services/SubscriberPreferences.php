@@ -15,6 +15,9 @@ class SubscriberPreferences
             'all_services' => ['sometimes', 'boolean'],
             'component_ids' => ['required_if:all_services,0,false', 'array', 'max:500', Rule::when($request->has('all_services') && ! $request->boolean('all_services'), ['min:1'])],
             'component_ids.*' => ['integer', 'distinct', Rule::exists('components', 'id')->where(fn ($q) => $q->whereIn('id', PublicComponents::query()->select('id')))],
+        ], [
+            'component_ids.required_if' => __('Choose at least one service, or tick All services.'),
+            'component_ids.min' => __('Choose at least one service, or tick All services.'),
         ]);
     }
 

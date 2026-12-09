@@ -242,6 +242,8 @@ class IncidentController extends Controller
             $queued === 0 => 'Postmortem published. Nobody was mailed: there are no subscribers for it, or subscriptions are off.',
             $queued !== null => "Postmortem published and queued for {$queued} subscribers.",
             $publish => 'Postmortem published.',
+            // The tick only acts on publishing: say so instead of dropping it without a word.
+            (bool) ($data['mail'] ?? false) => 'Postmortem saved as a draft. Nothing was sent: subscribers get it when you publish it with the tick on.',
             default => 'Postmortem saved as a draft.',
         });
     }

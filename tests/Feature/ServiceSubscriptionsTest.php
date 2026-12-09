@@ -55,7 +55,9 @@ class ServiceSubscriptionsTest extends TestCase
         $page = StatusPage::create(['name' => 'Other', 'slug' => 'other', 'is_published' => true]);
         $foreign = app(PageContext::class)->run($page->id, fn () => Component::create(['name' => 'Foreign']));
         $this->post($url, ['all_services' => false, 'component_ids' => [$foreign->id]])->assertSessionHasErrors('component_ids.0');
-        $this->post($url, ['all_services' => false, 'component_ids' => []])->assertSessionHasErrors('component_ids');
+        // Not "The component ids field is required when all services is 0."
+        $this->post($url, ['all_services' => false, 'component_ids' => []])->assertSessionHasErrors(['component_ids' => 'Choose at least one service, or tick All services.']);
+        $this->post($url, ['all_services' => '0'])->assertSessionHasErrors(['component_ids' => 'Choose at least one service, or tick All services.']);
         $subscriber->update(['token' => Subscriber::freshToken()]);
         $this->get($url)->assertForbidden();
         $this->get('/subscribe/preferences/'.$subscriber->id)->assertForbidden();

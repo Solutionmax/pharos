@@ -305,7 +305,7 @@ class IntegrationController extends Controller
             'status',
             $prefix.($ok
                 ? "Test sent to \"{$endpoint->label}\" and accepted (HTTP {$endpoint->last_status}). Check the channel."
-                : "Test to \"{$endpoint->label}\" failed: ".($endpoint->last_error ?: 'no response').'.'),
+                : "Test to \"{$endpoint->label}\" failed: ".rtrim($endpoint->last_error ?: 'no response', '.').'.'),
         );
     }
 
