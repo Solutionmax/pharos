@@ -138,6 +138,19 @@ class DeliverySecurityTest extends TestCase
         $this->assertDatabaseCount('webhook_endpoints', 0);
     }
 
+    /** The form says "ending in /v2/send"; a bridge behind a path prefix is one. */
+    public function test_a_signal_bridge_behind_a_path_prefix_is_accepted(): void
+    {
+        $user = User::create(['name' => 'Admin', 'email' => 'signal@example.test', 'password' => bcrypt('local-test-password')]);
+        $user->statusPages()->attach(StatusPage::default());
+        $form = ['label' => 'Signal', 'format' => 'signal',
+            'signal_number' => '+31612345678', 'signal_recipient' => '+31687654321', 'signal_token' => 'test-bridge-secret'];
+
+        $this->actingAs($user)->post('/admin/integrations/notifications', $form + ['url' => 'https://203.0.113.10/signal/v2/send'])->assertSessionHasNoErrors();
+        $this->actingAs($user)->post('/admin/integrations/notifications', $form + ['url' => 'https://203.0.113.10/v2/send/other'])->assertSessionHasErrors('url');
+        $this->assertDatabaseCount('webhook_endpoints', 1);
+    }
+
     public function test_telegram_stores_credentials_encrypted_and_sends_plain_text(): void
     {
         Http::fake(['*' => Http::response(['ok' => true])]);

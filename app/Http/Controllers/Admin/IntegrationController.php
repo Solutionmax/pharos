@@ -235,7 +235,7 @@ class IntegrationController extends Controller
             || ($parts['host'] ?? '') !== 'discord.com' || ! preg_match('~^/api/webhooks/[0-9]+/[A-Za-z0-9_-]+$~', $parts['path'] ?? ''))) {
             $errors['url'] = 'Use an HTTPS Discord webhook address from discord.com.';
         }
-        if ($data['format'] === 'signal' && (($parts['scheme'] ?? '') !== 'https' || ($parts['path'] ?? '') !== '/v2/send')) {
+        if ($data['format'] === 'signal' && (($parts['scheme'] ?? '') !== 'https' || ! str_ends_with($parts['path'] ?? '', '/v2/send'))) {
             $errors['url'] = 'Use your authenticated HTTPS Signal bridge endpoint ending in /v2/send.';
         }
         if ($errors) {
