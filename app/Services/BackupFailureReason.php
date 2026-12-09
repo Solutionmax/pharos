@@ -57,7 +57,7 @@ class BackupFailureReason
         return match (true) {
             $cause instanceof BackupFailed => $cause->getMessage(),
             $cause instanceof UnableToAuthenticate => __('The SFTP server refused the username or password.'),
-            $cause instanceof UnableToEstablishAuthenticityOfHost => __("The SFTP server's host key does not match the fingerprint."),
+            $cause instanceof UnableToEstablishAuthenticityOfHost => __("The SFTP server's host key does not match the fingerprint. Pharos compares the server's ED25519 key when it has one, then ECDSA, then RSA: use the fingerprint of that key."),
             $cause instanceof UnableToConnectToSftpHost => __('The SFTP server could not be reached.'),
             $cause instanceof S3Exception && self::code($cause) !== null => __('The storage refused the request: :code.', ['code' => self::code($cause)]),
             self::unanswered($cause) && self::curlError($cause) !== null => __('The storage could not be reached: :error.', ['error' => self::curlError($cause)]),

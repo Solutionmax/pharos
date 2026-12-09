@@ -76,7 +76,7 @@ class MonitoringSystemController extends Controller
                 }
             }], 'region' => 'required|string|max:100|regex:/^[a-z0-9-]+$/', 'bucket' => 'required|string|max:63|regex:/^[a-z0-9][a-z0-9.-]+$/', 'prefix' => 'nullable|string|max:200|regex:/^[a-zA-Z0-9_\/-]*$/', 'key' => 'required|string|max:200', 'secret' => 'required|string|max:4096'];
         }
-        $data = validator($input, $rules)->validate();
+        $data = validator($input, $rules, ['endpoint.url' => __('Use an HTTPS endpoint, starting with https://.')])->validate();
         try {
             if ($driver === 'sftp') {
                 $host = $data['host'];

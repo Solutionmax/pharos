@@ -63,6 +63,9 @@ class RemoteBackup
         }
         $lock = Cache::lock('pharos:remote-backup', 600);
         if (! $lock->get()) {
+            // Said on the card: otherwise Back up now looks like it did nothing.
+            $destination->update(['last_error' => __('Another backup is still running. Try again in a few minutes.')]);
+
             return false;
         }
         $path = null;

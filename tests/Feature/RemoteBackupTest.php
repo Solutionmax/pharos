@@ -35,6 +35,29 @@ class RemoteBackupTest extends TestCase
         $this->assertStringNotContainsString('never-flash', json_encode(session()->getOldInput()));
     }
 
+    /** "The endpoint field must be a valid URL." for http://s3.lan:8333, which is one. */
+    public function test_an_http_s3_endpoint_is_refused_for_what_it_is(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)->post('/admin/backup-destinations', ['name' => 'MinIO', 'driver' => 's3', 'endpoint' => 'http://s3.example.net:8333',
+            'region' => 'us-east-1', 'bucket' => 'backups', 'key' => 'k', 'secret' => 's'])
+            ->assertSessionHasErrors(['endpoint' => 'Use an HTTPS endpoint, starting with https://.']);
+    }
+
+    /** A second backup while one runs (or a lock a restore brought back) did nothing, without a word. */
+    public function test_a_backup_that_cannot_start_says_another_one_runs(): void
+    {
+        $d = BackupDestination::create(['name' => 'S3', 'driver' => 's3', 'configuration' => ['bucket' => 'b', 'region' => 'us-east-1'], 'credentials' => ['key' => 'k', 'secret' => 's']]);
+        $lock = Cache::lock('pharos:remote-backup', 600);
+        $this->assertTrue($lock->get());
+        try {
+            $this->assertFalse(app(RemoteBackup::class)->run($d));
+        } finally {
+            $lock->release();
+        }
+        $this->assertSame('Another backup is still running. Try again in a few minutes.', $d->fresh()->last_error);
+    }
+
     public function test_consistent_sqlite_snapshot_and_private_files_are_in_archive(): void
     {
         $source = tempnam(sys_get_temp_dir(), 'backup-source');

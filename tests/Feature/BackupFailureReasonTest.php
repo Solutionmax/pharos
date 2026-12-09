@@ -34,7 +34,7 @@ class BackupFailureReasonTest extends TestCase
         $this->assertSame('The SFTP server refused the username or password.', BackupFailureReason::describe(
             UnableToWriteFile::atLocation('x.zip', 'auth', UnableToAuthenticate::withPassword('Permission denied'))
         ));
-        $this->assertSame("The SFTP server's host key does not match the fingerprint.", BackupFailureReason::describe(
+        $this->assertSame("The SFTP server's host key does not match the fingerprint. Pharos compares the server's ED25519 key when it has one, then ECDSA, then RSA: use the fingerprint of that key.", BackupFailureReason::describe(
             UnableToEstablishAuthenticityOfHost::becauseTheAuthenticityCantBeEstablished('sftp.example.net')
         ));
         $this->assertSame('The SFTP server could not be reached.', BackupFailureReason::describe(
