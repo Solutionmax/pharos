@@ -86,7 +86,7 @@
           <tr>
             {{-- A webhook shows its host only: the rest of the address can carry the receiver's token. --}}
             <td class="mono" style="font-size:13px;overflow-wrap:anywhere">
-              {{ $s->label }}
+              {{ $s->label }}@if ($s->isWebhook()) <span class="op-dim">#{{ $s->id }}</span>@endif
               @if ($s->isWebhook() && $s->webhook_error !== null && ! $s->isActive() && $s->unsubscribed_at === null)
                 <span class="op-dim" style="display:block;font-family:var(--sans);font-size:12px">{{ $s->isPaused()
                   ? __('Paused after :n failed calls in a row. Last answer: :error', ['n' => $s->webhook_failures, 'error' => $s->webhook_error])

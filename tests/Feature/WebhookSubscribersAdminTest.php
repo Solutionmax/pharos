@@ -95,6 +95,22 @@ class WebhookSubscribersAdminTest extends TestCase
             ->assertSeeInOrder(['Active', '2']);
     }
 
+    /** Two hooks on one host looked identical, and searching for the host found nothing. */
+    public function test_the_search_finds_a_webhook_by_its_host_and_each_row_has_its_number(): void
+    {
+        $first = $this->hook('https://pubhook.example.net/a?token=one');
+        $second = $this->hook('https://pubhook.example.net/b?token=two');
+        $this->hook('https://other.example.org/in');
+        $this->mailbox('ann@example.net');
+
+        $this->actingAs($this->user)->get('/admin/subscribers?q=pubhook')->assertOk()
+            ->assertSee('pubhook.example.net')->assertDontSee('other.example.org')->assertDontSee('ann@example.net')
+            ->assertSee('#'.$first->id)->assertSee('#'.$second->id)
+            ->assertDontSee('token=one');
+        // The path and query stay out of the search: they can carry the receiver's token.
+        $this->get('/admin/subscribers?q=token')->assertOk()->assertDontSee('pubhook.example.net');
+    }
+
     public function test_an_admin_resumes_a_paused_address(): void
     {
         Http::fake(['*' => Http::response('', 200)]);

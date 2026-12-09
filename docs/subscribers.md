@@ -198,6 +198,22 @@ minutes and three a day, 100 per page an hour, and three webhook sign ups per IP
 an hour, on top of the five sign ups per ten minutes per IP that the form has
 for every channel.
 
+The address has to point to a public IP address. A host that resolves to a
+private, loopback or link local range (`10.x`, `192.168.x`, `127.0.0.1`, an
+internal name) is refused with "The address is not a public one", and there is
+no setting to allow one: a subscriber is a stranger, and an internal address
+would let them make your server call into your own network. The list of
+**Internal provider hosts** under single sign on and the setting for
+[private network targets](monitoring.md#private-network-targets) do not apply
+here. For your own internal tools, use a destination under **Integrations & API
+→ Send out** instead: that one may reach your network when private targets are
+allowed. To try webhook subscribers in a lab, give the receiver a public
+address.
+
+In the list, a webhook shows its host and its number (`#12`): the rest of the
+address can carry the receiver's token and is never shown. Search finds a
+webhook by its host.
+
 ### The test call
 
 At the next `pharos:notify` run (within a minute) Pharos posts to the address:

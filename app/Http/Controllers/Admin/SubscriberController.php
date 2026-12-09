@@ -24,13 +24,28 @@ use Illuminate\Validation\Rule;
  */
 class SubscriberController extends Controller
 {
+    /**
+     * Webhook addresses are stored encrypted, so the database cannot search them: match
+     * the host in PHP. Only the host, as on screen; the rest can carry the receiver's token.
+     * ponytail: reads every webhook of the page, fine for hundreds; a host column if it grows.
+     *
+     * @return list<int>
+     */
+    private function webhooksOnHost(string $search): array
+    {
+        return Subscriber::query()->where('channel', 'webhook')->get(['id', 'channel', 'webhook_url'])
+            ->filter(fn (Subscriber $s) => str_contains(mb_strtolower($s->label), mb_strtolower($search)))
+            ->pluck('id')->values()->all();
+    }
+
     public function index(Request $request)
     {
         $search = trim((string) $request->query('q'));
 
         $subscribers = Subscriber::query()
             ->withMax('notifications', 'sent_at')
-            ->when($search !== '', fn ($q) => $q->where('email', 'like', '%'.$search.'%'))
+            ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->where('email', 'like', '%'.$search.'%')
+                ->orWhereIn('id', $this->webhooksOnHost($search))))
             ->latest('id')
             ->paginate(50)
             ->withQueryString();
