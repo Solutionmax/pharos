@@ -23,6 +23,18 @@ class OutgoingWebhook
     /** How long one run keeps sending; the scheduler starts the next a minute later. */
     public const SEND_SECONDS = 45;
 
+    /**
+     * Web cron runs the scheduler inside a request, under PHP's max_execution_time (30 s on most
+     * shared hosting) and the caller's own timeout: there a run sends for half of that limit, so
+     * the other tasks of the minute still start.
+     */
+    public static function sendSeconds(): int
+    {
+        $limit = (int) ini_get('max_execution_time');
+
+        return $limit > 0 ? max(5, min(self::SEND_SECONDS, intdiv($limit, 2))) : self::SEND_SECONDS;
+    }
+
     private ?int $retryAfter = null;
 
     public function __construct(protected SafeHttp $safe = new SafeHttp) {}
@@ -127,7 +139,7 @@ class OutgoingWebhook
         return $incident->resolved_at !== null ? 'incident.resolved' : 'incident.updated';
     }
 
-    /** A bounded batch fits inside the lock and shared-hosting execution limits. */
+    /** Bounded by sendSeconds(), so a run fits inside the lock and a web request's time limit. */
     public function sendPending(): int
     {
         $lock = Cache::lock('pharos:webhook-outbox', 180);
@@ -138,7 +150,7 @@ class OutgoingWebhook
         try {
             // Batches of ten until the run has used its time, so a burst does not wait minutes;
             // fresh messages before retries, so one failing destination cannot hold up the rest.
-            $until = now()->addSeconds(self::SEND_SECONDS);
+            $until = now()->addSeconds(self::sendSeconds());
             while (now()->lt($until) && ($due = WebhookDelivery::pending()->where('next_attempt_at', '<=', now())->orderBy('attempts')->oldest('id')->limit(10)->get())->isNotEmpty()) {
                 foreach ($due as $delivery) {
                     $sent += app(PageContext::class)->run($delivery->status_page_id, function () use ($delivery) {

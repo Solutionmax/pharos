@@ -63,6 +63,20 @@ class DeliverySecurityTest extends TestCase
     }
 
     /** A message not tried yet is queued, not retrying. */
+    /** Web cron runs inside a request: a run that sent for 45 s passed a 30 s limit and stopped the minute's other tasks. */
+    public function test_inside_a_request_time_limit_a_run_sends_for_half_of_it(): void
+    {
+        $before = ini_get('max_execution_time');
+        try {
+            ini_set('max_execution_time', '30');
+            $this->assertSame(15, OutgoingWebhook::sendSeconds());
+            ini_set('max_execution_time', '0');
+            $this->assertSame(OutgoingWebhook::SEND_SECONDS, OutgoingWebhook::sendSeconds());
+        } finally {
+            ini_set('max_execution_time', (string) $before);
+        }
+    }
+
     public function test_the_log_says_queued_before_the_first_try(): void
     {
         Http::fake();

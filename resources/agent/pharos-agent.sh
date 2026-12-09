@@ -282,6 +282,8 @@ EOF
   elif [ -d /etc/crontabs ]; then
     # Alpine and other BusyBox systems: crond reads one crontab per user.
     touch "$CRONTAB" || fail "cannot write $CRONTAB"
+    # A crontab without a newline at its end would glue our line onto the last job.
+    if [ -s "$CRONTAB" ] && [ -n "$(tail -c 1 "$CRONTAB")" ]; then printf '\n' >> "$CRONTAB"; fi
     grep -qxF "$CRONLINE" "$CRONTAB" || printf '%s\n' "$CRONLINE" >> "$CRONTAB" || fail "cannot write $CRONTAB"
     say "Installed. crond runs the agent every minute ($CRONTAB)."
     cron_runs || say 'No cron daemon runs here yet: start it (for example: rc-service crond start), or no report arrives.'

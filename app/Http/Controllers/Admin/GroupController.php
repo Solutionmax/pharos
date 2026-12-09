@@ -143,7 +143,7 @@ class GroupController extends Controller
                 ->ignore($group instanceof ComponentGroup ? $group->id : null)],
             'collapsed' => ['sometimes', 'boolean'],
             'visible' => ['sometimes', 'boolean'],
-        ], ['name.unique' => __('There is already a service called :name on this page.', ['name' => (string) $request->input('name')])]);
+        ], ['name.unique' => __('There is already a service called :name on this page.', ['name' => is_string($name = $request->input('name')) ? $name : ''])]);
 
         return [
             'name' => $data['name'],

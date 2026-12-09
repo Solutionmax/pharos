@@ -92,6 +92,7 @@ class ServicesTest extends TestCase
             ->assertSessionHasErrors(['name' => 'There is already a service called Web on this page.']);
         $this->actingAs($this->user)->put('/admin/services/'.$web->id, ['name' => 'Web'])->assertSessionHasNoErrors();
         $this->assertSame(1, ComponentGroup::where('name', 'Web')->count());
+        $this->actingAs($this->user)->post('/admin/services', ['name' => ['Web']])->assertSessionHasErrors('name');
     }
 
     public function test_a_service_can_be_created_from_the_admin(): void
