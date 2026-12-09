@@ -41,11 +41,15 @@ return [
             // Wait up to 5 s for another writer (a check, an API call) instead of
             // failing with "database is locked" at once.
             'busy_timeout' => (int) (env('DB_BUSY_TIMEOUT') ?: 5000),
+            // A transaction takes the write lock when it begins, so it waits the busy
+            // timeout for it. Deferred, a read before the first write made SQLite refuse
+            // at once ("database is locked") while the scheduler was writing.
+            // ponytail: Laravel applies this from PHP 8.4 on (the Docker image runs 8.5); PHP 8.3 stays deferred.
+            'transaction_mode' => 'IMMEDIATE',
             // WAL lets readers and a writer work at the same time. Opt in only on a
             // local disk: on network file systems (some shared hosts) it can corrupt.
             'journal_mode' => env('DB_JOURNAL_MODE') ?: null,   // an empty value must mean "not set", not "pragma journal_mode = "
             'synchronous' => env('DB_SYNCHRONOUS') ?: null,
-            'transaction_mode' => 'DEFERRED',
         ],
 
         'mysql' => [
