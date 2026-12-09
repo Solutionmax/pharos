@@ -47,10 +47,12 @@
         document.querySelector('.daytip')?.classList.remove('on');
         if(message)window.pharosToast(message);
       }
-      // Parts that only move with the clock ("checked 14:05", "33 min so far", today on a strip) are
-      // left out of the comparison above and brought up to date here, without a toast.
-      const stamps=live.querySelectorAll('.when'),fresh=next.querySelectorAll('.when');
-      if(stamps.length===fresh.length)stamps.forEach((el,i)=>{if(el.innerHTML!==fresh[i].innerHTML)el.innerHTML=fresh[i].innerHTML;});
+      // Parts that only move with the clock ("checked 14:05", "33 min so far", today on a strip, a server's
+      // numbers and its 24 hours) are left out of the comparison above and brought up to date here, without
+      // a toast. Not under a keyboard: the part it is reading would vanish from under it.
+      const stamps=live.querySelectorAll('.when'),fresh=next.querySelectorAll('.when'),reading=document.activeElement;
+      const busy=el=>el.contains(reading) && reading.matches(':focus-visible');
+      if(stamps.length===fresh.length)stamps.forEach((el,i)=>{if(el.innerHTML!==fresh[i].innerHTML && !busy(el))el.innerHTML=fresh[i].innerHTML;});
       indicator.textContent=t('Checked :time · refreshes every 30 seconds', {time:new Date().toLocaleTimeString(document.documentElement.lang,{hour:'2-digit',minute:'2-digit'})});
       indicator.dataset.offline='false';failed=false;
     }catch(error){

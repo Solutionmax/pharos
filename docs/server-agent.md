@@ -159,8 +159,22 @@ history, the same way **Delete** does it. Deleting the server deletes its contai
 ## The public page
 
 By default the public page shows a server like any other component: its name, its status and its
-uptime. Tick **Show the numbers on the public page** to add the line
-"CPU 23% · RAM 61% · Disk 94% · Temp 54°C" under its name, only while the agent reports.
+90 days of uptime. Tick **Show the numbers on the public page** to show its last 24 hours instead:
+
+- In place of the uptime bars, a chart with two lines on one scale of 0 to 100%: CPU in the accent
+  colour of the page, RAM in violet. Each point is the average of five minutes. Five minutes without
+  a report leave a gap in the line; nothing is drawn across it.
+- Beside it, where the uptime percentage stood, the numbers of now: "CPU 23%" and "RAM 61%".
+- Under the name, "Disk 94% · Temp 54°C · Last 24 hours" (Temp only on a server with a sensor).
+- Under the chart, its own time axis: four whole hours and "Now". The axis of the 90 days at the bottom
+  stays as it is for every other row.
+- Point at the chart, or tab to it and use the arrow keys (Page Up and Page Down jump an hour, Home
+  and End go to the ends), to read the time and CPU and RAM at that moment. Times are in the time
+  zone of the installation, as everywhere on the page.
+
+The numbers of now and the numbers under the name show only while the agent reports; a server that
+stopped keeps its chart, with the line ending where the reports stopped. The page brings the chart
+and the numbers up to date with its refresh every 30 seconds, in place.
 
 ## History and storage
 

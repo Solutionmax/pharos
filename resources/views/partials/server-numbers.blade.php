@@ -1,11 +1,4 @@
-{{-- CPU, RAM, disk and temperature of a server under its name on the public page. Only when its
-     admin ticked "Show the numbers on the public page", and only while the agent reports. --}}
-@php
-  $numbersAgent = $component->source === 'agent' ? $component->serverAgent : null;
-  $numbers = $numbersAgent && $numbersAgent->show_numbers && ! $numbersAgent->isSilent()
-    ? array_values(array_filter(app(\App\Services\ServerStrip::class)->server($numbersAgent) ?? [], fn (array $cell) => ! $cell['off']))
-    : [];
-@endphp
-@if ($numbers !== [])
-  <span class="desc mx">@foreach ($numbers as $cell)<span class="p">{{ $cell['key'] }} <b @class(['hi' => $cell['hi']])>{{ $cell['value'] }}</b></span>@unless ($loop->last) <span class="sep">·</span> @endunless @endforeach</span>
-@endif
+{{-- Under the name of a server whose admin ticked "Show the numbers on the public page": disk and
+     temperature while the agent reports, then the span of the chart beside it. CPU and RAM are in the
+     key of the chart (partials/server-lines). "when": the live refresh brings it up to date in place. --}}
+<span class="desc mx when">@foreach ($notes as $cell)<span class="p">{{ $cell['key'] }} <b @class(['hi' => $cell['hi']])>{{ $cell['value'] }}</b></span> <span class="sep">·</span> @endforeach<span class="p">{{ __('Last 24 hours') }}</span></span>

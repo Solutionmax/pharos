@@ -68,8 +68,9 @@
   document.addEventListener('pointermove', function (e) {
     var chart = e.target.closest && e.target.closest('.chart');
     if (!chart) return;
-    // The response time chart under a service has a readout of its own: over it no day is pointed at.
-    var i = e.target.closest('.latency-chart') ? null : dayAt(chart, e.clientX);
+    // The response time chart under a service and a server's 24 hours have a readout of their own:
+    // over them no day is pointed at.
+    var i = e.target.closest('.latency-chart, .row.server') ? null : dayAt(chart, e.clientX);
     if (i !== selectedOf(chart)) select(chart, i);
   });
   document.addEventListener('pointerout', function (e) {
@@ -90,7 +91,7 @@
       return;
     }
     var chart = e.target.closest('.chart');
-    if (chart && !e.target.closest('summary, a, button, .latency-chart')) reveal(chart, dayAt(chart, e.clientX));
+    if (chart && !e.target.closest('summary, a, button, .latency-chart, .row.server')) reveal(chart, dayAt(chart, e.clientX));
   });
   document.addEventListener('keydown', function (e) {
     var chart = e.target.classList && e.target.classList.contains('chart') ? e.target : null;
@@ -106,6 +107,172 @@
   });
   document.addEventListener('focusout', function (e) {
     if (e.target.classList && e.target.classList.contains('chart')) select(e.target, null);
+  });
+
+  // A server's CPU and RAM over 24 hours (partials/server-lines). The chart is drawn on the server and
+  // is complete without this; here a pointer or the keys pick one five minute point, and a guide, a dot
+  // on each line and a readout appear. Like the response time readout they live in the body, outside
+  // the part of the page the refresh compares: pointing at a chart is not news.
+  var lineCharts = new WeakMap(), lineTip = null, lineGuide = null, linePins = null, lineShown = null;
+  var LINE_GAP = 10, LINE_HOUR = 12; // px between the guide and the readout; points per hour (Page Up/Down)
+
+  function lineNode(cls, parent) {
+    var el = document.createElement('div');
+    el.className = cls;
+    el.hidden = true;
+    parent.appendChild(el);
+    return el;
+  }
+
+  // "19:05" in the zone the page shows its times in, not the visitor's own.
+  function clockIn(zone) {
+    var lang = document.documentElement.lang || undefined, options = {hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}, format;
+    try { format = new Intl.DateTimeFormat(lang, Object.assign({timeZone: zone}, options)); }
+    catch (e) { format = new Intl.DateTimeFormat(lang, options); }
+    return function (date) {
+      var part = {};
+      format.formatToParts(date).forEach(function (p) { part[p.type] = p.value; });
+      return part.hour + ':' + part.minute;
+    };
+  }
+
+  // Read from the markup the first time it is touched; a chart the refresh brought in is a new one.
+  function lineChartOf(svg) {
+    var chart = lineCharts.get(svg);
+    if (chart) return chart;
+    var data = null;
+    try { data = JSON.parse(svg.getAttribute('data-lines') || 'null'); } catch (e) { data = null; }
+    if (!data || !data.cpu || !data.cpu.length) return null;
+    chart = {svg: svg, data: data, count: data.cpu.length, active: -1, clock: clockIn(data.zone)};
+    lineCharts.set(svg, chart);
+    return chart;
+  }
+
+  function lineChartAt(target) {
+    var svg = target && target.closest ? target.closest('svg.sl-svg') : null;
+    return svg ? lineChartOf(svg) : null;
+  }
+
+  function hideLine() {
+    if (!lineShown) return;
+    lineShown.chart.active = -1;
+    lineShown = null;
+    lineTip.hidden = lineGuide.hidden = linePins.cpu.hidden = linePins.ram.hidden = true;
+  }
+
+  function showLine(chart, i, by) {
+    i = Math.max(0, Math.min(chart.count - 1, i));
+    if (!lineTip) {
+      lineTip = lineNode('sl-tip', document.body);
+      lineTip.setAttribute('role', 'status');
+      lineGuide = lineNode('sl-guide', document.body);
+      linePins = {cpu: lineNode('sl-pin cpu', document.body), ram: lineNode('sl-pin ram', document.body)};
+    }
+    if (lineShown && lineShown.chart !== chart) lineShown.chart.active = -1;
+    lineShown = {chart: chart, by: by};
+    chart.active = i;
+
+    // All text is set as text, never as markup.
+    var data = chart.data, text = data.text, at = data.start + i * data.step, line = document.createElement('span');
+    lineTip.textContent = '';
+    line.className = 'at';
+    line.textContent = (at >= data.today ? text.today : text.yesterday) + ' ' + chart.clock(new Date(at * 1000));
+    lineTip.appendChild(line);
+    var any = false;
+    ['cpu', 'ram'].forEach(function (measure) {
+      if (data[measure][i] === null) return;
+      any = true;
+      var row = document.createElement('span'), value = document.createElement('b');
+      row.className = measure;
+      row.appendChild(document.createElement('i'));
+      row.appendChild(document.createTextNode(text[measure] + ' '));
+      value.textContent = data[measure][i] + '%';
+      row.appendChild(value);
+      lineTip.appendChild(row);
+    });
+    if (!any) {
+      var none = document.createElement('span');
+      none.textContent = text.none;
+      lineTip.appendChild(none);
+    }
+    lineTip.hidden = false;
+
+    // Page coordinates: the readout belongs to the body and scrolls with the page.
+    var box = chart.svg.getBoundingClientRect(), pageX = window.pageXOffset, pageY = window.pageYOffset;
+    var x = box.left + (i + 0.5) / chart.count * box.width, width = lineTip.offsetWidth;
+    // Right of the guide where it fits beside the plot and its labels, else left of it.
+    var left = x + LINE_GAP + width <= box.right + 40 ? x + LINE_GAP : x - LINE_GAP - width;
+    lineTip.style.left = (Math.max(4, left) + pageX) + 'px';
+    lineTip.style.top = (box.top + pageY - 2) + 'px';
+    lineGuide.hidden = false;
+    lineGuide.style.left = (x + pageX) + 'px';
+    lineGuide.style.top = (box.top + pageY - 4) + 'px';
+    lineGuide.style.height = (box.height + 8) + 'px';
+    ['cpu', 'ram'].forEach(function (measure) {
+      var pin = linePins[measure], value = data[measure][i];
+      pin.hidden = value === null;
+      if (value === null) return;
+      pin.style.left = (x + pageX) + 'px';
+      pin.style.top = (box.top + pageY + (1 - Math.max(0, Math.min(100, value)) / 100) * box.height) + 'px';
+    });
+  }
+
+  function pointLine(chart, e) {
+    var box = chart.svg.getBoundingClientRect();
+    if (!box.width || e.clientX < box.left || e.clientX > box.right) return hideLine();
+    showLine(chart, Math.floor((e.clientX - box.left) / box.width * chart.count), 'pointer');
+  }
+
+  // The newest point with a report, for a keyboard that just arrived.
+  function lastReported(chart) {
+    for (var i = chart.count - 1; i >= 0; i--) {
+      if (chart.data.cpu[i] !== null || chart.data.ram[i] !== null) return i;
+    }
+    return chart.count - 1;
+  }
+
+  document.addEventListener('pointermove', function (e) {
+    var chart = lineChartAt(e.target);
+    if (chart) pointLine(chart, e);
+    // A finger leaves the moment it lifts: only a mouse that moved off the plot puts the readout away.
+    else if (lineShown && lineShown.by === 'pointer' && e.pointerType === 'mouse') hideLine();
+  });
+  document.addEventListener('pointerdown', function (e) {
+    var chart = lineChartAt(e.target);
+    if (chart) pointLine(chart, e); else hideLine();
+  });
+  document.addEventListener('pointerout', function (e) {
+    if (!e.relatedTarget && e.pointerType === 'mouse') hideLine(); // the mouse left the window
+  });
+  // The readout is placed once; when what is under it moves, it goes.
+  window.addEventListener('scroll', hideLine, true);
+  window.addEventListener('resize', hideLine);
+
+  function focusedLine(e) {
+    return e.target.classList && e.target.classList.contains('sl-svg') ? lineChartOf(e.target) : null;
+  }
+  document.addEventListener('focusin', function (e) {
+    var chart = focusedLine(e);
+    // Only for the keyboard: a click focuses too, and the pointer already chose its own spot.
+    if (chart && e.target.matches(':focus-visible')) showLine(chart, lastReported(chart), 'keys');
+  });
+  document.addEventListener('focusout', function (e) {
+    if (focusedLine(e)) hideLine();
+  });
+  // Left and right: five minutes. Page Up and Page Down: an hour later or earlier. Home and End: the ends.
+  document.addEventListener('keydown', function (e) {
+    var chart = focusedLine(e);
+    if (!chart) return;
+    if (e.key === 'Escape') return hideLine();
+    var at = lineShown && lineShown.chart === chart ? chart.active : -1, last = chart.count - 1;
+    var to = {
+      ArrowLeft: at < 0 ? last : at - 1, ArrowRight: at < 0 ? 0 : at + 1,
+      PageUp: at < 0 ? last : at + LINE_HOUR, PageDown: at < 0 ? last : at - LINE_HOUR,
+      Home: 0, End: last
+    }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    showLine(chart, to, 'keys');
   });
 
   // "Get notified": the page reaches a new visitor without a session (it may come

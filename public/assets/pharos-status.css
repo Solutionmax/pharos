@@ -266,3 +266,54 @@ footer .sign a{text-decoration:underline;text-underline-offset:3px}
 .row .nm .desc.mx b.hi{color:var(--amber-ink)}
 .row .nm .desc.mx .p{white-space:nowrap}
 .row .nm .desc.mx .sep{opacity:.45}
+
+/* A server with public numbers: CPU and RAM over 24 hours in place of the 90 days (partials/server-lines).
+   Like the response time card it lies over the day column: the column marks a day, this row shows hours.
+   The plot leaves --room on its right for the 100% and 50% labels; its own time axis keeps the same room. */
+:root{--sl-ram:#7a5af8}
+.row.server{--room:40px;position:relative;z-index:1;background:var(--bg);row-gap:6px}
+.row.server .sl-plot{grid-column:2;grid-row:1}
+.row.server .pc{grid-column:3;grid-row:1}
+.row.server .sl-ticks{grid-column:2;grid-row:2}
+.sl-plot{height:96px;padding:4px var(--room) 4px 0;min-width:0}
+.sl-svg{display:block;width:100%;height:100%;overflow:visible}
+.sl-svg:focus{outline:0}
+.sl-svg:focus-visible{outline:2px solid var(--brand);outline-offset:5px;border-radius:4px}
+.sl-grid{stroke:var(--line);stroke-width:1;shape-rendering:crispEdges}
+.sl-grid.half{stroke-dasharray:3 4}
+.sl-tick{font:500 10px var(--sans);fill:var(--ink-3)}
+.sl-marks{overflow:visible}
+.sl-fill{fill:var(--brand);fill-opacity:.08}
+.sl-cpu,.sl-ram{fill:none;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.sl-cpu{stroke:var(--brand)}
+.sl-ram{stroke:var(--sl-ram)}
+.sl-dot.cpu{fill:var(--brand)}
+.sl-dot.ram{fill:var(--sl-ram)}
+.sl-none{font:500 12px var(--sans);fill:var(--ink-3)}
+.row .pc.sl-key{line-height:1.9;color:var(--ink-2);white-space:nowrap}
+.sl-key span{display:block}
+.sl-key i{display:inline-block;width:9px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle;background:var(--brand)}
+.sl-key .ram i{background:var(--sl-ram)}
+.sl-key b{font-weight:600;color:var(--ink)}
+.sl-key b.hi{color:var(--amber-ink)}
+.sl-ticks{position:relative;height:18px;margin-right:var(--room);min-width:0}
+.sl-ticks span{position:absolute;top:0;transform:translateX(-50%);font:500 11px/1.6 var(--mono);color:var(--ink-3);white-space:nowrap}
+.sl-ticks span.start{transform:none}
+.sl-ticks span.end{left:auto;right:0;transform:none}
+/* The readout, added to the body by pharos-status.js and placed in page coordinates. */
+.sl-tip{position:absolute;top:0;left:0;z-index:30;pointer-events:none;background:var(--tip);color:var(--tip-ink);border-radius:8px;
+  padding:7px 10px;font:500 11.5px/1.55 var(--sans);box-shadow:var(--shadow-md);white-space:nowrap}
+.sl-tip span{display:block}
+.sl-tip .at{opacity:.7}
+.sl-tip i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;background:var(--brand)}
+.sl-tip .ram i{background:var(--sl-ram)}
+.sl-tip b{font-weight:700}
+.sl-guide{position:absolute;z-index:29;width:1px;margin-left:-.5px;pointer-events:none;background:repeating-linear-gradient(var(--ink-3) 0 2px,transparent 2px 5px)}
+.sl-pin{position:absolute;z-index:29;box-sizing:content-box;width:5px;height:5px;margin:-4.5px 0 0 -4.5px;border-radius:50%;border:2px solid var(--card);background:var(--brand);pointer-events:none}
+.sl-pin.ram{background:var(--sl-ram)}
+.sl-tip[hidden],.sl-guide[hidden],.sl-pin[hidden]{display:none}
+@media(max-width:720px){
+  .row.server .sl-plot{grid-column:1/-1;grid-row:2}
+  .row.server .pc{grid-column:2;grid-row:1}
+  .row.server .sl-ticks{grid-column:1/-1;grid-row:3}
+}

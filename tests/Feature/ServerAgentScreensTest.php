@@ -26,8 +26,9 @@ class ServerAgentScreensTest extends TestCase
 
         $this->get('/')->assertOk()->assertSee('db-01')->assertDontSee('desc mx', false);
 
+        // Disk and temperature under the name, CPU and RAM in the key of the 24 hour chart beside it.
         $server->serverAgent->update(['show_numbers' => true]);
-        $this->get('/')->assertOk()->assertSeeInOrder(['db-01', 'CPU', '23%', 'RAM', '61%', 'Disk', '94%', 'Temp', '54°C'], false);
+        $this->get('/')->assertOk()->assertSeeInOrder(['db-01', 'Disk', '94%', 'Temp', '54°C', 'Last 24 hours', 'sl-svg', 'CPU', '23%', 'RAM', '61%'], false);
     }
 
     public function test_the_edit_screen_shows_limits_and_the_server_chart(): void

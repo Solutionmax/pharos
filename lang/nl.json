@@ -2326,5 +2326,9 @@
     "Maintenance is still under way on :components.": "Aan :components loopt nog onderhoud.",
     "An incident cannot start in the future: it goes live and reaches subscribers at once. For planned work, schedule maintenance instead.": "Een incident kan niet in de toekomst beginnen: het staat meteen live en gaat meteen naar abonnees. Plan werk dat nog moet komen als onderhoud.",
     "The template still needs values in vars for: :names.": "Het sjabloon heeft nog waarden in vars nodig voor: :names.",
-    "Fill in what the template left open before publishing: :names.": "Vul vóór publicatie in wat het sjabloon openliet: :names."
+    "Fill in what the template left open before publishing: :names.": "Vul vóór publicatie in wat het sjabloon openliet: :names.",
+    "Yesterday": "Gisteren",
+    ":name, CPU and RAM use over the last 24 hours, in percent.": ":name, CPU en RAM gebruik over de laatste 24 uur, in procent.",
+    "Now: CPU :cpu, RAM :ram.": "Nu: CPU :cpu, RAM :ram.",
+    "No reports in the last 24 hours.": "Geen meldingen in de laatste 24 uur."
 }

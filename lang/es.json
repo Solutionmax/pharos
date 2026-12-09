@@ -2326,5 +2326,9 @@
     "Maintenance is still under way on :components.": "Todavía hay un mantenimiento en curso en :components.",
     "An incident cannot start in the future: it goes live and reaches subscribers at once. For planned work, schedule maintenance instead.": "Un incidente no puede empezar en el futuro: se publica y llega a los suscriptores al instante. Para trabajos planificados, programa un mantenimiento.",
     "The template still needs values in vars for: :names.": "La plantilla todavía necesita valores en vars para: :names.",
-    "Fill in what the template left open before publishing: :names.": "Completa antes de publicar lo que la plantilla dejó pendiente: :names."
+    "Fill in what the template left open before publishing: :names.": "Completa antes de publicar lo que la plantilla dejó pendiente: :names.",
+    "Yesterday": "Ayer",
+    ":name, CPU and RAM use over the last 24 hours, in percent.": ":name, uso de CPU y RAM en las últimas 24 horas, en porcentaje.",
+    "Now: CPU :cpu, RAM :ram.": "Ahora: CPU :cpu, RAM :ram.",
+    "No reports in the last 24 hours.": "Sin informes en las últimas 24 horas."
 }
