@@ -6,6 +6,8 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 
 ## [Unreleased]
 
+## [1.5.0] — 2026-12-09
+
 ### Added
 - A published postmortem now shows in the incident log on the status page, folded under the messages, with a Postmortem label next to Resolved that opens it. Incident titles carry an arrow, so it is clear they lead to the incident page.
 - **Private status pages**, with the Supported plan and up. Switch on **Private page** on a status page and give it a password: the page, its incidents and history, the reports, the RSS feed, the badges and widget, the public API and the subscribe form then open only for people who have it. A visitor types the password once on a lock screen that names nothing of the page, and is remembered for 30 days, a day or until the browser closes. The feed, badges and widget take the page's key instead, listed under **Reports › Share your status**. Admins who are signed in open the page without the password, and a violet **Private** badge marks the page in **Status pages** and the page picker. With a private default page the sign in screens of the admin show none of its name, logo or favicon. See [docs/private-pages.md](docs/private-pages.md).
