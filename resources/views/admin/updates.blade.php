@@ -340,8 +340,13 @@ php artisan pharos:update</pre>
     function tick() {
       if (Date.now() > deadline) return stop('No word from the updater service for 8 minutes. Reload this page to see which version runs; on the Docker host, docker compose logs updater says more.');
       fetch(form.dataset.progress, {credentials: 'same-origin', headers: {Accept: 'application/json'}})
-        .then(function (r) { return r.json(); })
+        .then(function (r) {
+          // A login page is not the restart: polling on would only wait out the 8 minutes.
+          if (r.redirected || r.status === 401 || r.status === 403) { stop('You were signed out during the update. Sign in again and open Updates to see which version runs.'); return null; }
+          return r.json();
+        })
         .then(function (s) {
+          if (!s) return;
           if (s.state === 'failed') { if (s.stage === 'rollback') mark('health'); return stop(s.message || 'Update failed.'); }
           if (s.state === 'done' && s.current === target) {
             finish(s.message || 'Pharos ' + target + ' runs.');

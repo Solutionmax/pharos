@@ -315,7 +315,7 @@ update() {
   fi
   rm -f "$WORK/env.orig"
   progress done done "Pharos $TARGET runs."
-  adopt "$ref"
+  ADOPT=$ref
 }
 
 # ---------- a newer updater ships with a newer image ----------
@@ -342,7 +342,14 @@ next_check=$(($(date +%s) + RECHECK_EVERY))
 while :; do
   if take_request; then
     log "request for $TARGET"
+    # A pull and the health wait take minutes: the heartbeat goes on meanwhile, so the screen
+    # keeps seeing a connected updater. Stopped before adopt(), whose exec would orphan it.
+    ( while sleep "$HEARTBEAT_EVERY"; do heartbeat; done ) &
+    beat=$!
+    ADOPT=
     update
+    kill "$beat" 2>/dev/null
+    [ -z "$ADOPT" ] || adopt "$ADOPT"
     preflight || log "not ready: $PROBLEM"
     heartbeat
   fi

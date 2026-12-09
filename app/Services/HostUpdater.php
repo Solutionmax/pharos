@@ -91,8 +91,9 @@ class HostUpdater
             return $this->refuse(__('The database could not be copied, so the update was not started: :error', ['error' => $e->getMessage()]));
         }
 
-        $this->write((string) config('pharos.update.request_file'), json_encode(['version' => $version]));
+        // The asked file first: a fast refusal must never carry an earlier second than the ask it answers.
         $this->write($this->askedFile(), json_encode(['version' => $version, 'from' => $current, 'at' => now()->getTimestamp(), 'backup' => $backup]));
+        $this->write((string) config('pharos.update.request_file'), json_encode(['version' => $version]));
         Audit::record('update.requested', null, array_filter(['version' => $version, 'from' => $current, 'backup' => $backup]));
 
         return [
