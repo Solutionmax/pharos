@@ -13,18 +13,20 @@
   @csrf
   <div class="pi-card"><div class="pi-bd">
     <div class="pi-grid">
+      {{-- A wrong key, or a key file the website cannot open (InstallController). --}}
+      @php($keyError = $errors->first('setup_key') ?: ($keyProblem ?? null))
       <div class="pi-field pi-span2">
         <label for="setup_key">{{ __('Installation key') }}</label>
         <input class="pi-inp" id="setup_key" name="setup_key" type="password" required autocomplete="off"
-               @error('setup_key') aria-invalid="true" aria-describedby="setup_key-error setup_key-help" autofocus @enderror>
-        @error('setup_key')<span class="pi-err" id="setup_key-error">{{ $message }}</span>@enderror
+               @if ($keyError) aria-invalid="true" aria-describedby="setup_key-error setup_key-help" autofocus @endif>
+        @if ($keyError)<span class="pi-err" id="setup_key-error">{{ $keyError }}</span>@endif
         <span class="pi-help" id="setup_key-help">{{ __('The same key you unlocked the installer with. You can also read') }} <code>{{ $setupKeyPath }}</code> {{ __('with your hosting File Manager. It is never shown to visitors.') }}</span>
       </div>
 
       <div class="pi-field">
         <label for="site">{{ __('Status page name') }}</label>
         <input class="pi-inp" id="site" name="site" type="text" value="{{ old('site') }}" maxlength="60"
-               required @unless ($errors->has('setup_key')) autofocus @endunless placeholder="{{ __('Acme Hosting') }}"
+               required @unless ($keyError) autofocus @endunless placeholder="{{ __('Acme Hosting') }}"
                @error('site') aria-invalid="true" aria-describedby="site-error" @enderror>
         @error('site')<span class="pi-err" id="site-error">{{ $message }}</span>@enderror
       </div>

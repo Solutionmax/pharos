@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\InitialSetup;
+use App\Services\SetupKeyUnavailable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
@@ -27,9 +28,15 @@ class InstallController extends Controller
             return redirect()->route('admin.login');
         }
 
-        app(InitialSetup::class)->key();
+        // Made on the first visit, so the file named on the form exists.
+        try {
+            app(InitialSetup::class)->key();
+            $keyProblem = null;
+        } catch (SetupKeyUnavailable $e) {
+            $keyProblem = $e->getMessage();
+        }
 
-        return view('admin.install', ['setupKeyPath' => app(InitialSetup::class)->path()]);
+        return view('admin.install', ['setupKeyPath' => app(InitialSetup::class)->path(), 'keyProblem' => $keyProblem]);
     }
 
     public function store(Request $request)
@@ -38,8 +45,14 @@ class InstallController extends Controller
             return redirect()->route('admin.login');
         }
 
+        try {
+            $key = app(InitialSetup::class)->key();
+        } catch (SetupKeyUnavailable $e) {
+            throw ValidationException::withMessages(['setup_key' => $e->getMessage()]);
+        }
+
         // A field error, not a 403: a typo must not cost the rest of the form.
-        if (! hash_equals(app(InitialSetup::class)->key(), (string) $request->input('setup_key'))) {
+        if (! hash_equals($key, (string) $request->input('setup_key'))) {
             throw ValidationException::withMessages(['setup_key' => __('That is not the installation key. Copy it again from the file named below.')]);
         }
 
