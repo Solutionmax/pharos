@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\AuditEntry;
 use App\Models\RecoveryCode;
+use App\Models\Setting;
 use App\Models\User;
 use App\Services\Totp;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -58,6 +59,19 @@ class TwoFactorTest extends TestCase
         $this->actingAs($this->user)->get('/admin/profile')
             ->assertOk()
             ->assertSee('otpauth://', false);
+    }
+
+    /** Without APP_NAME (the Docker image sets none) the authenticator app listed the account as "Laravel". */
+    public function test_the_authenticator_entry_carries_the_brand_name(): void
+    {
+        config(['app.name' => 'Laravel']);
+        Setting::put('brand.name', 'Acme Hosting');
+        $this->actingAs($this->user)->post('/admin/profile/two-factor');
+
+        $this->actingAs($this->user)->get('/admin/profile')->assertOk()
+            ->assertSee('otpauth://totp/Acme%20Hosting:', false)
+            ->assertSee('issuer=Acme+Hosting', false)
+            ->assertDontSee('Laravel');
     }
 
     public function test_a_wrong_code_does_not_switch_it_on(): void

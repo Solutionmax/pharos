@@ -7,6 +7,7 @@ use App\Models\RecoveryCode;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\Audit;
+use App\Services\Branding;
 use App\Services\Localization;
 use App\Services\Notes;
 use App\Services\SignInStatus;
@@ -41,7 +42,7 @@ class ProfileController extends Controller
             // Present only between "start setting up" and confirming a code.
             'pendingSecret' => $user->totp_secret && ! $user->hasTwoFactor() ? $user->totp_secret : null,
             'otpauthUri' => $user->totp_secret && ! $user->hasTwoFactor()
-                ? $this->totp->uri($user->totp_secret, $user->email, config('app.name'))
+                ? $this->totp->uri($user->totp_secret, $user->email, app(Branding::class)->name())
                 : null,
             'recoveryLeft' => $user->hasTwoFactor() ? $user->recoveryCodes()->whereNull('used_at')->count() : 0,
             'hiddenNotes' => count($user->dismissed_notes ?? []),
