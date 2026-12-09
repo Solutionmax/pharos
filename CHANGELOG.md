@@ -6,6 +6,14 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 
 ## [Unreleased]
 
+## [1.5.2] — 2026-12-09
+
+### Changed
+- **The web installer has a new look** that matches the admin: the steps in a sidebar with a line that fills as you go, the server check as one list with a count at the top, failing checks first with the fix for your control panel right below them, and the download, the database and the cron line with live progress. It follows your light or dark setting, works on a phone, keeps working without JavaScript and moves less when your system asks for reduced motion. What it does is unchanged.
+
+### Fixed
+- Web installer: the cron line no longer runs off the edge of the page, and the sidebar no longer stops halfway down on long steps.
+
 ## [1.5.1] — 2026-12-09
 
 ### Added
