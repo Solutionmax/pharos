@@ -70,11 +70,17 @@ class AuditEntry extends Model
             ->implode(', ');
     }
 
-    /** "component.created" reads as "Component created" in a table. */
+    /** "component.created" reads as "Component created" in a table, in the admin's language. */
     public function actionLabel(): string
     {
         [$subject, $verb] = array_pad(explode('.', $this->action, 2), 2, '');
 
-        return ucfirst(str_replace('_', ' ', $subject)).' '.$verb;
+        return __(self::words($subject).' '.str_replace(['2fa', '_'], ['two factor', ' '], $verb));
+    }
+
+    /** "api_token" as "API token", "2fa" as "Two factor". */
+    public static function words(string $name): string
+    {
+        return preg_replace(['/^Api\b/', '/^Sso\b/', '/^2fa\b/'], ['API', 'SSO', 'Two factor'], ucfirst(str_replace('_', ' ', $name)));
     }
 }

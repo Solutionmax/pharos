@@ -28,27 +28,27 @@
         <input class="pi-inp" id="site" name="site" type="text" value="{{ old('site') }}" maxlength="60"
                required @unless ($keyError) autofocus @endunless placeholder="{{ __('Acme Hosting') }}"
                @error('site') aria-invalid="true" aria-describedby="site-error" @enderror>
-        @error('site')<span class="pi-err" id="site-error">{{ $message }}</span>@enderror
+        @error('site')<span class="pi-err" id="site-error">{{ __($message) }}</span>@enderror
       </div>
 
       <div class="pi-field pi-tz">
         <label for="timezone">{{ __('Time zone') }}</label>
         @include('partials.timezone-select', ['selected' => old('timezone', 'UTC'), 'describedBy' => 'timezone-help'])
-        @error('timezone')<span class="pi-err" id="timezone-help">{{ $message }}</span>@else<span class="pi-help" id="timezone-help" data-pi-tz-help>{{ __('How times are shown. Stored in UTC, so you can change it later.') }}</span>@enderror
+        @error('timezone')<span class="pi-err" id="timezone-help">{{ __($message) }}</span>@else<span class="pi-help" id="timezone-help" data-pi-tz-help>{{ __('How times are shown. Stored in UTC, so you can change it later.') }}</span>@enderror
       </div>
 
       <div class="pi-field">
         <label for="name">{{ __('Your name') }}</label>
         <input class="pi-inp" id="name" name="name" type="text" value="{{ old('name') }}" required autocomplete="name"
                @error('name') aria-invalid="true" aria-describedby="name-error" @enderror>
-        @error('name')<span class="pi-err" id="name-error">{{ $message }}</span>@enderror
+        @error('name')<span class="pi-err" id="name-error">{{ __($message) }}</span>@enderror
       </div>
 
       <div class="pi-field">
         <label for="email">{{ __('Email') }}</label>
         <input class="pi-inp" id="email" name="email" type="email" value="{{ old('email') }}" required autocomplete="username"
                @error('email') aria-invalid="true" aria-describedby="email-error" @enderror>
-        @error('email')<span class="pi-err" id="email-error">{{ $message }}</span>@else<span class="pi-help">{{ __('You sign in with this.') }}</span>@enderror
+        @error('email')<span class="pi-err" id="email-error">{{ __($message) }}</span>@else<span class="pi-help">{{ __('You sign in with this.') }}</span>@enderror
       </div>
 
       <div class="pi-field">

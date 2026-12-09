@@ -178,6 +178,18 @@ class AdminTest extends TestCase
         $this->assertNull($component->fresh()->check);
     }
 
+    /** "The slow ms field must not be greater than 9999." named a field nobody sees. */
+    public function test_a_check_error_names_the_field_as_the_form_does(): void
+    {
+        $this->actingAs($this->user)->post('/admin/components', [
+            'name' => 'web-01', 'status' => 1, 'source' => 'check', 'check_type' => 'http',
+            'check_target' => 'https://example.com', 'check_interval' => 10, 'slow_runs' => 0,
+        ])->assertSessionHasErrors([
+            'check_interval' => 'The Interval (seconds) field must be at least 30.',
+            'slow_runs' => 'The Slow checks in a row field must be at least 1.',
+        ]);
+    }
+
     public function test_a_heartbeat_component_gets_an_unguessable_token(): void
     {
         $this->actingAs($this->user)->post('/admin/components', [

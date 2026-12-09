@@ -7,7 +7,10 @@
   'title' => __('Status pages'),
   'sub' => $pageLimit === null
       ? $pages->count().' '.\App\Services\Localization::plural('page', $pages->count()).' on this installation'
-      : $activePages.' of '.$pageLimit.' pages in use'.($pagesSplit ? ' ('.$pagesSplit.')' : ''),
+      // Over the limit (a licence that ran out) reads as that, not as "4 of 1".
+      : ($activePages > $pageLimit
+          ? __(':active pages in use, :limit included in the plan', ['active' => $activePages, 'limit' => $pageLimit])
+          : __(':active of :limit pages in use', ['active' => $activePages, 'limit' => $pageLimit])).($pagesSplit ? ' ('.$pagesSplit.')' : ''),
   'actions' => $pageLimit !== null && $activePages >= $pageLimit
       ? [
           ['url' => \App\Services\PageUrls::route('admin.branding').'#plan', 'label' => __('Page limit reached, see plans'), 'ghost' => true],

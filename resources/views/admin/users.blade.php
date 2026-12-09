@@ -127,7 +127,7 @@
             ['Users, settings, licence, updates', 4],
             ['Create and archive pages', 4],
           ] as [$what, $from])
-            <tr><td>{{ $what }}</td>
+            <tr><td>{{ __($what) }}</td>
               @foreach ([1, 2, 3, 4] as $level)
                 <td>@if ($level >= $from)<span class="y" aria-label="{{ __('Yes') }}">✓</span>@else<span class="x" aria-label="{{ __('No') }}">·</span>@endif</td>
               @endforeach

@@ -4,7 +4,7 @@
 @section('subtitle')<p>{{ $subscriber->label }}</p>@endsection
 @section('content')
 @if(session('saved'))<p class="document-flash" role="status">{{ session('saved') }}</p>@endif
-@if($errors->any())<ul class="document-errors">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>@endif
+@if($errors->any())<ul class="document-errors">@foreach($errors->all() as $error)<li>{{ __($error) }}</li>@endforeach</ul>@endif
 <form method="POST" action="{{ $action }}" class="document-card document-stack">
   @csrf<input type="hidden" name="all_services" value="0">
   <label class="document-check"><input type="checkbox" name="all_services" value="1" @checked($subscriber->all_services)><span>{{ __('All services, including future services') }}</span></label>

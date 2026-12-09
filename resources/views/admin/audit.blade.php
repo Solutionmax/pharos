@@ -33,7 +33,7 @@
     <select id="audit-action" name="action">
       <option value="">{{ __('Every action') }}</option>
       @foreach ($subjects as $option)
-        <optgroup label="{{ ucfirst(str_replace('_', ' ', $option)) }}">
+        <optgroup label="{{ __(\App\Models\AuditEntry::words($option)) }}">
           @foreach ($actionOptions->filter(fn ($a) => str_starts_with($a, $option.'.') || $a === $option) as $fullAction)
             <option value="{{ $fullAction }}" @selected($filters['action'] === $fullAction)>{{ (new \App\Models\AuditEntry(['action' => $fullAction]))->actionLabel() }}</option>
           @endforeach

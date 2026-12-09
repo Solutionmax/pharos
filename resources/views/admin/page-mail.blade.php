@@ -39,12 +39,12 @@
         <div class="field">
           <label for="host">{{ __('SMTP host') }}</label>
           <input id="host" name="host" type="text" value="{{ old('host', $mailForm['host']) }}" autocomplete="off">
-          @error('host')<span class="help" style="color:var(--red-ink)">{{ $message }}</span>@enderror
+          @error('host')<span class="help" style="color:var(--red-ink)">{{ __($message) }}</span>@enderror
         </div>
         <div class="field">
           <label for="port">{{ __('Port') }}</label>
           <input id="port" name="port" type="number" min="1" max="65535" value="{{ old('port', $mailForm['port']) }}">
-          @error('port')<span class="help" style="color:var(--red-ink)">{{ $message }}</span>@enderror
+          @error('port')<span class="help" style="color:var(--red-ink)">{{ __($message) }}</span>@enderror
         </div>
       </div>
 
@@ -78,7 +78,7 @@
         <div class="field">
           <label for="from_address">{{ __('From address') }}</label>
           <input id="from_address" name="from_address" type="email" value="{{ old('from_address', $mailForm['from_address']) }}" placeholder="{{ $effective['from'] }}">
-          @error('from_address')<span class="help" style="color:var(--red-ink)">{{ $message }}</span>@enderror
+          @error('from_address')<span class="help" style="color:var(--red-ink)">{{ __($message) }}</span>@enderror
         </div>
         <div class="field">
           <label for="from_name">{{ __('From name') }}</label>
@@ -87,7 +87,7 @@
         <div class="field">
           <label for="reply_to">{{ __('Reply to address') }}</label>
           <input id="reply_to" name="reply_to" type="email" value="{{ old('reply_to', $mailForm['reply_to']) }}">
-          @error('reply_to')<span class="help" style="color:var(--red-ink)">{{ $message }}</span>@enderror
+          @error('reply_to')<span class="help" style="color:var(--red-ink)">{{ __($message) }}</span>@enderror
         </div>
       </div>
 
@@ -109,7 +109,7 @@
         <button class="btn ghost" type="submit">{{ __('Send test email') }}</button>
         <span class="help" style="align-self:center">{{ __('Goes to') }} {{ auth()->user()->email }} {{ __('using the saved settings for') }} {{ $mailPage->name }}{{ __('. Save changes before testing.') }}</span>
       </div>
-      @error('mail')<span class="help" style="color:var(--red-ink);display:block;margin-top:8px">{{ $message }}</span>@enderror
+      @error('mail')<span class="help" style="color:var(--red-ink);display:block;margin-top:8px">{{ __($message) }}</span>@enderror
     </form>
   </div>
 </div>

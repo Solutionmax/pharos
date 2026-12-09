@@ -78,7 +78,7 @@
               @foreach (\App\Services\Localization::LANGUAGES as $code => $label)
                 <option value="{{ $code }}" @selected(old('locale', $user->locale ?? 'en') === $code)>{{ __($label) }}</option>
               @endforeach
-            </select>@error('locale')<span class="err">{{ $message }}</span>@enderror</span>
+            </select>@error('locale')<span class="err">{{ __($message) }}</span>@enderror</span>
           </div>
           <div class="pf-pref">
             <span><b id="pf-theme-label">{{ __('Theme') }}</b><span>{{ __('For the admin screens. The quick switch at the top of each screen still works for this browser.') }}</span></span>
@@ -116,7 +116,7 @@
             <span><label for="pf-timezone"><b>{{ __('Time zone') }}</b></label>
               <span id="pf-timezone-help">{{ __('For you only, in the admin screens: times you read and times you type. Status pages, emails and notifications keep the installation zone,') }} {{ $installationZone }}.
                 <b class="pf-zone-now">{{ __('Now showing') }} {{ $zoneNow }} ({{ \App\Services\Clock::offsetLabel($zoneNow) }}).</b></span>
-              @error('timezone')<span class="err">{{ $message }}</span>@enderror</span>
+              @error('timezone')<span class="err">{{ __($message) }}</span>@enderror</span>
             <span class="pf-prefctl pf-tzctl">
               @include('partials.timezone-select', ['id' => 'pf-timezone', 'selected' => old('timezone', $user->timezone), 'default' => $installationZone, 'describedBy' => 'pf-timezone-help'])
             </span>

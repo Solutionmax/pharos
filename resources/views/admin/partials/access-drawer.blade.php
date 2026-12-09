@@ -23,7 +23,7 @@
     </header>
     <div class="bd">
       @if ($oldHere && $errors->any())
-        <div class="errors" role="alert"><ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
+        <div class="errors" role="alert"><ul>@foreach ($errors->all() as $error)<li>{{ __($error) }}</li>@endforeach</ul></div>
       @endif
 
       @if ($adding)

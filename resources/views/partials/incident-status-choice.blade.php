@@ -1,5 +1,5 @@
 <fieldset class="status-choice">
-  <legend>{{ $legend ?? __('New status') }}</legend>
+  <legend>{{ __($legend ?? 'New status') }}</legend>
   <div class="status-options">
     @foreach (\App\Enums\IncidentStatus::cases() as $case)
       <label class="status-option status-{{ $case->value }}">

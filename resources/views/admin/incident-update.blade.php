@@ -37,7 +37,7 @@
     <div class="bd">
       <form method="POST" action="{{ \App\Services\PageUrls::route('admin.incidents.postmortem', $incident) }}" style="display:flex;flex-direction:column;gap:16px">
         @csrf
-        <div class="field"><label for="pm-happened">{{ __('What happened') }}</label><textarea id="pm-happened" name="happened" rows="3">{{ old('happened', $incident->postmortem_happened) }}</textarea>@error('happened')<span class="help err" role="alert">{{ $message }}</span>@enderror</div>
+        <div class="field"><label for="pm-happened">{{ __('What happened') }}</label><textarea id="pm-happened" name="happened" rows="3">{{ old('happened', $incident->postmortem_happened) }}</textarea>@error('happened')<span class="help err" role="alert">{{ __($message) }}</span>@enderror</div>
         <div class="field"><label for="pm-cause">{{ __('Root cause') }}</label><textarea id="pm-cause" name="cause" rows="2">{{ old('cause', $incident->postmortem_cause) }}</textarea></div>
         <div class="field"><label for="pm-changes">{{ __('What we change') }}</label><textarea id="pm-changes" name="changes" rows="3">{{ old('changes', $incident->postmortem_changes) }}</textarea><span class="help">{{ __('One per line. Leave a part empty and it is left out.') }}</span></div>
         <div class="switchrow">

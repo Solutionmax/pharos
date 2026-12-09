@@ -21,7 +21,7 @@
               <div class="field"><label for="backup-passphrase">{{ $passphraseSet ? __('New passphrase') : __('Passphrase') }}</label><input id="backup-passphrase" name="passphrase" type="password" autocomplete="new-password" minlength="{{ \App\Services\BackupPassphrase::MIN_LENGTH }}" maxlength="1024" required></div>
               <div class="field"><label for="backup-passphrase-confirmation">{{ __('Repeat passphrase') }}</label><input id="backup-passphrase-confirmation" name="passphrase_confirmation" type="password" autocomplete="new-password" required></div>
             </div>
-            @error('passphrase')<p class="errors">{{ $message }}</p>@enderror
+            @error('passphrase')<p class="errors">{{ __($message) }}</p>@enderror
             <p class="op-dim">{{ __('Stored on this server, encrypted with APP_KEY, because scheduled uploads need it. Open an archive with php artisan pharos:backup:decrypt followed by the file name.') }}</p>
             <div class="op-acts"><button class="btn op-sm">{{ __('Save passphrase') }}</button></div>
           </form>

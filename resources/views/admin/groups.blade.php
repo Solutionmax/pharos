@@ -53,11 +53,11 @@
             <span class="rowacts" style="justify-content:flex-start">
               <form method="POST" action="{{ \App\Services\PageUrls::route('admin.groups.move', $group) }}">
                 @csrf <input type="hidden" name="direction" value="up">
-                <button type="submit" @disabled($loop->first) aria-label="Move {{ $group->name }} up">↑</button>
+                <button type="submit" @disabled($loop->first) aria-label="{{ __('Move :name up', ['name' => $group->name]) }}">↑</button>
               </form>
               <form method="POST" action="{{ \App\Services\PageUrls::route('admin.groups.move', $group) }}">
                 @csrf <input type="hidden" name="direction" value="down">
-                <button type="submit" @disabled($loop->last) aria-label="Move {{ $group->name }} down">↓</button>
+                <button type="submit" @disabled($loop->last) aria-label="{{ __('Move :name down', ['name' => $group->name]) }}">↓</button>
               </form>
             </span>
           </td>

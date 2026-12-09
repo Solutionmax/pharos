@@ -9,7 +9,7 @@
     <div class="panel-hd"><h3 id="feedback-title">{{ __('Feedback for the Pharos team') }}</h3></div>
     <div class="panel-bd">
       <p class="modal-say">{{ __('An idea, something that does not work, or a question. It reaches the people who build Pharos, and we answer by email.') }}</p>
-      @error('feedback')<p class="help" style="color:var(--red-ink);margin:0 0 12px">{{ $message }}</p>@enderror
+      @error('feedback')<p class="help" style="color:var(--red-ink);margin:0 0 12px">{{ __($message) }}</p>@enderror
       <div class="fields">
         <div class="field wide">
           <label for="feedback-kind">{{ __('What is it about?') }}</label>
@@ -22,12 +22,12 @@
         <div class="field wide">
           <label for="feedback-message">{{ __('Message') }}</label>
           <textarea id="feedback-message" name="message" rows="5" minlength="10" maxlength="5000" required>{{ old('message') }}</textarea>
-          @error('message')<span class="help" style="color:var(--red-ink)">{{ $message }}</span>@enderror
+          @error('message')<span class="help" style="color:var(--red-ink)">{{ __($message) }}</span>@enderror
         </div>
         <div class="field wide">
           <label for="feedback-email">{{ __('We answer at') }}</label>
           <input id="feedback-email" name="email" type="email" maxlength="190" required value="{{ old('email', auth()->user()->email) }}">
-          @error('email')<span class="help" style="color:var(--red-ink)">{{ $message }}</span>@enderror
+          @error('email')<span class="help" style="color:var(--red-ink)">{{ __($message) }}</span>@enderror
         </div>
       </div>
       <label class="switchrow" style="cursor:pointer;margin-top:6px;display:grid;grid-template-columns:1fr auto;gap:16px;align-items:center">

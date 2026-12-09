@@ -50,9 +50,7 @@ class AuthController extends Controller
             if (RateLimiter::tooManyAttempts($limited, $max)) {
                 throw ValidationException::withMessages([
                     // Minutes read easier than "293 seconds".
-                    'email' => 'Too many attempts. Try again in '.(function ($s) {
-                        return $s >= 60 ? ceil($s / 60).' minute'.(ceil($s / 60) == 1 ? '' : 's') : $s.' seconds';
-                    })(RateLimiter::availableIn($limited)).'.',
+                    'email' => self::tooMany(RateLimiter::availableIn($limited)),
                 ]);
             }
         }
@@ -66,7 +64,7 @@ class AuthController extends Controller
             // from one address is the first sign of someone trying the door.
             Audit::recordAs($data['email'], 'auth.failed');
 
-            throw ValidationException::withMessages(['email' => 'Those details do not match an account.']);
+            throw ValidationException::withMessages(['email' => __('Those details do not match an account.')]);
         }
 
         // Only the per account count: signing in to an account of your own
@@ -107,5 +105,13 @@ class AuthController extends Controller
         $request->session()->regenerateToken();
 
         return redirect()->route('admin.login');
+    }
+
+    /** "Too many attempts. Try again in 5 minutes.", in the admin's language. */
+    public static function tooMany(int $seconds): string
+    {
+        return $seconds >= 60
+            ? trans_choice('Too many attempts. Try again in :count minute.|Too many attempts. Try again in :count minutes.', (int) ceil($seconds / 60))
+            : trans_choice('Too many attempts. Try again in :count second.|Too many attempts. Try again in :count seconds.', $seconds);
     }
 }

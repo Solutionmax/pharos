@@ -65,7 +65,7 @@ h1,p{margin:0}
         <h1 class="pa-h1">{{ __('Enter the password') }}</h1>
         <p class="pa-lede">{{ __('Only invited people can open this status page. The password comes from whoever invited you.') }}</p>
         @if (session('status'))<div class="flash" role="status">{{ session('status') }}</div>@endif
-        @error('password')<div class="pa-err" role="alert" id="page-password-error">{{ $message }}</div>@enderror
+        @error('password')<div class="pa-err" role="alert" id="page-password-error">{{ __($message) }}</div>@enderror
         <form class="pa-form" method="POST" action="{{ $action }}">
           @csrf
           <input type="hidden" name="to" value="{{ $to }}">

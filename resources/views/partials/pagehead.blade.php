@@ -14,8 +14,8 @@
     @isset($back)
       <a href="{{ $back['url'] }}" class="backlink">← {{ __($back['label']) }}</a>
     @endisset
-    <h1>{{ $title }}</h1>
-    @isset($sub)<span class="sub">{{ $sub }}</span>@endisset
+    <h1>{{ __($title) }}</h1>
+    @isset($sub)<span class="sub">{{ __($sub) }}</span>@endisset
   </div>
   <span class="act">
     @foreach ($actions ?? [] as $extra)

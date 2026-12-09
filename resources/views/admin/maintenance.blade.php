@@ -12,7 +12,7 @@
   'contextHelp' => __('Windows scheduled here appear only on this page and are announced only to its subscribers and destinations.'),
 ])
 
-@error('maintenance')<div class="errors">{{ $message }}</div>@enderror
+@error('maintenance')<div class="errors">{{ __($message) }}</div>@enderror
 
 <section class="op-section" aria-labelledby="maint-open">
   <div class="op-section-hd"><h2 id="maint-open">{{ __('Coming up and under way') }}</h2><span class="hint">{{ $open->count() }} {{ \App\Services\Localization::plural('window', $open->count()) }}</span></div>

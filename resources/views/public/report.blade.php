@@ -7,7 +7,7 @@
   $period = \Carbon\CarbonImmutable::createFromFormat('!Y-m', $report['month'], 'UTC')->translatedFormat('F Y');
   $lead = array_filter([
       ! $notes['measured'] ? __('Nothing was measured this month.')
-          : ($notes['since'] ? __('Measured since :date.', ['date' => $notes['since']->translatedFormat('j M')]) : null),
+          : ($notes['since'] ? \App\Services\StatusTimeline::sentence(__('Measured since :date.', ['date' => $notes['since']->translatedFormat('j M')])) : null),
       $notes['maintenance'] ? __('Planned maintenance does not count as downtime.') : null,
   ]);
 @endphp

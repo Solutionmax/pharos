@@ -479,11 +479,11 @@
       <div class="pay">
         <span class="lbl">{{ __('Your request') }}</span>
         <button type="button" class="x" data-ow-close aria-label="{{ __('Close') }}">×</button>
-        @error('quote')<p class="fine" role="alert" style="color:var(--red-ink);margin-top:12px">{{ $message }}</p>@enderror
+        @error('quote')<p class="fine" role="alert" style="color:var(--red-ink);margin-top:12px">{{ __($message) }}</p>@enderror
         <div class="f">
           <label for="quote-organisation">{{ __('Organisation') }}</label>
           <input id="quote-organisation" name="organisation" type="text" maxlength="120" required value="{{ old('organisation', $brand['name']) }}">
-          @error('organisation')<span class="fine" style="color:var(--red-ink)">{{ $message }}</span>@enderror
+          @error('organisation')<span class="fine" style="color:var(--red-ink)">{{ __($message) }}</span>@enderror
         </div>
         <div class="two-f">
           <div class="f">
@@ -495,8 +495,8 @@
             <input id="quote-pages" name="pages" type="number" min="1" max="9999" required value="{{ old('pages', max(1, $plan->activePages)) }}">
           </div>
         </div>
-        @error('email')<span class="fine" style="color:var(--red-ink)">{{ $message }}</span>@enderror
-        @error('pages')<span class="fine" style="color:var(--red-ink)">{{ $message }}</span>@enderror
+        @error('email')<span class="fine" style="color:var(--red-ink)">{{ __($message) }}</span>@enderror
+        @error('pages')<span class="fine" style="color:var(--red-ink)">{{ __($message) }}</span>@enderror
         <div class="f">
           <label for="quote-message">{{ __('Anything we should know') }} <small>({{ __('optional') }})</small></label>
           <textarea id="quote-message" name="message" rows="3" maxlength="4000">{{ old('message') }}</textarea>

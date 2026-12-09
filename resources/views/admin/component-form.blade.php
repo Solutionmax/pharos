@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="{{ asset('assets/pharos-agent.css') }}?v={{ @filemtime(public_path('assets/pharos-agent.css')) }}">
 @endpush
 @include('partials.pagehead', [
-  'title' => $component->exists ? 'Edit '.$component->name : 'Add a component',
+  'title' => $component->exists ? __('Edit :name', ['name' => $component->name]) : 'Add a component',
   'back' => ['url' => \App\Services\PageUrls::route('admin.components'), 'label' => 'Components'],
 ])
 
@@ -65,7 +65,7 @@
                   <button type="button" class="pick">{{ $group->name }}</button>
                   <button type="button" class="drop" data-drop-service="{{ $group->id }}"
                           data-count="{{ $group->components()->count() }}"
-                          aria-label="Delete the service {{ $group->name }}">{{ __('×') }}</button>
+                          aria-label="{{ __('Delete the service :name', ['name' => $group->name]) }}">{{ __('×') }}</button>
                 </span>
               @endforeach
               <button type="button" class="add" data-new-service>{{ __('+ New service') }}</button>
@@ -100,7 +100,7 @@
                 <span class="chip" data-value="{{ $tag }}" data-on="false">
                   <button type="button" class="pick">{{ $tag }}</button>
                   <button type="button" class="drop" data-drop-tag="{{ $tag }}"
-                          aria-label="Remove the tag {{ $tag }} from every component">{{ __('×') }}</button>
+                          aria-label="{{ __('Remove the tag :tag from every component', ['tag' => $tag]) }}">{{ __('×') }}</button>
                 </span>
               @endforeach
             </span>
@@ -313,11 +313,11 @@
       var count = Number(drop.dataset.count || 0);
 
       window.pharosConfirm({
-        title: 'Delete the service ' + name + '?',
+        title: {{ \Illuminate\Support\Js::from(__('Delete the service :name?')) }}.replace(':name', name),
         body: count
-          ? 'Its ' + count + ' component' + (count === 1 ? '' : 's') + ' and their uptime history are <strong>kept</strong>: they move to the page without a heading. Only the grouping is lost.'
-          : 'It has no components. Nothing else changes.',
-        action: 'Delete service',
+          ? (count === 1 ? {{ \Illuminate\Support\Js::from(__('Its component and its uptime history are <strong>kept</strong>: it moves to the page without a heading. Only the grouping is lost.')) }} : {{ \Illuminate\Support\Js::from(__('Its :count components and their uptime history are <strong>kept</strong>: they move to the page without a heading. Only the grouping is lost.')) }}.replace(':count', count))
+          : {{ \Illuminate\Support\Js::from(__('It has no components. Nothing else changes.')) }},
+        action: {{ \Illuminate\Support\Js::from(__('Delete service')) }},
       }).then(function (agreed) {
         if (!agreed) { return; }
 
@@ -355,7 +355,7 @@
   });
 
   save.addEventListener('click', function () {
-    if (!name.value.trim()) { return fail('Give the service a name.'); }
+    if (!name.value.trim()) { return fail({{ \Illuminate\Support\Js::from(__('Give the service a name.')) }}); }
 
     save.disabled = true;
     error.style.display = 'none';
@@ -374,22 +374,22 @@
           return { ok: response.ok, status: response.status, redirected: response.redirected, body: body };
         });
       }, function () {
-        fail('Could not reach the server. Check your connection and try again.');
+        fail({{ \Illuminate\Support\Js::from(__('Could not reach the server. Check your connection and try again.')) }});
         return null;
       })
       .then(function (result) {
         if (!result) { return; }
         if (result.status === 419 || result.status === 401 || result.redirected) {
-          return fail('Your session has expired. Reload the page and sign in again before adding a service.');
+          return fail({{ \Illuminate\Support\Js::from(__('Your session has expired. Reload the page and sign in again before adding a service.')) }});
         }
         if (!result.ok) {
           // Laravel's 422 shape; anything else is unexpected and says so.
           var messages = result.body && result.body.errors && result.body.errors.name;
-          return fail(messages ? messages[0] : 'Could not add the service (HTTP ' + result.status + '). Please try again.');
+          return fail(messages ? messages[0] : {{ \Illuminate\Support\Js::from(__('Could not add the service (HTTP :status). Please try again.')) }}.replace(':status', result.status));
         }
 
         if (!result.body || !result.body.id || typeof result.body.name !== 'string') {
-          return fail('The server returned an unexpected response. Reload the page to check whether the service was added.');
+          return fail({{ \Illuminate\Support\Js::from(__('The server returned an unexpected response. Reload the page to check whether the service was added.')) }});
         }
 
         if (select) {
@@ -410,7 +410,7 @@
           drop.className = 'drop';
           drop.dataset.dropService = String(result.body.id);
           drop.dataset.count = '0';
-          drop.setAttribute('aria-label', 'Delete the service ' + result.body.name);
+          drop.setAttribute('aria-label', {{ \Illuminate\Support\Js::from(__('Delete the service :name')) }}.replace(':name', result.body.name));
           drop.innerHTML = '&times;';
 
           chip.append(pick, drop);
@@ -421,7 +421,7 @@
 
         dialog.close();
       })
-      .catch(function () { fail('Could not display the new service. Reload the page to check whether it was added.'); })
+      .catch(function () { fail({{ \Illuminate\Support\Js::from(__('Could not display the new service. Reload the page to check whether it was added.')) }}); })
       .finally(function () { save.disabled = false; });
   });
 
@@ -502,9 +502,9 @@
       if (!event.target.closest('[data-drop-tag]')) { return; }
 
       window.pharosConfirm({
-        title: 'Remove the tag ' + tag + '?',
-        body: 'It is taken off <strong>every component</strong> that carries it. Tags are only text on a component, so there is nothing else to delete, and nothing else changes.',
-        action: 'Remove everywhere',
+        title: {{ \Illuminate\Support\Js::from(__('Remove the tag :tag?')) }}.replace(':tag', tag),
+        body: {{ \Illuminate\Support\Js::from(__('It is taken off <strong>every component</strong> that carries it. Tags are only text on a component, so there is nothing else to delete, and nothing else changes.')) }},
+        action: {{ \Illuminate\Support\Js::from(__('Remove everywhere')) }},
       }).then(function (agreed) {
         if (!agreed) { return; }
 

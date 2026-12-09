@@ -16,7 +16,7 @@
     <span class="t"><strong>{{ __('Private page') }}</strong><span class="s">{{ __('Visitors enter a password before they see anything. Search engines are told to stay away.') }}</span></span>
     <span class="check"><input id="page-private" name="is_private" type="checkbox" value="1" @checked(old('is_private', $isPrivate))> {{ __('Private') }}</span>
   </label>
-  @error('is_private')<div class="field"><span class="help" style="color:var(--red-ink)">{{ $message }}</span></div>@enderror
+  @error('is_private')<div class="field"><span class="help" style="color:var(--red-ink)">{{ __($message) }}</span></div>@enderror
   @if (! $available)
     <div class="field"><span class="help" style="color:var(--amber-ink)">{{ __('Your plan no longer includes private pages. This page stays private; once you switch it off it cannot be switched on again.') }}</span></div>
   @endif
@@ -28,7 +28,7 @@
         <input id="page-password" name="private_password" type="password" minlength="8" maxlength="64" autocomplete="new-password"
                @if ($hasPassword) placeholder="{{ __('Unchanged') }}" @endif>
         <span class="help">{{ $hasPassword ? __('Leave empty to keep the current one. A new password signs every visitor out.') : __('At least 8 characters. Give it to the people who may see the page.') }}</span>
-        @error('private_password')<span class="help" style="color:var(--red-ink)">{{ $message }}</span>@enderror
+        @error('private_password')<span class="help" style="color:var(--red-ink)">{{ __($message) }}</span>@enderror
       </div>
       <div class="field">
         <label for="page-remember">{{ __('Remember a visitor for') }}</label>
@@ -59,7 +59,7 @@
     <span class="t"><strong>{{ __('Private page') }}</strong><span class="s">{{ __('Visitors enter a password before they see anything. Part of the Supported plan.') }}</span></span>
     <a class="pro" href="{{ route('admin.branding') }}#plan">{{ \App\Support\LicencePlan::PLANS['supported']['name'] }}</a>
   </div>
-  @error('is_private')<div class="field"><span class="help" style="color:var(--red-ink)">{{ $message }}</span></div>@enderror
+  @error('is_private')<div class="field"><span class="help" style="color:var(--red-ink)">{{ __($message) }}</span></div>@enderror
 @endif
 
 @once

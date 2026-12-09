@@ -200,10 +200,16 @@ class ComponentController extends Controller
         return $request->validate(
             $this->rules($request, $component),
             [
-                'check_target.required' => 'A built in check needs something to contact.',
-                'check_target.url' => 'An HTTP check needs a full URL, starting with http:// or https://.',
-                'check_target.regex' => 'A TCP check needs host:port, for example mail.example.net:993.',
+                'check_target.required' => __('A built in check needs something to contact.'),
+                'check_target.url' => __('An HTTP check needs a full URL, starting with http:// or https://.'),
+                'check_target.regex' => __('A TCP check needs host:port, for example mail.example.net:993.'),
             ],
+            // The names on the form, not "slow ms" or "dns expected".
+            array_map('__', [
+                'check_interval' => 'Interval (seconds)', 'slow_ms' => 'Slow above (ms)', 'slow_runs' => 'Slow checks in a row',
+                'dns_expected' => 'Expected DNS value', 'dns_type' => 'DNS record type', 'expected_keyword' => 'Expected HTTP text',
+                'check_target' => 'Target', 'slow_status' => 'Then show', 'component_group_id' => 'Group', 'link' => 'Link',
+            ]),
         );
     }
 

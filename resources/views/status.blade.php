@@ -75,7 +75,7 @@
                   <button class="go" type="submit">{{ __('Subscribe') }}</button>
                 </span>
                 <input class="hp" name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
-                @error('email')<span class="err">{{ $message }}</span>@enderror
+                @error('email')<span class="err">{{ __($message) }}</span>@enderror
                 <input type="hidden" name="all_services" value="0">
                 <label><input type="checkbox" name="all_services" value="1" checked> {{ __('All services') }}</label>
                 @if ($modules['page.show_services'])
@@ -100,7 +100,7 @@
                   <button class="go" type="submit">{{ __('Subscribe') }}</button>
                 </span>
                 <input class="hp" name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
-                @error('url')<span class="err">{{ $message }}</span>@enderror
+                @error('url')<span class="err">{{ __($message) }}</span>@enderror
                 <input type="hidden" name="all_services" value="0">
                 <label><input type="checkbox" name="all_services" value="1" checked> {{ __('All services') }}</label>
                 @if ($modules['page.show_services'])

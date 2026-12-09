@@ -50,7 +50,7 @@ class TwoFactorController extends Controller
 
         if (RateLimiter::tooManyAttempts($key, 5)) {
             throw ValidationException::withMessages([
-                'code' => 'Too many attempts. Try again in '.RateLimiter::availableIn($key).' seconds.',
+                'code' => AuthController::tooMany(RateLimiter::availableIn($key)),
             ]);
         }
 

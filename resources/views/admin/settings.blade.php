@@ -17,7 +17,7 @@
   'crumbs' => ['Settings', $tabLabels[$tab]],
   'crumbScope' => 'installation',
   'title' => $tabLabels[$tab],
-  'sub' => $tabSubs[$tab].($tabs[$tab] ? ' · '.$tabs[$tab] : ''),
+  'sub' => __($tabSubs[$tab]).($tabs[$tab] ? ' · '.$tabs[$tab] : ''),
 ])
 
 @if ($tab === 'general')
@@ -48,14 +48,14 @@
           <span class="inline-unit"><input id="audit_days" name="audit_days" type="number" min="7" max="3650" required
                  value="{{ old('audit_days', $general['audit_days']) }}"> {{ __('days') }}</span>
           <span class="help">{{ __('Older lines are removed nightly. 7 to 3650 days.') }}</span>
-          @error('audit_days')<span class="help" style="color:var(--red-ink)">{{ $message }}</span>@enderror
+          @error('audit_days')<span class="help" style="color:var(--red-ink)">{{ __($message) }}</span>@enderror
         </div>
         <div class="field">
           <label for="keep_backups">{{ __('Backups kept') }}</label>
           <input id="keep_backups" name="keep_backups" type="number" min="0" max="50" required
                  value="{{ old('keep_backups', $general['keep_backups']) }}">
           <span class="help">{{ __('The newest N copies an update makes of the version it replaces; the oldest go when a new one is made. 0 keeps all.') }}</span>
-          @error('keep_backups')<span class="help" style="color:var(--red-ink)">{{ $message }}</span>@enderror
+          @error('keep_backups')<span class="help" style="color:var(--red-ink)">{{ __($message) }}</span>@enderror
         </div>
       </div>
 
@@ -87,7 +87,7 @@
           <input id="security_contact" name="security_contact" type="text" maxlength="255" autocomplete="off" placeholder="security@example.com"
                  value="{{ old('security_contact', $general['security_contact']) }}">
           <span class="help">{{ __('An email address or a link that starts with https://. With one filled in, :url tells security researchers where to write; empty, there is no such file.', ['url' => url('/.well-known/security.txt')]) }}</span>
-          @error('security_contact')<span class="help" style="color:var(--red-ink)">{{ $message }}</span>@enderror
+          @error('security_contact')<span class="help" style="color:var(--red-ink)">{{ __($message) }}</span>@enderror
         </div>
       </div>
 
@@ -122,7 +122,7 @@
             ]) }} · <a href="#fallback_destination">{{ __('Change') }}</a></span>
           @endif
           @if ($fallbackOn && $fallback['error'])<span class="help" style="color:var(--red-ink)">{{ __($fallback['error']) }}</span>@endif
-          @error('fallback_destination')<span class="help" style="color:var(--red-ink)">{{ $message }}</span>@enderror
+          @error('fallback_destination')<span class="help" style="color:var(--red-ink)">{{ __($message) }}</span>@enderror
         </div>
       </div>
 
@@ -172,12 +172,12 @@
         <div class="field">
           <label for="host">{{ __('SMTP host') }}</label>
           <input id="host" name="host" type="text" value="{{ old('host', $mailForm['host']) }}" placeholder="{{ __('smtp.example.net') }}" autocomplete="off">
-          @error('host')<span class="help" style="color:var(--red-ink)">{{ $message }}</span>@enderror
+          @error('host')<span class="help" style="color:var(--red-ink)">{{ __($message) }}</span>@enderror
         </div>
         <div class="field">
           <label for="port">{{ __('Port') }}</label>
           <input id="port" name="port" type="number" min="1" max="65535" value="{{ old('port', $mailForm['port']) }}" placeholder="587">
-          @error('port')<span class="help" style="color:var(--red-ink)">{{ $message }}</span>@enderror
+          @error('port')<span class="help" style="color:var(--red-ink)">{{ __($message) }}</span>@enderror
         </div>
       </div>
       <div class="fields">
@@ -196,7 +196,7 @@
         <div class="field">
           <label for="from_address">{{ __('From address') }}</label>
           <input id="from_address" name="from_address" type="email" value="{{ old('from_address', $mailForm['from_address']) }}" placeholder="status@example.net">
-          @error('from_address')<span class="help" style="color:var(--red-ink)">{{ $message }}</span>@enderror
+          @error('from_address')<span class="help" style="color:var(--red-ink)">{{ __($message) }}</span>@enderror
         </div>
         <div class="field">
           <label for="from_name">{{ __('From name') }}</label>
@@ -223,7 +223,7 @@
         <button class="btn" type="submit">{{ __('Send test email') }}</button>
         <span class="help" style="align-self:center">{{ __('Goes to') }} {{ auth()->user()->email }}{{ __(', with the settings as saved above.') }}</span>
       </div>
-      @error('mail')<span class="help" style="color:var(--red-ink);display:block;margin-top:8px">{{ $message }}</span>@enderror
+      @error('mail')<span class="help" style="color:var(--red-ink);display:block;margin-top:8px">{{ __($message) }}</span>@enderror
     </form>
 
     <x-note id="settings.mail-env" style="margin-top:16px">

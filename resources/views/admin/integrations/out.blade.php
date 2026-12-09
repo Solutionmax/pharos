@@ -36,10 +36,10 @@
             <span class="sub">{{ __('Pick the tool your team already watches.') }}</span>
             <div class="ix-tiles" role="radiogroup" aria-labelledby="channel-heading">
               @foreach ($tiles as $value => [$title, $desc, $help])
-                <label class="ix-tile" data-help="{{ $help }}">
+                <label class="ix-tile" data-help="{{ __($help) }}">
                   <input type="radio" name="format" value="{{ $value }}" @checked($selectedFormat === $value)>
                   @include('partials.brand-mark', ['mark' => $value])
-                  <b>{{ $title }}</b><small>{{ $desc }}</small>
+                  <b>{{ __($title) }}</b><small>{{ __($desc) }}</small>
                 </label>
               @endforeach
             </div>
@@ -116,7 +116,7 @@
                 <label class="ix-chip"><input type="checkbox" name="events[]" value="{{ $value }}" @checked(in_array($value, (array) $chosenEvents, true))>{{ __($label) }}</label>
               @endforeach
             </div>
-            @error('events')<p class="help" style="color:var(--red-ink);margin-top:6px">{{ $message }}</p>@enderror
+            @error('events')<p class="help" style="color:var(--red-ink);margin-top:6px">{{ __($message) }}</p>@enderror
           </div></li>
 
           <li><div>
@@ -165,7 +165,7 @@
                 @include('partials.brand-mark', ['mark' => $endpoint->format])
                 <span>
                   <b>{{ $endpoint->label }}</b>
-                  <span class="d">{{ $tiles[$endpoint->format][0] ?? $endpoint->formatLabel() }} · {{ $endpoint->last_attempt_at ? 'last attempt '.$endpoint->last_attempt_at->translatedFormat('j M H:i') : 'never tried' }}</span>
+                  <span class="d">{{ $tiles[$endpoint->format][0] ?? $endpoint->formatLabel() }} · {{ $endpoint->last_attempt_at ? __('last attempt :when', ['when' => $endpoint->last_attempt_at->translatedFormat('j M H:i')]) : __('never tried') }}</span>
                   @if ($canEditIntegrations)<span class="d mono">{{ $endpoint->maskedUrl() }}</span>@endif
                 </span>
                 <span class="ix-state {{ $tone }}">{{ $word }}</span>

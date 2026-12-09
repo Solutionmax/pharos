@@ -99,7 +99,7 @@
                 @endforeach
               </select>
               <span class="help">{{ __('Used by this status page, subscriber emails and automatic incidents.') }}</span>
-              @error('locale')<span class="err">{{ $message }}</span>@enderror
+              @error('locale')<span class="err">{{ __($message) }}</span>@enderror
             </div>
             <div class="field">
               <label for="theme">{{ __('Default theme') }}</label>

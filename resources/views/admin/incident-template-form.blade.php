@@ -3,7 +3,7 @@
 @section('content')
 @include('partials.pagehead', [
   'title' => $template->exists ? 'Edit template' : 'New template',
-  'sub' => $template->exists ? 'API name '.$template->slug.' stays the same' : 'The API name is made from the name and never changes',
+  'sub' => $template->exists ? __('API name :slug stays the same', ['slug' => $template->slug]) : 'The API name is made from the name and never changes',
   'back' => ['url' => \App\Services\PageUrls::route('admin.incidents.templates'), 'label' => __('Incident templates')],
 ])
 

@@ -61,7 +61,9 @@ class IntegrationController extends Controller
     protected function outView(Request $request, ?string $revealed = null)
     {
         $pageId = app(PageContext::class)->id();
-        $profiles = config('integrations.destinations');
+        // The words in the admin's language; addresses and links stay as they are.
+        $words = fn ($value) => is_string($value) && ! preg_match('~^https?://~', $value) ? __($value) : $value;
+        $profiles = array_map(fn (array $profile) => array_map(fn ($value) => is_array($value) ? array_map($words, $value) : $words($value), $profile), config('integrations.destinations'));
         $format = old('format', $request->query('destination', 'slack'));
         $format = is_string($format) && isset($profiles[$format]) ? $format : 'slack';
         $secret = $request->user()->canAdministerPage($pageId) ? app(WebhookSecret::class)->get() : null;

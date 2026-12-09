@@ -157,13 +157,13 @@ class WebhookEndpoint extends Model
         $status = (int) $this->last_status;
 
         return match (true) {
-            $status === 0 => 'could not be reached. Check the address, DNS and TLS, and that the receiver is running.',
-            $status === 404 && $this->format === 'generic' => 'answers 404. Usually the workflow is not active, or a Test URL was used instead of the Production URL.',
-            $status === 404, $status === 410 => "answers {$status}. The webhook was probably removed on the other side; create a new one and replace this destination.",
-            in_array($status, [401, 403], true) => "answers {$status}. The receiver refuses the request: check the token or the permissions of the webhook.",
-            $status === 429 => 'is rate limiting Pharos. Deliveries retry on their own after the pause it asks for.',
-            $status >= 500 => "answers {$status}. The receiving side had an error; Pharos retries with growing pauses.",
-            default => "answers {$status}. See the delivery log for each attempt.",
+            $status === 0 => __('could not be reached. Check the address, DNS and TLS, and that the receiver is running.'),
+            $status === 404 && $this->format === 'generic' => __('answers 404. Usually the workflow is not active, or a Test URL was used instead of the Production URL.'),
+            $status === 404, $status === 410 => __('answers :status. The webhook was probably removed on the other side; create a new one and replace this destination.', ['status' => $status]),
+            in_array($status, [401, 403], true) => __('answers :status. The receiver refuses the request: check the token or the permissions of the webhook.', ['status' => $status]),
+            $status === 429 => __('is rate limiting Pharos. Deliveries retry on their own after the pause it asks for.'),
+            $status >= 500 => __('answers :status. The receiving side had an error; Pharos retries with growing pauses.', ['status' => $status]),
+            default => __('answers :status. See the delivery log for each attempt.', ['status' => $status]),
         };
     }
 

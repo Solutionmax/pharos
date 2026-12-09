@@ -197,7 +197,7 @@
       <section class="ov-card" aria-labelledby="ov-availability">
         <header><h3 id="ov-availability">{{ __('Availability') }}</h3><span class="hint">{{ __('Whole page, last 90 days, hover a day') }}</span></header>
         <div class="bd">
-          <div class="ov-days" role="img" aria-label="Daily availability over the last 90 days, {{ Uptime::format($data['uptime']) }} overall">
+          <div class="ov-days" role="img" aria-label="{{ __('Daily availability over the last 90 days, :pct overall', ['pct' => Uptime::format($data['uptime'])]) }}">
             @foreach ($data['days'] as $day)
               <i class="s-{{ $day['tone'] === 'unknown' ? 'n' : $day['tone'] }}" data-tip-title="{{ $cellDay($day) }}" data-tip="{{ $cellTip($day) }}"></i>
             @endforeach
@@ -253,7 +253,7 @@
             <div class="ov-inc">
               <div class="ov-pills">
                 <span class="ov-pill st">{{ __($incident->status->label() ?? '') }}</span>
-                @if ($incident->impact)<span class="ov-pill">{{ ucfirst($incident->impact->value) }} {{ __('impact') }}</span>@endif
+                @if ($incident->impact)<span class="ov-pill">{{ __($incident->impact->label() ?? '') }} {{ __('impact') }}</span>@endif
                 @foreach ($incident->components->take(4) as $affected)<span class="ov-pill">{{ $affected->name }}</span>@endforeach
               </div>
               <h4>

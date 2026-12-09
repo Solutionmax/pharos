@@ -38,7 +38,7 @@
             <label for="tag-label">{{ __('Page tag') }}</label>
             <input id="tag-label" name="tag_label" value="{{ old('tag_label', $statusPage->tag_label) }}" placeholder="{{ __('Customer, Demo, Internal…') }}" maxlength="24">
             <span class="help">{{ __('A short label for the admin overview. Empty uses “Page”.') }}</span>
-            @error('tag_label')<span class="help" style="color:var(--red-ink)">{{ $message }}</span>@enderror
+            @error('tag_label')<span class="help" style="color:var(--red-ink)">{{ __($message) }}</span>@enderror
           </div>
           <div class="field">
             <label for="tag-color">{{ __('Tag colour') }}</label>

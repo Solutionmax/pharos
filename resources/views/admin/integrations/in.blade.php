@@ -35,7 +35,7 @@
             @foreach ($sources as $key => [$title, $desc])
               <button type="button" class="ix-tile" data-src="{{ $key }}" aria-pressed="{{ $loop->first ? 'true' : 'false' }}">
                 @include('partials.brand-mark', ['mark' => $key])
-                <b>{{ $title }}</b><small>{{ $desc }}</small>
+                <b>{{ __($title) }}</b><small>{{ __($desc) }}</small>
               </button>
             @endforeach
           </div>
@@ -77,8 +77,8 @@
 
         <li><div>
           <h4>{{ __('Copy this into your tool') }}</h4>
-          <span class="sub" id="ix-howto">{!! $sources['n8n'][2] !!}</span>
-          <template id="ix-howto-texts">@foreach ($sources as $key => $source)<span data-src="{{ $key }}">{!! $source[2] !!}</span>@endforeach</template>
+          <span class="sub" id="ix-howto">{!! __($sources['n8n'][2]) !!}</span>
+          <template id="ix-howto-texts">@foreach ($sources as $key => $source)<span data-src="{{ $key }}">{!! __($source[2]) !!}</span>@endforeach</template>
 
           <div data-for="n8n api" class="ix-block">
             <span class="ix-lbl">{{ __('Request') }}</span>

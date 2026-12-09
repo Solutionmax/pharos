@@ -162,6 +162,12 @@ class StatusTimeline
     }
 
     /** "12 min", "1.5 h", "3 d". */
+    /** "1 Min." at the end of a sentence: the abbreviation dot ends it, not a second one. */
+    public static function sentence(string $text): string
+    {
+        return preg_replace('/(?<=\p{L}\.)\.(?!\.)/u', '', $text);
+    }
+
     public static function duration(int $minutes): string
     {
         return match (true) {
@@ -322,7 +328,7 @@ class StatusTimeline
                 'tone' => self::tone($incident),
                 'headline' => $incident->name,
                 'since' => __('Since :time', ['time' => self::clock($incident->occurred_at, $now)]),
-                'rest' => __(':duration so far.', ['duration' => self::duration(self::incidentMinutes($incident, $now))])
+                'rest' => self::sentence(__(':duration so far.', ['duration' => self::duration(self::incidentMinutes($incident, $now))]))
                     .($outside->isEmpty() && $open->count() === 1 ? ' '.__('Everything else works.') : ''),
                 'latest' => $incident->updates->first(),
                 'ago' => null,
