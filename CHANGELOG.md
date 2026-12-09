@@ -15,7 +15,7 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 - **Docker containers.** Where Docker runs, the agent also reports the containers. Tick the ones that should be components: a stopped container is an outage, a restarting or unhealthy one is degraded. A new container never becomes a component by itself.
 - **Pages pack**: three extra status pages, bought once, on top of any plan with a limit on pages, and kept when a yearly plan ends. It is ordered from **Appearance › Branding**, and from **Status pages** when the limit is reached, in the same window as the plans. `pharos:license:sign` takes `--extra-pages` for a key signed by hand.
 - Pushover destinations show the Pushover logo.
-- **Updates** ends with one quiet line asking for a star on GitHub.
+- **Updates** shows a small badge under the installed version: Pharos is open source, with a link to star it on GitHub.
 - With the Brand pack the monthly report PDF carries your logo at the top of every page, the light one from **Appearance › Branding**. Without a key, or without an uploaded logo, the name of the status page stands there. A PNG or WebP logo is drawn with PHP's GD extension, which the Docker image now includes. On a server whose PHP has no GD the name stands there instead; a JPEG logo works everywhere.
 - **Test** on every backup destination: Pharos connects, writes a 1 KB file, reads it back and removes it, without making a backup. The result stays under the name of the destination: when, how long it took, or why it failed.
 - **Log an incident after the fact.** A new incident with status **Resolved** gets a **Resolved at** time, so the history shows how long it really lasted, and **Log only** keeps it from subscribers, webhooks and destinations. Its components keep their current status; the history keeps what the incident hit.
@@ -23,7 +23,7 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 - A passkey can be **renamed** on Your profile, without the password; removing one still asks for it.
 
 ### Changed
-- Sign out is an icon next to your name at the foot of the menu, one row instead of two. The line asking for a star on GitHub is a small badge under the installed version on Updates.
+- Sign out is an icon next to your name at the foot of the menu, one row instead of two.
 - The component edit screen shows only the fields of the chosen source. An **Uptime Kuma** or **API** component shows the address that sets its status, with the step in Kuma or the call to make, in place of a target and limits that did nothing there. A heartbeat keeps its interval, an HTTP check no longer shows the DNS fields, and a TCP check no longer shows the expected text.
 - The colour of an incident mail follows its status: **Monitoring** is blue and **Resolved** green; while an incident is investigated or identified, a major outage is red and anything else orange. A red "Monitoring" read as a step back.
 - The tick under a postmortem reads **Send it once to subscribers**, because webhook subscribers receive it too.
@@ -31,7 +31,6 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 - The monthly report PDF has a new design in the style of the **Reports** screen: the month as four figures (uptime, downtime, services and incidents), then per service its uptime, a strip with one cell per day and the columns written as time (`1 h 27 min`) instead of seconds. The exact seconds stay in the CSV. A visitor's copy counts only the public incidents.
 
 ### Fixed
-- `/up` answered 500 once routes were cached, as the Docker image does, so the container never turned healthy and the scheduler container did not start. It answers OK again.
 - An update or a roll back no longer stops halfway on a file in `bootstrap/cache` that the web user cannot replace, as after a cron job that ran as root. The release leaves that folder to the installation, and before anything is copied Pharos checks that it can replace every file; if it cannot, it names the files and installs nothing. The README now shows the cron line for the web user.
 - A change that holds a list, such as the access of a page, reads as text on the **Audit log** and in its CSV. The CSV export could fail on it.
 - On a phone the buttons at the top of a screen wrap instead of running off it, and wide tables scroll inside their card.
@@ -41,11 +40,10 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 - Docker: remote backups to S3 or SFTP work with a MySQL database. The image now includes `mysqldump` from MySQL 8.4, and the dump restores into MySQL 8.4. The same backup works with the MariaDB client that most hosting has.
 - A remote backup that fails says why on the destination card: `mysqldump` missing or its error, the SFTP server refusing the login, a host key that does not match, a destination that cannot be reached or the error code of the storage. It used to say "Verify destination, credentials and server access." for every cause and log nothing. The server log now has the full error, without passwords or secrets, and `pharos:backup-remote` prints the reason per destination.
 - Docker: the scheduler and every command the container runs at start run as `www-data` instead of root. Files root made, such as the log of the day and compiled views, kept the website from writing its log for the rest of that day. A restart gives such files back to `www-data`.
-- Docker: the scheduler container is no longer "unhealthy" all the time. Its healthcheck looks at its last check run instead of a web server it does not have.
+- Docker: the scheduler container is no longer "unhealthy" all the time. Its healthcheck looks at its last check run instead of a web server it does not have, so `docker compose ps` shows both containers as healthy (#1).
 - README: run your own commands in Docker with `docker compose exec -u www-data app php artisan …`, and read the installation key with `docker compose exec -u www-data app cat storage/app/private/setup-key`. As root, the command left a key file the installer could not open.
 - Opening the subscribe form a few times no longer blocks the first sign-up with "Slow down for a moment". Every limit on a form now counts on its own: the subscribe form, the private page lock screen, the password reset, the invitation, search and feedback no longer use up each other's attempts. The numbers per form are unchanged.
 - An uploaded logo or favicon no longer reaches visitors with the details the camera or image editor stored in it, such as the camera model and the GPS location, or with anything added after the picture. Pharos now saves a fresh copy of every PNG, JPEG and WebP upload with only the picture in it; transparency is kept, and a very noisy JPEG or WebP is saved at a lower quality rather than grow past the size limit. An ICO favicon is saved as sent. A picture that cannot be read is refused with a message, and so is a JPEG or WebP on a server whose PHP lacks GD support for it.
-- Server agent: on Debian and Ubuntu the CPU read 0.0 or 100.0 once a server had been up for a few weeks, which could open a false "CPU above" incident, and a disk or memory above 2 TiB read as full. Large numbers now arrive exactly, also on Alpine. A server keeps the agent it installed: make a new key on the component and run the new line to get the fixed one.
 - Resolving an incident no longer sets a component to Operational while another open incident still affects it, so the status page cannot say Operational during an ongoing outage. The component takes the worst status of the incidents still open, and stays Under maintenance while a maintenance window runs. The same goes for a resolving update through the API. The message after **Resolve** names the components that stay affected.
 - An incident can no longer start in the future, in the admin form or through the API. It went live and was mailed to every subscriber at once, and the page counted the days to the start as "so far". The form and the API now refuse a start more than a few minutes ahead and point to scheduled maintenance for planned work.
 - An incident from a template is no longer published while a placeholder is still empty. A variable left out went public and to every subscriber as written, such as "SMTP is down for {{ who }}". **Report an incident** and the API now refuse it and name the placeholders that still need a value.
@@ -67,8 +65,6 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 - A TCP check needs a port from 1 to 65535. Port 0 or 99999 was saved and failed with a PHP message.
 - The order arrows under **Services** move a service one step, also in a long list where several had the same position. It could jump to the other end.
 - Response time and server charts: **Above the limit** counts the real minutes above the limit. On the 7 and 30 day ranges every slow check counted as a whole bar.
-- A private page with its own domain, opened on the central address, keeps visitors there: subscribing works, and **Sign out** in its footer signs out. It was a link that did nothing.
-- The "slow down" page on a private page's lock screen shows Pharos instead of the name and logo of another page.
 - Feedback and quote requests count any success answer from Pharos support as delivered. A `200` read as "Could not reach Pharos support".
 - A heartbeat address also takes `GET` and `HEAD`, so `curl https://…/heartbeat/…` from cron works. It answered 405.
 - `/up` answers a plain `OK` instead of a full page that loaded fonts and scripts from other sites.
@@ -89,11 +85,8 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 - A refused logo or favicon gets one error instead of three.
 - The installer no longer tries to make the `public/storage` link, which failed in Docker; uploads are served by Pharos itself.
 - **Audit log**: the CSV runs newest first, as the screen, and has a column for the status page. A change of page access names the page and the role ("Harbor: Read only"), and a setting reads as words ("Update: keep backups") with its first value.
-- A private page's lock screen no longer shows the host name, as the docs promise.
 - Status page: a **Skip to content** link for keyboard users, and darker time stamps.
 - Two services on one page can no longer have the same name.
-- Server agent: on Alpine and other BusyBox systems the agent installs into `/etc/crontabs/root`; the installer says when no cron daemon runs; the screen and docs say to leave out `sudo` as root.
-- **Subscribers**: a webhook can be found by its host and shows its number, so two on one host can be told apart. **docs/subscribers.md** explains why a subscriber's address must be public.
 - **Status pages**: the heading without a page limit is translated.
 - A backup no longer carries its own lock into the archive. Restored, that lock blocked **Back up now** for ten minutes without a word. The README and the hosting docs no longer tell you to run `storage:link`.
 
