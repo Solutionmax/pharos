@@ -94,7 +94,7 @@ h1,p{margin:0}
     </svg>
     <div class="pa-cap">
       <p class="pa-cap-line">{{ __('Every check runs.') }} <em>{{ __('For invited people only.') }}</em></p>
-      <p class="pa-cap-kinds"><b class="nf-path">{{ \Illuminate\Support\Str::limit(request()->getHost(), 60) }}</b><span>{{ __('private page') }}</span></p>
+      <p class="pa-cap-kinds"><span>{{ __('private page') }}</span></p>
     </div>
   </aside>
 </div>

@@ -236,7 +236,9 @@ class PrivatePageAccessTest extends TestCase
 
         // On its own domain the page is locked as well; that host needs its own pass.
         $this->get('https://status.harbour.test/')->assertRedirect('https://status.harbour.test/access');
-        $this->get('https://status.harbour.test/access')->assertOk()->assertSee('status.harbour.test')->assertDontSee('Harbour crane');
+        $this->get('https://status.harbour.test/access')->assertOk()->assertSee('status.harbour.test')->assertDontSee('Harbour crane')
+            // The lock screen names nothing of the page, and a customer's domain is a name.
+            ->assertDontSeeText('status.harbour.test');
     }
 
     /** Asked on the installation address, the page's forms and links stay there: its domain has no pass and another CSP. */
