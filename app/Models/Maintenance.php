@@ -49,6 +49,9 @@ class Maintenance extends Model
         10080 => '1 week before',
     ];
 
+    /** The column's default, also on a model that was just created and not read back. */
+    protected $attributes = ['announce_minutes' => 1440];
+
     protected $casts = [
         'announce_minutes' => 'integer',
         'starts_at' => LocalTime::class,

@@ -74,8 +74,10 @@ class ExtendedApiTest extends TestCase
         $this->getJson('/api/v1/subscribers')->assertUnauthorized();
         $this->withToken($plain)->postJson('/api/v1/subscribers', ['email' => 'Private@Example.com'])->assertUnprocessable();
         $this->withToken($plain)->getJson('/api/v1/subscribers')->assertOk()->assertJsonFragment(['email' => 'private@example.com'])->assertDontSee('TOP-SECRET')->assertDontSee('192.0.2.1');
-        $maintenance = $this->postJson('/api/v1/maintenance', ['title' => 'Work', 'starts_at' => now()->addHour()->toIso8601String(), 'ends_at' => now()->addHours(2)->toIso8601String(), 'components' => []])->assertCreated()->json('data.id');
-        $this->getJson('/api/v1/maintenance/'.$maintenance)->assertOk()->assertJsonPath('data.title', 'Work');
+        // The answer to the POST carries the default lead time, as the GET does.
+        $maintenance = $this->postJson('/api/v1/maintenance', ['title' => 'Work', 'starts_at' => now()->addHour()->toIso8601String(), 'ends_at' => now()->addHours(2)->toIso8601String(), 'components' => []])
+            ->assertCreated()->assertJsonPath('data.announce_minutes', 1440)->json('data.id');
+        $this->getJson('/api/v1/maintenance/'.$maintenance)->assertOk()->assertJsonPath('data.title', 'Work')->assertJsonPath('data.announce_minutes', 1440);
         $this->putJson('/api/v1/maintenance/'.$maintenance, ['title' => 'Better'])->assertOk();
         $this->deleteJson('/api/v1/maintenance/'.$maintenance)->assertNoContent();
         $viewer = User::factory()->create(['role' => UserRole::User]);
