@@ -244,7 +244,7 @@ class CheckRunner
 
         $incident = DB::transaction(function () use ($check, $result, $since, $down) {
             $incident = Incident::create([
-                'name' => __(':component unreachable', ['component' => $check->component->name], Localization::page()),
+                'name' => CheckMessages::title($check, $result),
                 'status' => IncidentStatus::Investigating,
                 'impact' => $down === ComponentStatus::MajorOutage ? Impact::Major->value : Impact::Minor->value,
                 'source' => 'check',

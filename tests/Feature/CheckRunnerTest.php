@@ -73,6 +73,31 @@ class CheckRunnerTest extends TestCase
         return new CheckRunner(new FakeProbe($ok, $ok ? 'HTTP 200' : 'No response'), app(OutgoingWebhook::class));
     }
 
+    /** The title says what went wrong, as the first update does; "unreachable" only when it was. */
+    public function test_the_incident_title_follows_the_cause(): void
+    {
+        $titles = [
+            'HTTP 503' => 'web-06 returns errors',
+            'Expected text is missing' => 'web-06 shows unexpected content',
+            'Expected DNS record is missing' => 'web-06 DNS record is wrong',
+            'Never reported in' => 'web-06 missed its check in',
+            'No heartbeat since 10:00' => 'web-06 missed its check in',
+            'No report from the agent' => 'web-06 stopped reporting',
+            'Container stopped' => 'web-06 is not running',
+            'Connection refused' => 'web-06 unreachable',
+            'No response' => 'web-06 unreachable',
+        ];
+
+        foreach ($titles as $reason => $title) {
+            Incident::query()->delete();
+            Component::query()->delete();
+            $check = $this->makeCheck(['retries' => 1]);
+            (new CheckRunner(new FakeProbe(false, $reason), app(OutgoingWebhook::class)))->runOne($check);
+
+            $this->assertSame($title, Incident::sole()->name, $reason);
+        }
+    }
+
     public function test_one_failure_is_not_enough_to_declare_an_outage(): void
     {
         $check = $this->makeCheck();

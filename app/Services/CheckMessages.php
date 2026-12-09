@@ -46,6 +46,23 @@ class CheckMessages
         };
     }
 
+    /** The title of the incident a check opens: the cause, as the first update tells it. */
+    public static function title(Check $check, ProbeResult $result): string
+    {
+        $reason = (string) $result->message;
+        $replace = ['component' => $check->component->name];
+
+        return match (true) {
+            preg_match('/^HTTP \d{3}$/', $reason) === 1 => self::say(':component returns errors', $replace),
+            $reason === 'Expected text is missing' => self::say(':component shows unexpected content', $replace),
+            $reason === 'Expected DNS record is missing' => self::say(':component DNS record is wrong', $replace),
+            $reason === 'Never reported in' || str_starts_with($reason, 'No heartbeat since') => self::say(':component missed its check in', $replace),
+            in_array($reason, ['No report from the agent', 'No report from the server'], true) => self::say(':component stopped reporting', $replace),
+            in_array($reason, ['Container stopped', 'Container is gone'], true) => self::say(':component is not running', $replace),
+            default => self::say(':component unreachable', $replace),
+        };
+    }
+
     public static function resolved(Check $check, int $streak): string
     {
         $replace = ['service' => $check->component->name, 'n' => $streak];
