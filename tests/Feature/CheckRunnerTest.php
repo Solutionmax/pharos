@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\CheckType;
 use App\Enums\ComponentStatus;
 use App\Enums\IncidentStatus;
+use App\Enums\UserRole;
 use App\Models\Check;
 use App\Models\CheckResult;
 use App\Models\Component;
@@ -12,6 +13,7 @@ use App\Models\Incident;
 use App\Models\IncidentUpdate;
 use App\Models\Setting;
 use App\Models\UptimeDay;
+use App\Models\User;
 use App\Services\CheckRunner;
 use App\Services\OutgoingWebhook;
 use App\Services\Probe;
@@ -505,6 +507,39 @@ class CheckRunnerTest extends TestCase
         (new CheckRunner(new Probe, app(OutgoingWebhook::class)))->runOne($check);
 
         $this->assertSame(ComponentStatus::MajorOutage, $check->component->fresh()->status);
+    }
+
+    /** A job that never called in yet is not judged, as a server whose agent never reported. */
+    public function test_a_new_heartbeat_waits_for_its_first_call_before_it_is_judged(): void
+    {
+        $check = $this->makeCheck(['type' => CheckType::Heartbeat, 'target' => 'hb_new', 'interval_seconds' => 60, 'last_run_at' => null]);
+        $runner = new CheckRunner(new Probe, app(OutgoingWebhook::class));
+
+        foreach ([0, 2, 10, 60] as $minutes) {
+            $this->assertSame(0, $runner->runDue(now()->addMinutes($minutes)));
+        }
+        $this->assertSame(ComponentStatus::Operational, $check->component->fresh()->status);
+        $this->assertSame(0, Incident::count());
+
+        $this->postJson('/api/v1/heartbeat/hb_new')->assertOk();
+        $this->assertTrue($check->fresh()->isDue(now()->addMinutes(2)));
+    }
+
+    /** Switching a component to a heartbeat starts its clock with the first call, not the last HTTP run. */
+    public function test_switching_a_check_to_a_heartbeat_forgets_the_last_run_of_the_old_check(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $check = $this->makeCheck(['type' => CheckType::Http, 'target' => 'https://example.com', 'last_run_at' => now()->subHour(), 'consecutive_failures' => 3]);
+        $component = $check->component;
+
+        $this->actingAs($admin)->put("/admin/components/{$component->id}", [
+            'name' => $component->name, 'status' => 1, 'source' => 'heartbeat', 'check_interval' => 60, 'enabled' => 1,
+        ])->assertSessionHasNoErrors();
+
+        $check = $check->fresh();
+        $this->assertSame(CheckType::Heartbeat, $check->type);
+        $this->assertNull($check->last_run_at);
+        $this->assertSame(0, $check->consecutive_failures);
     }
 
     public function test_a_fresh_heartbeat_is_healthy(): void

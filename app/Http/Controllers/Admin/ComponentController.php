@@ -358,10 +358,15 @@ class ComponentController extends Controller
         // Set by an installation administrator, private networks are fine at run
         // time too. An editor keeps that only while the target stays the same.
         $allowPrivate = $savedByAdmin || ($component->check?->allow_private && $this->keepsCheckTarget($component->check, $type->value, $target));
+        // Another kind of check starts afresh: a heartbeat would otherwise count its
+        // silence from the last run of the HTTP check it replaced.
+        $fresh = $component->check !== null && $component->check->type !== $type
+            ? ['last_run_at' => null, 'consecutive_failures' => 0, 'consecutive_successes' => 0]
+            : [];
 
         Check::updateOrCreate(
             ['component_id' => $component->id],
-            [
+            $fresh + [
                 'type' => $type,
                 'target' => $target,
                 'allow_private' => $allowPrivate,

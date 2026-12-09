@@ -419,7 +419,7 @@ scheduler.
 | **HTTP** | Requests a URL, expects a status code and, if you set one, a piece of text in the response. Warns before the certificate expires | Websites, APIs, control panels |
 | **TCP** | Opens a socket to host:port | Mail, databases, anything without HTTP |
 | **DNS** | Resolves an A, AAAA, CNAME, MX or TXT record and compares the answer | Domains, mail routing, records someone else can change |
-| **Heartbeat** | Waits for *your* job to call in; silence is the failure | Backups, cron scripts, anything you cannot poll from outside |
+| **Heartbeat** | Waits for *your* job to call in; silence is the failure. Judged from the first call on, so a new heartbeat is no outage while the job has not run yet | Backups, cron scripts, anything you cannot poll from outside |
 | **Server agent** | A small Linux agent sends CPU, memory, disks, temperature and Docker containers once a minute, with limits per measure | Your own servers and containers, behind NAT too ([docs/server-agent.md](docs/server-agent.md)) |
 
 A check has to fail twice before the component goes red, and has to succeed three times in a row
