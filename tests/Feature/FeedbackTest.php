@@ -68,6 +68,15 @@ class FeedbackTest extends TestCase
         Http::assertSent(fn (Request $r) => $r['context'] === null);
     }
 
+    /** Any 2xx is delivered: a 200, or an answer without a ticket number, is no failure that invites a second ticket. */
+    public function test_any_success_status_counts_as_delivered(): void
+    {
+        Http::fake([self::URL => Http::sequence()->push(['ticket' => 9], 200)->push('', 204)]);
+
+        $this->send()->assertSessionHasNoErrors()->assertSessionHas('status', 'Thanks, your feedback is with the Pharos team (ticket #9). We answer at owner@example.com.');
+        $this->send()->assertSessionHasNoErrors()->assertSessionHas('status', 'Thanks, your feedback is with the Pharos team. We answer at owner@example.com.');
+    }
+
     public function test_a_failure_keeps_the_text_and_says_where_to_mail(): void
     {
         Http::fake([self::URL => Http::response(['error' => 'Rejected.'], 422)]);

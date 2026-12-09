@@ -194,16 +194,21 @@ class MailSettingsTest extends TestCase
         }
     }
 
-    public function test_smtp_needs_a_host_and_a_port(): void
+    /** Emptied, host and port go back to MAIL_HOST and MAIL_PORT, as the note under the form says. */
+    public function test_an_emptied_smtp_host_and_port_fall_back_to_env(): void
     {
-        $this->actingAs($this->admin)->putJson('/admin/settings/mail', $this->form(['host' => '', 'port' => '']))
-            ->assertStatus(422)->assertJsonValidationErrors(['host', 'port']);
+        $this->save(['host' => 'mail.qa.internal', 'port' => 9])->assertRedirect('/admin/settings?tab=mail');
 
-        // "log" needs neither: nothing is connected to.
-        $this->actingAs($this->admin)->put('/admin/settings/mail', $this->form(['mailer' => 'log', 'host' => '', 'port' => '']))
-            ->assertRedirect('/admin/settings?tab=mail');
+        $this->save(['host' => '', 'port' => '', 'password' => ''])->assertRedirect('/admin/settings?tab=mail')->assertSessionHasNoErrors();
+        $this->assertSame('', Setting::get('mail.host'));
+        $this->assertSame('', Setting::get('mail.port'));
 
-        $this->assertSame('log', Setting::get('mail.mailer'));
+        // The next request starts from .env again.
+        config(['mail.mailers.smtp.host' => 'env.example.net', 'mail.mailers.smtp.port' => 2525]);
+        app(MailConfig::class)->apply();
+        $this->assertSame('env.example.net', config('mail.mailers.smtp.host'));
+        $this->assertSame(2525, config('mail.mailers.smtp.port'));
+        $this->actingAs($this->admin)->get('/admin/settings?tab=mail')->assertSee('smtp via env.example.net:2525');
     }
 
     public function test_the_port_the_mailer_and_the_from_address_are_validated(): void

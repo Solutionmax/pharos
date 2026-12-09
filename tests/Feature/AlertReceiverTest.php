@@ -114,13 +114,33 @@ class AlertReceiverTest extends TestCase
             $this->withoutToken()->postJson($url, $this->fixture('alertmanager-v4'))->assertUnauthorized();
             $this->withToken($read)->postJson($url, $this->fixture('alertmanager-v4'))->assertForbidden();
             foreach ([[], ['alerts' => []], ['alerts' => 'x'], ['alerts' => [['status' => 'pending', 'labels' => []]]],
-                ['alerts' => [['status' => 'firing']]], ['alerts' => [['status' => 'firing', 'labels' => ['pharos_component' => ['API']]]]],
+                ['alerts' => [['status' => 'firing', 'labels' => 'x']]], ['alerts' => [['status' => 'firing', 'labels' => ['pharos_component' => ['API']]]]],
                 ['alerts' => array_fill(0, 501, ['status' => 'firing', 'labels' => []])]] as $body) {
                 $this->withToken($this->plain)->postJson($url, $body)->assertUnprocessable();
             }
         }
         $this->assertSame(ComponentStatus::Operational, $api->fresh()->status);
         $this->assertNull($api->fresh()->reported_at);
+    }
+
+    /** As documented: an alert without the component label is ignored, also with empty, null or no labels at all. */
+    public function test_an_alert_with_empty_or_missing_labels_is_ignored(): void
+    {
+        $api = Component::create(['name' => 'API']);
+
+        foreach (['/api/v1/alertmanager', '/api/v1/grafana'] as $url) {
+            $this->withToken($this->plain)->postJson($url, ['alerts' => [
+                ['status' => 'firing', 'labels' => []],
+                ['status' => 'firing', 'labels' => null, 'fingerprint' => 'abc'],
+                ['status' => 'firing'],
+                ['status' => 'firing', 'labels' => ['pharos_component' => 'API', 'severity' => 'warning']],
+            ]])->assertOk()
+                ->assertJsonPath('ignored.0', ['alert' => '#0', 'component' => null, 'reason' => 'no_component_label'])
+                ->assertJsonPath('ignored.1.alert', 'abc')
+                ->assertJsonCount(3, 'ignored')
+                ->assertJsonPath('applied.0.name', 'API');
+        }
+        $this->assertSame(ComponentStatus::PartialOutage, $api->fresh()->status);
     }
 
     public function test_components_are_looked_up_on_the_page_of_the_token_only(): void

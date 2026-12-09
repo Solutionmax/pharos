@@ -70,7 +70,11 @@ class DeliverySecurityTest extends TestCase
         $this->travel(2)->hours();
         $service->sendPending();
         Http::assertSentCount(1);
-        $this->assertSame(6, WebhookDelivery::sole()->attempts);
+        // Tried once and given up: the log says one attempt, Failed.
+        $this->assertSame(1, WebhookDelivery::sole()->attempts);
+        $this->assertTrue(WebhookDelivery::sole()->gaveUp());
+        $this->assertSame(1, WebhookDelivery::failed()->count());
+        $this->assertSame(0, WebhookDelivery::pending()->count());
     }
 
     public function test_discord_disables_mentions_and_signal_uses_bridge_credentials(): void

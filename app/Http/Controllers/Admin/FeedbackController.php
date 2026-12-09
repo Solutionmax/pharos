@@ -26,12 +26,14 @@ class FeedbackController extends Controller
 
         $ticket = $this->send($request, $license, $data['kind'], $data['message'], $data['email']);
 
-        if ($ticket < 1) {
+        if ($ticket === null) {
             // The text stays in the form: nothing typed is lost to a network hiccup.
             return back()->withInput()->withErrors(['feedback' => __('Could not reach Pharos support. Your text is kept: try again, or mail support@solutionmax.net.')]);
         }
 
-        return back()->with('status', __('Thanks, your feedback is with the Pharos team (ticket #:ticket). We answer at :email.', ['ticket' => $ticket, 'email' => $data['email']]));
+        return back()->with('status', $ticket > 0
+            ? __('Thanks, your feedback is with the Pharos team (ticket #:ticket). We answer at :email.', ['ticket' => $ticket, 'email' => $data['email']])
+            : __('Thanks, your feedback is with the Pharos team. We answer at :email.', ['email' => $data['email']]));
     }
 
     /**
@@ -52,15 +54,17 @@ class FeedbackController extends Controller
             .(filled($data['message'] ?? null) ? "\n\n".$data['message'] : '');
         $ticket = $this->send($request, $license, 'quote', $message, $data['email']);
 
-        if ($ticket < 1) {
+        if ($ticket === null) {
             return back()->withInput()->withErrors(['quote' => __('Could not reach Pharos support. Your text is kept: try again, or mail support@solutionmax.net.')]);
         }
 
-        return back()->with('status', __('Thanks, your request is with the Pharos team (ticket #:ticket). We answer at :email.', ['ticket' => $ticket, 'email' => $data['email']]));
+        return back()->with('status', $ticket > 0
+            ? __('Thanks, your request is with the Pharos team (ticket #:ticket). We answer at :email.', ['ticket' => $ticket, 'email' => $data['email']])
+            : __('Thanks, your request is with the Pharos team. We answer at :email.', ['email' => $data['email']]));
     }
 
-    /** Posts to Pharos support; the ticket number, or 0 when it did not arrive. */
-    private function send(Request $request, License $license, string $kind, string $message, string $email): int
+    /** Posts to Pharos support: the ticket number, 0 when it arrived without one, null when it did not arrive. */
+    private function send(Request $request, License $license, string $kind, string $message, string $email): ?int
     {
         $url = (string) config('pharos.feedback_url');
         abort_if($url === '', 404);
@@ -78,11 +82,12 @@ class FeedbackController extends Controller
         try {
             $response = Http::timeout(10)->acceptJson()->withUserAgent('Pharos/'.$version)->post($url, $body);
 
-            return $response->status() === 201 ? (int) $response->json('ticket') : 0;
+            // Any 2xx arrived: calling it a failure invites a second send and a second ticket.
+            return $response->successful() ? max(0, (int) $response->json('ticket')) : null;
         } catch (\Throwable $e) {
             Log::warning('Feedback could not be sent: '.$e->getMessage());
 
-            return 0;
+            return null;
         }
     }
 

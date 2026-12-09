@@ -200,6 +200,24 @@ class MailTemplatesTest extends TestCase
         $this->assertStringContainsString('href="'.e($subscriber->unsubscribeUrl()).'"', $html);
     }
 
+    /** A link tag written bare in the body is one whole link, in the HTML and in the text. */
+    public function test_a_bare_link_tag_in_the_body_is_one_whole_link(): void
+    {
+        $unsubscribe = 'https://qa3.qa.internal/unsubscribe/1?token=x_y&signature=a.b';
+        $r = app(MailTemplates::class)->render('incident_updated', [
+            'unsubscribe' => $unsubscribe,
+            'preferences' => 'https://qa3.qa.internal/subscribe/preferences/1?token=x',
+            'link' => 'https://qa3.qa.internal/',
+        ] + $this->emptyIncidentVars(), body: "- Manage: {preferences}\n- Leave: {unsubscribe}\n\n[Open]({link}) or {link}");
+
+        $this->assertStringContainsString('href="'.e($unsubscribe).'">'.e($unsubscribe).'</a>', $r['html']);
+        $this->assertStringContainsString('href="https://qa3.qa.internal/subscribe/preferences/1?token=x">https://qa3.qa.internal/subscribe/preferences/1?token=x</a>', $r['html']);
+        $this->assertStringContainsString('href="https://qa3.qa.internal/">Open</a>', $r['html']);
+        $this->assertStringContainsString('href="https://qa3.qa.internal/">https://qa3.qa.internal/</a>', $r['html']);
+        $this->assertStringNotContainsString('\\', $r['html']);
+        $this->assertStringContainsString('Leave: '.$unsubscribe, $r['text']);
+    }
+
     public function test_a_quoted_message_stays_quoted_across_its_lines(): void
     {
         $r = app(MailTemplates::class)->render('incident_updated', [

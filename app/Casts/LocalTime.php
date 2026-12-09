@@ -44,8 +44,10 @@ class LocalTime implements CastsAttributes
 
         $moment = $value instanceof \DateTimeInterface
             ? Carbon::instance($value)
-            // The zone argument only applies when the string carries none of its own.
-            : Carbon::parse((string) $value, Clock::timezone());
+            // The zone argument only applies when the string carries none of its own. The
+            // timestamps never come typed by a person: as text they are the query builder's
+            // fresh UTC timestamp of a mass update, which read as local time landed an hour off.
+            : Carbon::parse((string) $value, in_array($key, ['created_at', 'updated_at'], true) ? 'UTC' : Clock::timezone());
 
         return $moment->utc()->format('Y-m-d H:i:s');
     }
