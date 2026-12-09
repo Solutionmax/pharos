@@ -2658,5 +2658,6 @@
     "Every page shows Powered by Pharos in its footer. The Brand pack lets you remove it.": "Jede Seite zeigt Powered by Pharos in der Fußzeile. Mit dem Brand pack können Sie es entfernen.",
     "Skip to content": "Zum Inhalt springen",
     "There is already a service called :name on this page.": "Auf dieser Seite gibt es bereits einen Dienst namens :name.",
-    "Signed in as root, or a server without sudo: leave out the word sudo.": "Als root angemeldet oder auf einem Server ohne sudo: lassen Sie das Wort sudo weg."
+    "Signed in as root, or a server without sudo: leave out the word sudo.": "Als root angemeldet oder auf einem Server ohne sudo: lassen Sie das Wort sudo weg.",
+    ":count page on this installation|:count pages on this installation": ":count Seite in dieser Installation|:count Seiten in dieser Installation"
 }

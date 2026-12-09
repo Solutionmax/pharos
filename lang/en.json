@@ -2658,5 +2658,6 @@
     "Every page shows Powered by Pharos in its footer. The Brand pack lets you remove it.": "Every page shows Powered by Pharos in its footer. The Brand pack lets you remove it.",
     "Skip to content": "Skip to content",
     "There is already a service called :name on this page.": "There is already a service called :name on this page.",
-    "Signed in as root, or a server without sudo: leave out the word sudo.": "Signed in as root, or a server without sudo: leave out the word sudo."
+    "Signed in as root, or a server without sudo: leave out the word sudo.": "Signed in as root, or a server without sudo: leave out the word sudo.",
+    ":count page on this installation|:count pages on this installation": ":count page on this installation|:count pages on this installation"
 }

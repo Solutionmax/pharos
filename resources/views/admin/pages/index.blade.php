@@ -6,7 +6,7 @@
   'crumbScope' => 'installation',
   'title' => __('Status pages'),
   'sub' => $pageLimit === null
-      ? $pages->count().' '.\App\Services\Localization::plural('page', $pages->count()).' on this installation'
+      ? trans_choice(':count page on this installation|:count pages on this installation', $pages->count(), ['count' => $pages->count()])
       // Over the limit (a licence that ran out) reads as that, not as "4 of 1".
       : ($activePages > $pageLimit
           ? __(':active pages in use, :limit included in the plan', ['active' => $activePages, 'limit' => $pageLimit])
