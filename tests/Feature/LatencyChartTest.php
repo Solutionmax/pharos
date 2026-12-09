@@ -222,10 +222,22 @@ class LatencyChartTest extends TestCase
         $this->assertSame('last 7 days', $week['Average']['note']);
         $this->assertSame(['value' => '5,200 ms', 'note' => 'Mon 16 Nov, 03:04'], Arr::except($week['Slowest'], 'key'));
 
-        // Above a limit of 150 ms: the 51 hours on the clock the 3,000 minutes touch, and the hour of the one slow check.
+        // Above a limit of 150 ms: the 3,001 checks of one minute, not the 51 hours on the clock they touch.
         $slow = collect($this->chart(LatencyChart::BARS, '7d', 150)['figures'])->keyBy('key');
-        $this->assertSame('2 d 4 h', $slow['Above the limit']['value']);
+        $this->assertSame('2 d 2 h', $slow['Above the limit']['value']);
         $this->assertSame('0 m', collect($this->chart(LatencyChart::BARS, '7d', 9000)['figures'])->keyBy('key')['Above the limit']['value']);
+    }
+
+    /** 25 slow minutes are 25 minutes on every range, not the hour or six hours they fall in. */
+    public function test_time_above_the_limit_is_the_same_on_every_range(): void
+    {
+        $this->steady(600, 0, 300);
+        DB::table('check_results')->where('checked_at', '>=', '2026-11-18 06:10:00')->where('checked_at', '<', '2026-11-18 06:35:00')->update(['latency_ms' => 2500]);
+
+        foreach (['24h', '7d', '30d'] as $range) {
+            $figures = collect($this->chart(LatencyChart::BARS, $range, 1000)['figures'])->keyBy('key');
+            $this->assertSame('25 m', $figures['Above the limit']['value'], $range);
+        }
     }
 
     public function test_a_check_that_stopped_shows_its_last_answer_with_its_time_instead_of_now(): void
@@ -425,13 +437,13 @@ class LatencyChartTest extends TestCase
 
     public function test_every_bar_above_the_limit_is_amber_and_the_whole_time_counts(): void
     {
-        // From 08:45: six quarters of an hour, seventeen buckets of five minutes.
+        // From 08:45: six quarters of an hour, 83 checks of one minute.
         $this->steady(82, 0, 3000);
 
         $chart = $this->chart(LatencyChart::BARS, '24h', 1500);
 
         $this->assertSame(['slow' => 6], array_count_values(array_column(array_filter($chart['bars'], fn (array $bar) => $bar['tone'] !== 'none'), 'tone')));
-        $this->assertSame('1 h 25 m', collect($chart['figures'])->firstWhere('key', 'Above the limit')['value']);
+        $this->assertSame('1 h 23 m', collect($chart['figures'])->firstWhere('key', 'Above the limit')['value']);
         $this->assertSame([3000, 3000, 3000, 1], $chart['data']['points'][95]);
     }
 

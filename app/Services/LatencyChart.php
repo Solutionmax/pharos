@@ -48,7 +48,7 @@ class LatencyChart
         $limit = $style === self::BARS && $limit > 0 ? $limit : null;
         $interval = max(1, (int) ($component->check->interval_seconds ?? 60));
 
-        $history = $this->history->for($component, $range);
+        $history = $this->history->for($component, $range, $limit);
         $chart = [
             'style' => $style,
             'range' => $range,
@@ -220,7 +220,7 @@ class LatencyChart
     }
 
     /**
-     * @param  array{checks:int, average:float|null, slowest:array{ms:int, at:int}|null, latest:int|null, step:int, range:string, buckets:list<array<string, mixed>>}  $history
+     * @param  array{checks:int, average:float|null, slowest:array{ms:int, at:int}|null, latest:int|null, above:int, start:int, end:int, step:int, range:string, buckets:list<array<string, mixed>>}  $history
      * @return list<array{key:string, value:string, note:string}>
      */
     private static function figures(array $history, ?int $limit, int $interval, int $now, string $zone): array
@@ -260,8 +260,10 @@ class LatencyChart
             ],
         ];
         if ($limit !== null) {
-            $above = count(array_filter($averages, fn (float $avg) => $avg > $limit));
-            $figures[] = ['key' => __('Above the limit'), 'value' => self::duration($above * $step), 'note' => __('limit :ms ms', ['ms' => number_format($limit)])];
+            // The slow checks times the interval, not the buckets with a slow average: an
+            // hour with 25 slow minutes is 25 minutes, not the whole hour or six of them.
+            $above = min($history['above'] * $interval, $history['end'] - $history['start']);
+            $figures[] = ['key' => __('Above the limit'), 'value' => self::duration($above), 'note' => __('limit :ms ms', ['ms' => number_format($limit)])];
         }
 
         return $figures;

@@ -53,20 +53,23 @@ class ServerChart
         ['step' => $step, 'bars' => $count] = self::RANGES[$range];
         $end = self::windowEnd($step);
         $start = $end - $step * $count;
-        [$buckets, $average, $peak] = $this->read($agent, $start, $end, $step, $count);
+        [$buckets, $average, $peak, $reportsAbove] = $this->read($agent, $start, $end, $step, $count);
 
         $limit = $agent->limits($measure)[0];
         $values = $buckets[$measure];
         $top = $measure === 'temp' ? max(100, (int) ceil((max(array_filter($values, fn ($v) => $v !== null) ?: [0]) + 5) / 20) * 20) : 100;
         $zone = Clock::timezone();
         $unit = $measure === 'temp' ? ' °C' : '%';
-        $above = count(array_filter($values, fn (?float $v) => ServerLimits::above($v, $limit)));
+        // Each report above the limit stands for the minute between two reports; bars whose
+        // average was above it counted their whole hour or six hours.
+        // ponytail: the agent reports once a minute; read the real gaps if that ever varies.
+        $above = min($reportsAbove[$measure] * 60, $end - $start);
 
         return [
             'measure' => $measure,
             'range' => $range,
             'empty' => array_filter($values, fn ($v) => $v !== null) === [],
-            'figures' => $this->figures($agent, $measure, $range, $average, $peak, $limit === null ? null : $above * $step, $zone),
+            'figures' => $this->figures($agent, $measure, $range, $average, $peak, $limit === null ? null : $above, $zone),
             'label' => $agent->component->name.', '.self::rangeLabel($range).'. '.self::measureLabel($measure).'.',
             'yTicks' => array_map(fn (int $v) => ['y' => self::y($v, $top), 'label' => (string) $v], range(0, $top, 20)),
             'xTicks' => LatencyChart::timeTicks($start, $end, $range, $zone),
@@ -82,15 +85,17 @@ class ServerChart
     }
 
     /**
-     * Averages per bar of every measure, the average over the window and the highest reading.
+     * Averages per bar of every measure, the average over the window, the highest reading
+     * and how many reports were above each measure's Degraded limit.
      *
-     * @return array{0: array<string, list<float|null>>, 1: array<string, float|null>, 2: array<string, array{v: float, at: int}|null>}
+     * @return array{0: array<string, list<float|null>>, 1: array<string, float|null>, 2: array<string, array{v: float, at: int}|null>, 3: array<string, int>}
      */
     private function read(ServerAgent $agent, int $start, int $end, int $step, int $count): array
     {
         $sums = $counts = [];
         $total = $totalCount = array_fill_keys(ServerAgent::MEASURES, 0);
         $peak = array_fill_keys(ServerAgent::MEASURES, null);
+        $above = array_fill_keys(ServerAgent::MEASURES, 0);
         foreach (ServerAgent::MEASURES as $m) {
             $sums[$m] = array_fill(0, $count, 0);
             $counts[$m] = array_fill(0, $count, 0);
@@ -119,6 +124,9 @@ class ServerChart
                     if ($peak[$m] === null || $v >= $peak[$m]['v']) {
                         $peak[$m] = ['v' => $v, 'at' => (int) $at];
                     }
+                    if (ServerLimits::above($v, $agent->limits($m)[0])) {
+                        $above[$m]++;
+                    }
                 }
             }
         }
@@ -129,7 +137,7 @@ class ServerChart
         }
         $average = array_map(fn (string $m) => $totalCount[$m] ? $total[$m] / $totalCount[$m] : null, array_combine(ServerAgent::MEASURES, ServerAgent::MEASURES));
 
-        return [$buckets, $average, $peak];
+        return [$buckets, $average, $peak, $above];
     }
 
     /**
