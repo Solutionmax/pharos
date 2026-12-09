@@ -424,6 +424,10 @@ curl -fsSLo compose.yaml https://raw.githubusercontent.com/Solutionmax/pharos/ma
 docker compose pull && docker compose up -d
 ```
 
+If your `.env` has a `PHAROS_VERSION=` line, set it to the newest release first, or remove it:
+the updater reads its script from the image that line names, and releases before 1.5.1 do not
+carry one. The installer does this for you.
+
 **The Docker socket.** The updater mounts `/var/run/docker.sock`, and whoever controls that
 socket controls the host. That is why it takes nothing from the app but a version number it
 checks against a fixed pattern, only ever pulls the one image name, writes what it reports into
