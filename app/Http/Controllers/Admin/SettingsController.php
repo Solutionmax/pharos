@@ -77,16 +77,14 @@ class SettingsController extends Controller
     {
         $data = $request->validate([
             'mailer' => ['required', Rule::in(MailConfig::MAILERS)],
-            'host' => ['nullable', 'string', 'max:255', 'required_if:mailer,smtp'],
-            'port' => ['nullable', 'integer', 'between:1,65535', 'required_if:mailer,smtp'],
+            // Empty falls back to MAIL_HOST and MAIL_PORT in .env (MailConfig::apply).
+            'host' => ['nullable', 'string', 'max:255'],
+            'port' => ['nullable', 'integer', 'between:1,65535'],
             'encryption' => ['nullable', Rule::in(MailConfig::ENCRYPTIONS)],
             'username' => ['nullable', 'string', 'max:255'],
             'password' => ['nullable', 'string', 'max:255'],
             'from_address' => ['nullable', 'email:rfc', 'max:254'],
             'from_name' => ['nullable', 'string', 'max:120'],
-        ], [
-            'host.required_if' => 'SMTP needs a host.',
-            'port.required_if' => 'SMTP needs a port.',
         ]);
 
         $before = $mailConfig->stored();

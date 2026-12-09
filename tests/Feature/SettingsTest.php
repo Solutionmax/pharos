@@ -299,13 +299,13 @@ class SettingsTest extends TestCase
 
     public function test_a_failed_save_lands_on_the_tab_it_came_from(): void
     {
-        $bad = ['mailer' => 'smtp', 'host' => '', 'port' => '', '_tab' => 'mail'];
+        $bad = ['mailer' => 'smtp', 'host' => 'smtp.example.net', 'port' => '0', '_tab' => 'mail'];
 
         // The query names the tab, so the redirect back keeps it.
         $this->actingAs($this->user)->from('/admin/settings?tab=mail')
             ->put('/admin/settings/mail', $bad)
             ->assertRedirect('/admin/settings?tab=mail')
-            ->assertSessionHasErrors('host');
+            ->assertSessionHasErrors('port');
 
         // An old #mail link has no query to keep; the form's own _tab picks the tab instead.
         $this->actingAs($this->user)->from('/admin/settings')
@@ -313,7 +313,7 @@ class SettingsTest extends TestCase
             ->assertRedirect('/admin/settings');
         $this->get('/admin/settings')->assertOk()
             ->assertSee('name="mailer"', false)
-            ->assertSee('SMTP needs a host')
+            ->assertSee('The port field must be between 1 and 65535.')
             ->assertDontSee('name="timezone"', false);
     }
 
