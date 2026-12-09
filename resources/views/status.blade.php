@@ -27,6 +27,7 @@
 @if ($hasLatency)<link rel="stylesheet" href="{{ asset('assets/pharos-chart.css') }}?v={{ @filemtime(public_path('assets/pharos-chart.css')) }}">@endif
 </head>
 <body>
+<a class="skip-link" href="#{{ ($chrome ?? true) ? 'pharos-live' : 'content' }}">{{ __('Skip to content') }}</a>
 @if (($chrome ?? true) && auth()->check())
 <div class="adminbar">
   <div class="in">
@@ -122,7 +123,7 @@
   </header>
   @include('partials.theme-script', ['rememberTheme' => $chrome ?? true])
 
-  <main @if ($chrome) id="pharos-live" @endif>
+  <main id="{{ ($chrome ?? true) ? 'pharos-live' : 'content' }}">
   @if ($modules['page.show_overall'])
     <section class="now is-{{ $hero['tone'] }}" data-live-key="overall" data-live-value="{{ $worst->value }}">
       <svg class="ring" viewBox="0 0 54 54" role="img" aria-label="{{ __('Refreshes every 30 seconds') }}"><circle class="rail" cx="27" cy="27" r="23"/><circle class="sweep" cx="27" cy="27" r="23"/><circle class="core" cx="27" cy="27" r="7"/></svg>

@@ -70,6 +70,16 @@ class StatusPageTest extends TestCase
      * drops its components there. If the page skips them, both of those are a
      * silent way to publish nothing.
      */
+    /** Keyboard users had no way past the header straight to the status. */
+    public function test_a_skip_link_leads_to_the_main_content(): void
+    {
+        $html = (string) $this->get('/')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('~<a class="skip-link" href="#([a-z-]+)">Skip to content</a>~', $html);
+        preg_match('~<a class="skip-link" href="#([a-z-]+)">~', $html, $m);
+        $this->assertMatchesRegularExpression('~<main[^>]* id="'.$m[1].'"~', $html);
+    }
+
     public function test_a_component_in_no_service_is_still_published(): void
     {
         Component::create([

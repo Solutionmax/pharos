@@ -65,7 +65,7 @@ details.updates>summary::-webkit-details-marker{display:none}
 .facts{margin-top:16px;font-size:15px;color:var(--ink-2)}
 .facts b{font-weight:600;color:var(--state-ink)}
 .latest{grid-column:2;margin-top:26px;padding:2px 0 2px 18px;border-left:3px solid var(--state);max-width:620px}
-.latest time{font:500 12px/1 var(--mono);color:var(--ink-3)}
+.latest time{font:500 12px/1 var(--mono);color:var(--ink-2)}
 .latest .md{margin-top:5px;font-size:15px}
 .next{grid-column:2;justify-self:start;display:inline-flex;align-items:center;gap:10px;margin-top:22px;font-size:14px;color:var(--ink-2)}
 .next .ico{color:var(--blue)}
@@ -199,7 +199,7 @@ details.grp>summary .nm em{white-space:nowrap}
 /* the label of a message only: bold inside the message itself stays text, not a coloured link look-alike */
 .msgs li>strong{font-size:13px;font-weight:700;color:var(--state-ink)}
 .msgs li.done>strong{color:var(--green-ink)}
-.msgs time{font:500 12px/1 var(--mono);color:var(--ink-3)}
+.msgs time{font:500 12px/1 var(--mono);color:var(--ink-2)}
 .msgs .md{font-size:14px;color:var(--ink-2)}
 .msgs>li:first-child .md{color:var(--ink)}
 .msgs .auto{display:inline-block;margin-top:4px;font:500 9.5px/1.4 var(--mono);letter-spacing:.09em;text-transform:uppercase;color:var(--ink-3);border:1px solid var(--line);border-radius:5px;padding:1px 6px}
@@ -320,3 +320,5 @@ footer .sign a{text-decoration:underline;text-underline-offset:3px}
   .row.server .pc{grid-column:2;grid-row:1}
   .row.server .sl-ticks{grid-column:1/-1;grid-row:3}
 }
+/* Keyboard: the first Tab stop leads past the header to the status. */
+.skip-link{position:absolute;left:12px;top:-60px;z-index:100;padding:8px 14px;border-radius:8px;background:var(--card);color:var(--ink);font-weight:600;box-shadow:var(--shadow-sm);text-decoration:none}.skip-link:focus{top:12px}
