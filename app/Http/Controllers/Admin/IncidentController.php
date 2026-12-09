@@ -12,6 +12,7 @@ use App\Models\IncidentUpdate;
 use App\Rules\EndedAfterStart;
 use App\Rules\NoTemplatePlaceholders;
 use App\Rules\StartedAlready;
+use App\Services\Audit;
 use App\Services\ComponentRecovery;
 use App\Services\OutgoingWebhook;
 use App\Services\PageContext;
@@ -102,8 +103,9 @@ class IncidentController extends Controller
             'pinned' => ['sometimes', 'boolean'],
             'auto_resolve' => ['sometimes', 'boolean'],
             'occurred_at' => ['nullable', 'date', new StartedAlready],
-            'resolved_at' => ['nullable', 'date', new EndedAfterStart($request->input('occurred_at'))],
-            'quiet' => ['sometimes', 'boolean'],
+            // Only a resolved incident has an end: a value left in the hidden field otherwise is ignored.
+            'resolved_at' => ['exclude_unless:status,4', 'nullable', 'date', new EndedAfterStart($request->input('occurred_at'))],
+            'quiet' => ['exclude_unless:status,4', 'boolean'],
             'components' => ['sometimes', 'array'],
             'components.*' => ['integer', 'min:1', 'max:5'],
         ]);
@@ -148,7 +150,13 @@ class IncidentController extends Controller
                 'message' => $data['message'],
             ] + ($resolved ? ['created_at' => $incident->resolved_at, 'updated_at' => $incident->resolved_at] : []));
             // Its created hook queues the subscriber mail and webhooks; Log only skips it.
-            $quiet ? IncidentUpdate::withoutEvents($update) : $update();
+            if ($quiet) {
+                // withoutEvents also skips the audit hook, so the audit log gets the entry by hand.
+                $created = IncidentUpdate::withoutEvents($update);
+                Audit::record($created->auditAction('created'), $created, $created->auditCreated());
+            } else {
+                $update();
+            }
 
             return $incident;
         });

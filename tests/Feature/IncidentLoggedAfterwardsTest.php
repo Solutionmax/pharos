@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\ComponentStatus;
 use App\Enums\IncidentStatus;
+use App\Models\AuditEntry;
 use App\Models\Component;
 use App\Models\Incident;
 use App\Models\Subscriber;
@@ -90,6 +91,20 @@ class IncidentLoggedAfterwardsTest extends TestCase
         $incident = Incident::firstOrFail();
         $this->assertNull($incident->resolved_at);
         $this->assertSame(1, SubscriberNotification::count());
+    }
+
+    public function test_log_only_still_writes_the_audit_log(): void
+    {
+        $this->log(['quiet' => '1'])->assertSessionHasNoErrors();
+
+        $this->assertTrue(AuditEntry::where('action', 'incident_update.created')->exists());
+    }
+
+    public function test_an_end_time_left_in_the_hidden_field_does_not_block_an_open_incident(): void
+    {
+        $this->log(['status' => IncidentStatus::Investigating->value, 'resolved_at' => '2026-12-01T09:00', 'quiet' => '1'])->assertSessionHasNoErrors();
+
+        $this->assertNull(Incident::firstOrFail()->resolved_at);
     }
 
     public function test_the_end_cannot_be_before_the_start_or_ahead_of_now(): void
