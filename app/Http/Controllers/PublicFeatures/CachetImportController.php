@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Services\CachetImporter;
 use App\Services\PageContext;
 use App\Services\PageUrls;
+use App\Support\UploadLimit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
@@ -27,19 +28,26 @@ class CachetImportController extends Controller
     {
         $this->authorize($request);
 
-        return view('admin.cachet-import');
+        return view('admin.cachet-import', ['maxSize' => $this->maxSize()]);
+    }
+
+    /** The smaller of the import's own limit and what PHP on this server takes. */
+    private function maxSize(): string
+    {
+        return UploadLimit::human(UploadLimit::for(CachetImporter::MAX_BYTES));
     }
 
     public function preview(Request $request, CachetImporter $importer)
     {
         $this->authorize($request);
-        $request->validate(['export' => ['required', 'file', 'max:4096']]);
+        UploadLimit::refuseOversized($request, ['export' => CachetImporter::MAX_BYTES]);
+        $request->validate(['export' => ['required', 'file', 'max:'.intdiv(CachetImporter::MAX_BYTES, 1024)]]);
         $export = $importer->decode($request->file('export')->get());
         $preview = $importer->preview($export);
         $previewToken = Str::random(64);
         Cache::put($this->key($request, $previewToken), Crypt::encryptString(json_encode($export)), now()->addMinutes(20));
 
-        return view('admin.cachet-import', compact('preview', 'previewToken'));
+        return view('admin.cachet-import', ['preview' => $preview, 'previewToken' => $previewToken, 'maxSize' => $this->maxSize()]);
     }
 
     public function apply(Request $request, CachetImporter $importer)

@@ -3,12 +3,12 @@
 @section('content')
 @include('partials.pagehead', ['crumbs' => ['Integrations & API', 'Import Cachet 2.x'], 'title' => __('Import Cachet 2.x'), 'sub' => __('Preview groups, components, incident history and email subscribers before importing into this page.')])
 <section class="op-card">
-  <header><h3>{{ __('Cachet JSON export (maximum 4 MB)') }}</h3></header>
+  <header><h3>{{ __('Cachet JSON export (maximum :size)', ['size' => $maxSize]) }}</h3></header>
   <div class="bd beta-form">
     <p class="op-dim">{{ __('Upload a local JSON export with groups, components, incidents and subscribers lists, or Cachet API response envelopes. Dates without an offset are interpreted as UTC. Existing subscribers keep their consent and preferences. No email or webhook notifications are sent.') }}</p>
     <form class="beta-form" method="POST" enctype="multipart/form-data" action="{{ \App\Services\PageUrls::route('admin.integrations.cachet.preview') }}">
       @csrf
-      <div class="field"><label for="cachet-export">{{ __('Cachet JSON export (maximum 4 MB)') }}</label><input id="cachet-export" type="file" name="export" accept=".json,application/json" required></div>
+      <div class="field"><label for="cachet-export">{{ __('Cachet JSON export (maximum :size)', ['size' => $maxSize]) }}</label><input id="cachet-export" type="file" name="export" accept=".json,application/json" required></div>
       <div class="op-acts"><button type="submit" class="btn">{{ __('Preview import') }}</button></div>
     </form>
   </div>

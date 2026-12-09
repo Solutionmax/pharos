@@ -180,7 +180,10 @@ Accepts one local JSON object with `groups` (alias `component_groups`), `compone
 `incidents`, `subscribers`. Each value is either a list or a Cachet API envelope
 `{"data":[...]}`. Combine complete, paginated Cachet API resources into those
 lists before uploading; Pharos does not fetch arbitrary URLs or remote credentials.
-Maximum: 4 MiB, 1000 rows per resource, 100 updates per incident. A minimal export:
+Maximum: 4 MiB, 1000 rows per resource, 100 updates per incident. Where PHP on the
+server takes less (`upload_max_filesize` or `post_max_size`), the screen names that
+lower limit and says so when a file is over it; the command below reads the file
+from disk and is not bound by it. A minimal export:
 
 ```json
 {

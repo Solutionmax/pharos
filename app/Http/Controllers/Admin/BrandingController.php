@@ -13,6 +13,7 @@ use App\Services\PageContext;
 use App\Services\PageUrls;
 use App\Services\PortalOrders;
 use App\Support\LicencePlan;
+use App\Support\UploadLimit;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -119,6 +120,7 @@ class BrandingController extends Controller
 
     public function update(Request $request)
     {
+        UploadLimit::refuseOversized($request, array_map(fn (array $spec) => $spec['max_kb'] * 1024, self::UPLOADS));
         $data = $request->validate([
             'name' => ['required', 'string', 'max:60'],
             'accent' => ['required', 'regex:/^#[0-9a-fA-F]{6}$/'],

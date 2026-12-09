@@ -14,7 +14,10 @@ ENV PHAROS_VERSION=${VERSION}
 # unzip is not in the base image, and without it composer cannot unpack a single
 # package from dist. OPcache is part of PHP itself since 8.5; the ini below tunes it.
 # GD with JPEG and WebP: Dompdf needs it to draw a PNG or WebP logo on the
-# monthly report PDF.
+# monthly report PDF. PHP's own upload limits (2 MB a file) were below the 4 MB
+# the Cachet import promises; these take every upload the app states, with room.
+# The image has no php.ini, so PHP printed its warning about a form over the limit
+# before any header: the 413 went out as a 200 with that warning on top. Logged now.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends unzip libzip-dev libpng-dev libjpeg62-turbo-dev libwebp-dev \
  && rm -rf /var/lib/apt/lists/* \
@@ -23,7 +26,8 @@ RUN apt-get update \
  && docker-php-ext-install -j"$(nproc)" pdo_mysql bcmath zip gd \
  && printf 'opcache.enable=1\nopcache.validate_timestamps=0\nopcache.memory_consumption=128\n' \
     > /usr/local/etc/php/conf.d/opcache.ini \
- && printf 'expose_php=Off\n' > /usr/local/etc/php/conf.d/hardening.ini
+ && printf 'expose_php=Off\n' > /usr/local/etc/php/conf.d/hardening.ini \
+ && printf 'upload_max_filesize=8M\npost_max_size=16M\ndisplay_errors=Off\n' > /usr/local/etc/php/conf.d/uploads.ini
 
 ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
 RUN sed -ri 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' \
