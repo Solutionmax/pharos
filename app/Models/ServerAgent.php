@@ -72,6 +72,12 @@ class ServerAgent extends Model
             || $this->reported_at->addMinutes(max(1, (int) $this->silent_minutes))->lt($now ?? now());
     }
 
+    /** The last report carried the container list: Docker answered in time, or the server has none. */
+    public function dockerAnswered(): bool
+    {
+        return ($this->last['docker'] ?? true) !== false;
+    }
+
     /**
      * The disk that counts: the one chosen under "Disk to watch", else the fullest.
      *

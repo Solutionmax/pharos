@@ -2268,6 +2268,7 @@
     "No reports in this period yet.": "No reports in this period yet.",
     ":service has stopped reporting. We are looking into it.": ":service has stopped reporting. We are looking into it.",
     ":service could not be checked: its server has stopped reporting. We are looking into it.": ":service could not be checked: its server has stopped reporting. We are looking into it.",
+    ":service could not be checked: Docker on its server does not answer. We are looking into it.": ":service could not be checked: Docker on its server does not answer. We are looking into it.",
     ":service is not running. We are looking into it.": ":service is not running. We are looking into it.",
     ":service is no longer on its server. We are looking into it.": ":service is no longer on its server. We are looking into it.",
     ":component: CPU above :limit%": ":component: CPU above :limit%",

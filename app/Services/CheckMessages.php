@@ -36,6 +36,7 @@ class CheckMessages
             $reason === 'Never reported in' || str_starts_with($reason, 'No heartbeat since') => self::say(':service did not check in on time. We are looking into it.', $replace),
             $reason === 'No report from the agent' => self::say(':service has stopped reporting. We are looking into it.', $replace),
             $reason === 'No report from the server' => self::say(':service could not be checked: its server has stopped reporting. We are looking into it.', $replace),
+            $reason === 'Docker did not answer' => self::say(':service could not be checked: Docker on its server does not answer. We are looking into it.', $replace),
             $reason === 'Container stopped' => self::say(':service is not running. We are looking into it.', $replace),
             $reason === 'Container is gone' => self::say(':service is no longer on its server. We are looking into it.', $replace),
             $reason === 'Location quorum failed' => self::say(':service could not be reached from most of our check locations. We are looking into it.', $replace),
@@ -57,7 +58,7 @@ class CheckMessages
             $reason === 'Expected text is missing' => self::say(':component shows unexpected content', $replace),
             $reason === 'Expected DNS record is missing' => self::say(':component DNS record is wrong', $replace),
             $reason === 'Never reported in' || str_starts_with($reason, 'No heartbeat since') => self::say(':component missed its check in', $replace),
-            in_array($reason, ['No report from the agent', 'No report from the server'], true) => self::say(':component stopped reporting', $replace),
+            in_array($reason, ['No report from the agent', 'No report from the server', 'Docker did not answer'], true) => self::say(':component stopped reporting', $replace),
             in_array($reason, ['Container stopped', 'Container is gone'], true) => self::say(':component is not running', $replace),
             default => self::say(':component unreachable', $replace),
         };

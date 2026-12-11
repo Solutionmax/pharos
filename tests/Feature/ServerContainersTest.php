@@ -144,6 +144,38 @@ class ServerContainersTest extends TestCase
         $this->assertSame(0, Incident::whereNull('resolved_at')->count());
     }
 
+    public function test_a_report_without_the_container_list_keeps_the_last_state_until_docker_is_silent_too_long(): void
+    {
+        Carbon::setTestNow('2026-12-08 12:00:00');
+        [$server, $key] = $this->server();
+        $this->reportContainers($key, [$this->container('nginx')]);
+        $this->tick($server, ['nginx']);
+
+        // Docker too slow to answer: the agent sends its numbers without the list (as on 11 Dec).
+        foreach ([1, 2, 3] as $minute) {
+            Carbon::setTestNow(Carbon::parse('2026-12-08 12:00:00')->addMinutes($minute));
+            $this->report($key)->assertNoContent();
+        }
+        $this->assertSame(ComponentStatus::Operational, $this->named('nginx')->status);
+        $this->assertSame(0, Incident::whereNull('resolved_at')->count());
+
+        // Past "No report for" (3 minutes) Docker counts as silent.
+        foreach ([4, 5, 6] as $minute) {
+            Carbon::setTestNow(Carbon::parse('2026-12-08 12:00:00')->addMinutes($minute));
+            $this->report($key)->assertNoContent();
+        }
+        $this->assertSame(ComponentStatus::MajorOutage, $this->named('nginx')->status);
+        $this->assertSame(['nginx stopped reporting'], Incident::whereNull('resolved_at')->pluck('name')->all());
+        $this->assertSame(ComponentStatus::Operational, $server->fresh()->status);
+
+        foreach ([7, 8, 9] as $minute) {
+            Carbon::setTestNow(Carbon::parse('2026-12-08 12:00:00')->addMinutes($minute));
+            $this->reportContainers($key, [$this->container('nginx')]);
+        }
+        $this->assertSame(ComponentStatus::Operational, $this->named('nginx')->status);
+        $this->assertSame(0, Incident::whereNull('resolved_at')->count());
+    }
+
     public function test_no_report_for_applies_to_the_containers_too(): void
     {
         [$server, $key] = $this->server();

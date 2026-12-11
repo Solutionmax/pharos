@@ -6,6 +6,9 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 
 ## [Unreleased]
 
+### Fixed
+- Docker containers no longer show as "no longer on its server" when Docker on the server answers too slowly for one report, for example during a backup. A container keeps its last known state until Docker has been silent as long as "No report for" allows; after that it goes down as "Docker on its server does not answer".
+
 ## [1.5.2] — 2026-12-09
 
 ### Changed

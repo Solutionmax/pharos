@@ -56,6 +56,7 @@ class ServerContainer extends Model
     {
         $reported = $this->agent?->reported_at;
 
-        return $reported !== null && $this->seen_at->lt($reported);
+        // Left out of a report without a list (Docker did not answer in time) is not gone.
+        return $reported !== null && $this->seen_at->lt($reported) && $this->agent->dockerAnswered();
     }
 }

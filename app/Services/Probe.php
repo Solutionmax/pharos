@@ -198,7 +198,7 @@ class Probe
     /**
      * What the agent last said about a container that was ticked. Running is healthy;
      * restarting, unhealthy, paused or restarting more often than the server allows is
-     * degraded; stopped, gone or on a silent server is down.
+     * degraded; stopped, gone, on a silent server or with Docker silent as long is down.
      */
     protected function container(Check $check): ProbeResult
     {
@@ -208,6 +208,8 @@ class Probe
         return match (true) {
             $container === null || $agent === null || $container->isGone() => new ProbeResult(false, null, 'Container is gone'),
             $agent->isSilent() => new ProbeResult(false, null, 'No report from the server'),
+            // A busy Docker leaves the list out of a report; the last known state counts until it is silent as long as a server may be.
+            ! $agent->dockerAnswered() && $container->seen_at->addMinutes(max(1, (int) $agent->silent_minutes))->lt(now()) => new ProbeResult(false, null, 'Docker did not answer'),
             in_array($container->state, ServerContainer::STOPPED, true) => new ProbeResult(false, null, 'Container stopped'),
             $container->state === 'restarting' => new ProbeResult(true, null, 'Container is restarting', degraded: true),
             $container->state === 'paused' => new ProbeResult(true, null, 'Container is paused', degraded: true),
