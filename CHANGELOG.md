@@ -20,6 +20,9 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 - Laravel 12.77.0, which fixes [GHSA-4829-mfp9-g3rr](https://github.com/advisories/GHSA-4829-mfp9-g3rr). Pharos does not pass user input to the helpers it affects; the update closes it all the same.
 - masterminds/html5 2.13.0, used to read the HTML of the monthly report PDF, which fixes two parser advisories.
 
+### Changed
+- Laravel Sanctum 4.5, Laravel Tinker 3.2, the AWS SDK for S3 backups and a few smaller libraries are on their latest release. None of these updates is a security fix.
+
 ### Fixed
 - Docker containers no longer show as "no longer on its server" when Docker on the server answers too slowly for one report, for example during a backup. A container keeps its last known state until Docker has been silent as long as "No report for" allows; after that it goes down as "Docker on its server does not answer".
 
