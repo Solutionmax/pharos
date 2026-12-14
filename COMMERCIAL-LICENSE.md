@@ -45,7 +45,7 @@ your own name. That is a separate conversation, and the answer is usually yes.
 | **Supported** | Yearly · support by e-mail within a working day, Brand pack included and yours to keep |
 | **Commercial licence** | Yearly · the AGPL publication requirement lifted, for one organisation |
 
-Current prices are on <https://pharos.solutionmax.net/#pricing>. If you are a one-person
+Current prices are on <https://pharosstatus.app/#pricing>. If you are a one-person
 shop and the number does not work for you, write anyway.
 
 ## What it does not change

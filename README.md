@@ -9,11 +9,11 @@
 </picture>
 
 <p align="center">
-  <a href="https://pharos.solutionmax.net"><b>Website</b></a>
-  &nbsp;·&nbsp; <a href="https://pharos.solutionmax.net/docs/">Documentation</a>
+  <a href="https://pharosstatus.app"><b>Website</b></a>
+  &nbsp;·&nbsp; <a href="https://pharosstatus.app/docs/">Documentation</a>
   &nbsp;·&nbsp; <a href="#install">Install</a>
   &nbsp;·&nbsp; <a href="#connecting-it-to-what-you-already-run">API &amp; integrations</a>
-  &nbsp;·&nbsp; <a href="https://pharos.solutionmax.net/releases/">Releases</a>
+  &nbsp;·&nbsp; <a href="https://pharosstatus.app/releases/">Releases</a>
   &nbsp;·&nbsp; <a href="#licence">Licence</a>
 </p>
 
@@ -193,19 +193,19 @@ change your mind.</em>
 
 | Environment | Guide | Verify before use |
 |---|---|---|
-| DirectAdmin | [Web installation](https://pharos.solutionmax.net/docs/install/directadmin/) | Web PHP, CLI PHP, permissions and cron |
-| cPanel / CloudLinux | [Web installation](https://pharos.solutionmax.net/docs/install/cpanel/) | PHP selector versus CLI binary and cron |
-| Plesk (documented, not yet verified on a live Plesk server) | [Web installation](https://pharos.solutionmax.net/docs/install/plesk/) | Document root and scheduled task permissions |
-| Docker | [Docker guide](https://pharos.solutionmax.net/docs/docker/) | App and scheduler containers, volumes and proxy |
+| DirectAdmin | [Web installation](https://pharosstatus.app/docs/install/directadmin/) | Web PHP, CLI PHP, permissions and cron |
+| cPanel / CloudLinux | [Web installation](https://pharosstatus.app/docs/install/cpanel/) | PHP selector versus CLI binary and cron |
+| Plesk (documented, not yet verified on a live Plesk server) | [Web installation](https://pharosstatus.app/docs/install/plesk/) | Document root and scheduled task permissions |
+| Docker | [Docker guide](https://pharosstatus.app/docs/docker/) | App and scheduler containers, volumes and proxy |
 
 cPanel and DirectAdmin are verified on live hosts. The Plesk paths are documented and still need a first confirmed run.
 
-[Discord setup](https://pharos.solutionmax.net/docs/discord/) ·
+[Discord setup](https://pharosstatus.app/docs/discord/) ·
 [Telegram setup](docs/notifications.md#telegram-notifications) ·
 [Pushover setup](docs/notifications.md#pushover-notifications) ·
 [ntfy setup](docs/notifications.md#ntfy-notifications) ·
-[Signal bridge setup](https://pharos.solutionmax.net/docs/signal/) ·
-[Update recovery](https://pharos.solutionmax.net/docs/recovery/)
+[Signal bridge setup](https://pharosstatus.app/docs/signal/) ·
+[Update recovery](https://pharosstatus.app/docs/recovery/)
 
 
 ### cPanel, DirectAdmin, Plesk, or compatible PHP 8.3 hosting
@@ -218,7 +218,7 @@ SHA-256 before unpacking. Rather do it yourself? See [by hand](#by-hand).
 
 #### 1. Without SSH: the web installer
 
-Download [`pharos-install.php`](https://pharos.solutionmax.net/pharos-install.php) and upload it
+Download [`pharos-install.php`](https://pharosstatus.app/pharos-install.php) and upload it
 into the domain's document root (File Manager → `public_html`, or the subdomain's folder). Open
 `https://status.example.com/pharos-install.php`. First, unlock it with the private installation
 key: the screen shows the file to open in your hosting File Manager. Keep the key for the
@@ -261,7 +261,7 @@ underneath; a half-finished install resumes where it stopped.
 #### 2. With SSH: one command
 
 ```bash
-curl -fsSL https://pharos.solutionmax.net/get | sh -s -- --php --url https://status.example.com
+curl -fsSL https://pharosstatus.app/get | sh -s -- --php --url https://status.example.com
 ```
 
 Same release, same checks. It installs into `~/pharos-app` (`--dir` to change that), writes
@@ -318,7 +318,7 @@ the next update stops on them.
 
 Both installers take the newest release unless you pin one: `--version 1.5.3` on the command,
 or `pharos-install.php?version=1.5.3` in the browser. Every release on
-[the releases page](https://pharos.solutionmax.net/releases/) also has a pre-pinned
+[the releases page](https://pharosstatus.app/releases/) also has a pre-pinned
 `pharos-install-<version>.php`. Pharos never downgrades by itself; use Roll back under Updates.
 
 #### By hand
@@ -387,7 +387,7 @@ after changing these values so generated links and redirects use HTTPS. Leave
 headers on a publicly reachable backend.
 
 Caddy and nginx examples, and what a custom domain for a status page needs, are under
-[Custom domain and HTTPS](https://pharos.solutionmax.net/docs/https/). Pharos does not set
+[Custom domain and HTTPS](https://pharosstatus.app/docs/https/). Pharos does not set
 up DNS or certificates itself.
 
 Pin a release with `PHAROS_VERSION=1.5.3` in `.env`. To build the image from your own checkout
@@ -416,7 +416,7 @@ in the directory where your `compose.yaml` and `.env` are, and start it:
 
 ```bash
 # installed with the installer: run it again
-curl -fsSL https://pharos.solutionmax.net/get | sh
+curl -fsSL https://pharosstatus.app/get | sh
 # a clone of this repository
 git pull && docker compose pull && docker compose up -d
 # only compose.yaml and .env
@@ -489,7 +489,7 @@ and public incidents needs no token. Not there: `version`, and Cachet's `schedul
 under `/maintenance`). Fields and limits are in
 [docs/public-features.md](docs/public-features.md#scoped-api-and-prometheus); every path, field,
 answer and error is in the OpenAPI 3.1 description [docs/openapi.json](docs/openapi.json), also at
-<https://pharos.solutionmax.net/assets/openapi.json>.
+<https://pharosstatus.app/assets/openapi.json>.
 
 ```bash
 curl -X POST https://status.example.com/api/v1/incidents \
@@ -563,14 +563,14 @@ manifest cannot be played back to it. Only one update or rollback runs at a time
 refused while the first holds the lock.
 
 Every release (what changed, the signed zip, its SHA-256 and a copy of the web installer
-pinned to that version) is listed at **[pharos.solutionmax.net/releases](https://pharos.solutionmax.net/releases/)**.
+pinned to that version) is listed at **[pharosstatus.app/releases](https://pharosstatus.app/releases/)**.
 The GitHub Releases here carry the same files as a mirror.
 
 ### What Pharos sends out
 
 Besides the checks and notifications you set up yourself, Pharos contacts us in two ways:
 
-- **The update check** fetches the signed manifest from `pharos.solutionmax.net`.
+- **The update check** fetches the signed manifest from `pharosstatus.app`.
 - **A daily heartbeat** (since 1.3) sends one request a day with only the version number, so we
   know how many installations run which version. No domain, no ID, no e-mail address, and the
   server keeps no IP address, only a count per day per version and a count per day per country
@@ -648,7 +648,7 @@ private.
 
 None of it is required to run Pharos. Monitoring, incidents, notifications and updates work
 in the free version; the gated parts are the branding (logo, favicon, mail wording, credit)
-and status pages beyond the first. Prices are on [pharos.solutionmax.net](https://pharos.solutionmax.net/#pricing).
+and status pages beyond the first. Prices are on [pharosstatus.app](https://pharosstatus.app/#pricing).
 
 Licences are verified locally with an Ed25519 signature and may be tied to the domain of
 the installation given at checkout. Pharos never phones home to ask
@@ -668,4 +668,4 @@ If it saved you an afternoon:
 ---
 
 <sub>Pharos, a <a href="https://solutionmax.net">SolutionMAX</a> product ·
-<a href="https://pharos.solutionmax.net">pharos.solutionmax.net</a></sub>
+<a href="https://pharosstatus.app">pharosstatus.app</a></sub>
