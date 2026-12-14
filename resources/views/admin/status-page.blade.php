@@ -24,6 +24,31 @@
   box-shadow:0 1px 3px #10182818;transition:max-width .25s var(--ease)}
 .stage.phone iframe{max-width:390px}
 .hint-row{padding:12px 16px;border-top:1px solid var(--line);font-size:12.5px;color:var(--ink-3);line-height:1.6}
+.viewport-bar .states{margin-left:auto}
+.viewport-bar .states+.widths{margin-left:0}
+/* The headline style, inside the row of the headline it shapes */
+.hero-row{display:block;padding:0}
+.hero-row .hero-switch{display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer}
+.hero-styles{margin:0 14px;padding:14px 0;border-top:1px solid var(--line);transition:opacity .2s}
+.hero-row:has(.hero-switch input:not(:checked)) .hero-styles{opacity:.45}
+.hero-styles-hd{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:12px;font-size:13.5px}
+.hero-styles-hd span{font-size:12.5px;color:var(--ink-3)}
+.hero-styles .new{font:500 10px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--brand);border:1px solid currentColor;border-radius:4px;padding:3px 5px;margin-left:8px;vertical-align:2px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:560px){.opts{grid-template-columns:1fr}}
+.opt{position:relative;display:grid;align-content:start;gap:3px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.opt:hover{border-color:var(--unknown)}
+.opt input{position:absolute;opacity:0;pointer-events:none}
+.opt:has(input:checked){border-color:var(--brand);box-shadow:0 0 0 1px var(--brand)}
+.opt:has(input:focus-visible){outline:2px solid var(--brand);outline-offset:2px}
+.opt svg{width:100%;height:64px;border-radius:6px;background:var(--bg);margin-bottom:8px}
+.opt strong{font-size:13.5px;font-weight:700;display:flex;align-items:center;gap:8px}
+.opt strong::before{content:"";width:13px;height:13px;border-radius:50%;border:1.5px solid var(--unknown);background:var(--card);box-sizing:border-box;flex:none}
+.opt:has(input:checked) strong::before{border:4px solid var(--brand)}
+.opt small{font-size:12.5px;line-height:1.4;color:var(--ink-3)}
+.opt em{font-style:normal;font-size:12px;color:var(--orange-ink)}
+.opt .t{fill:var(--ink);opacity:.82}.opt .m{fill:var(--unknown)}.opt .g{stroke:var(--green);fill:none;stroke-width:2;stroke-linecap:round}.opt .gd{fill:var(--green)}.opt .gr{stroke:var(--unknown);fill:none;stroke-width:1.2}.opt .bd{stroke:var(--blue);fill:none;stroke-width:2;stroke-dasharray:1 4;stroke-linecap:round}.opt .bc{stroke:var(--blue);fill:none;stroke-width:1.8}.opt .ga{fill:var(--green);opacity:.16}
+@media (prefers-reduced-motion:reduce){.opt,.hero-styles{transition:none}}
 </style>
 
 @include('partials.pagehead', [
@@ -47,6 +72,21 @@
         <div class="panel-bd">
           <div class="modules" style="grid-template-columns:1fr">
             @foreach ($modules as $key => $module)
+              @if ($key === 'page.show_overall')
+                {{-- The headline and its style in one card: the style only matters while the headline shows. --}}
+                <div class="switchrow hero-row">
+                  <label class="hero-switch">
+                    <span class="t">
+                      <strong>{{ __($module['label']) }}</strong>
+                      <span class="s">{{ __($module['help']) }}</span>
+                    </span>
+                    <span class="check">
+                      <input type="checkbox" name="modules[{{ $key }}]" value="1" @checked($enabled[$key])>
+                    </span>
+                  </label>
+                  @include('admin.partials.hero-styles')
+                </div>
+              @else
               <label class="switchrow" style="cursor:pointer">
                 <span class="t">
                   <strong>{{ __($module['label']) }}</strong>
@@ -56,6 +96,7 @@
                   <input type="checkbox" name="modules[{{ $key }}]" value="1" @checked($enabled[$key])>
                 </span>
               </label>
+              @endif
             @endforeach
           </div>
         </div>
@@ -130,6 +171,12 @@
       <div class="viewport-bar">
         <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
         <span class="live" id="live"><span class="dot"></span> {{ __('Live preview') }}</span>
+        {{-- Shows the headline as it looks in trouble, with an example that is never saved. --}}
+        <span class="widths states" role="group" aria-label="{{ __('Preview as') }}">
+          <button type="button" data-state="" aria-pressed="true">{{ __('Operational') }}</button>
+          <button type="button" data-state="incident" aria-pressed="false">{{ __('Incident') }}</button>
+          <button type="button" data-state="maintenance" aria-pressed="false">{{ __('Maintenance') }}</button>
+        </span>
         <span class="widths" role="group" aria-label="{{ __('Preview width') }}">
           <button type="button" data-width="full" aria-pressed="true">{{ __('Desktop') }}</button>
           <button type="button" data-width="phone" aria-pressed="false">{{ __('Phone') }}</button>
@@ -155,6 +202,7 @@
   var stage = document.getElementById('stage');
   var base = {{ \Illuminate\Support\Js::from(\App\Support\BrowserUrl::route('admin.status-page.preview', [])) }};
   var timer = null;
+  var sample = '';
 
   function url() {
     var params = new URLSearchParams();
@@ -167,6 +215,9 @@
     });
     params.set('theme', form.querySelector('#theme').value);
     params.set('days', form.querySelector('#incident_days').value || '5');
+    var hero = form.querySelector('input[name="hero"]:checked');
+    if (hero) params.set('hero', hero.value);
+    if (sample) params.set('state', sample);
     return base + '?' + params.toString();
   }
 
@@ -191,9 +242,19 @@
     setTimeout(refresh, 0);
   });
 
-  document.querySelectorAll('.widths button').forEach(function (button) {
+  document.querySelectorAll('.states button').forEach(function (button) {
     button.addEventListener('click', function () {
-      document.querySelectorAll('.widths button').forEach(function (other) {
+      document.querySelectorAll('.states button').forEach(function (other) {
+        other.setAttribute('aria-pressed', String(other === button));
+      });
+      sample = button.dataset.state;
+      refresh();
+    });
+  });
+
+  document.querySelectorAll('.widths:not(.states) button').forEach(function (button) {
+    button.addEventListener('click', function () {
+      document.querySelectorAll('.widths:not(.states) button').forEach(function (other) {
         other.setAttribute('aria-pressed', String(other === button));
       });
       stage.classList.toggle('phone', button.dataset.width === 'phone');

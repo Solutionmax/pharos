@@ -440,7 +440,7 @@ class StatusTimeline
     }
 
     /** Times on a strip: just the clock, or the date as well when the ends fall on different days. */
-    private static function clock(CarbonInterface $time, CarbonInterface $other): string
+    public static function clock(CarbonInterface $time, CarbonInterface $other): string
     {
         return $time->isSameDay($other) ? $time->format('H:i') : $time->translatedFormat('j M H:i');
     }

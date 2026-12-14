@@ -1,0 +1,1 @@
+<svg class="ring" viewBox="0 0 54 54" role="img" aria-label="{{ __('Refreshes every 30 seconds') }}"><circle class="rail" cx="27" cy="27" r="23"/><circle class="sweep" cx="27" cy="27" r="23"/><circle class="core" cx="27" cy="27" r="7"/></svg>

@@ -125,39 +125,9 @@
 
   <main id="{{ ($chrome ?? true) ? 'pharos-live' : 'content' }}">
   @if ($modules['page.show_overall'])
-    <section class="now is-{{ $hero['tone'] }}" data-live-key="overall" data-live-value="{{ $worst->value }}">
-      <svg class="ring" viewBox="0 0 54 54" role="img" aria-label="{{ __('Refreshes every 30 seconds') }}"><circle class="rail" cx="27" cy="27" r="23"/><circle class="sweep" cx="27" cy="27" r="23"/><circle class="core" cx="27" cy="27" r="7"/></svg>
-      <div>
-        <h1>{{ $hero['headline'] }}</h1>
-        <p class="facts">
-          @if ($hero['since'])
-            <b>{{ $hero['since'] }}</b>@if ($hero['rest'] === '.').@else, <span class="when">{{ $hero['rest'] }}</span>@endif
-          @else
-            {{ __('Checked at') }} <span class="when">{{ $now->format('H:i') }}</span>.
-            @if ($hero['ago'] !== null)
-              <span class="when">{{ match (true) {
-                $hero['ago'] === 0 => __('The last problem ended today and lasted :duration.', ['duration' => $hero['lasted']]),
-                $hero['ago'] === 1 => __('The last problem was yesterday and lasted :duration.', ['duration' => $hero['lasted']]),
-                default => __('The last problem was :n days ago and lasted :duration.', ['n' => $hero['ago'], 'duration' => $hero['lasted']]),
-              } }}</span>
-            @endif
-          @endif
-        </p>
-      </div>
-      @if ($hero['latest'])
-        <div class="latest">
-          <time>{{ __('Latest message') }}, {{ $hero['latest']->created_at->isSameDay($now) ? $hero['latest']->created_at->format('H:i') : $hero['latest']->created_at->translatedFormat('j M H:i') }}</time>
-          <div class="md">{!! $hero['latest']->messageHtml() !!}</div>
-        </div>
-      @endif
-      @if ($nextWork)
-        @php $toGo = \App\Services\StatusTimeline::daysUntil($nextWork->starts_at, $now); @endphp
-        <a class="next" href="#maintenance-{{ $nextWork->id }}">
-          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6Z"/></svg>
-          <span class="when">{{ match ($toGo) { 0 => __('Coming up today:'), 1 => __('Coming up tomorrow:'), default => __('Coming up in :n days:', ['n' => $toGo]) } }}</span>
-          <b>{{ $nextWork->title }}</b>
-        </a>
-      @endif
+    {{-- The style of the headline is chosen per page under Appearance › Layout (HeroStyle). --}}
+    <section class="now is-{{ $hero['tone'] }}{{ $heroStyle === \App\Services\HeroStyle::CLASSIC ? '' : ' hero-'.$heroStyle }}" data-live-key="overall" data-live-value="{{ $worst->value }}">
+      @include('partials.hero.'.$heroStyle)
     </section>
   @endif
 

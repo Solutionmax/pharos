@@ -6,6 +6,20 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 
 ## [Unreleased]
 
+### Added
+- **French, Portuguese (Brazil) and Italian.** The admin, the public pages, the mails, the PDF report and the dates now come in seven languages. Each account picks its own under **Profile**, and each status page under **Appearance › Layout**.
+- **Headline styles.** Under **Appearance › Layout** each status page picks how its headline looks, next to the switch for the overall status banner:
+  - **Classic** is the headline as before.
+  - **Line** draws the past 12 hours as one line that runs into now, coloured where something happened, with the next planned maintenance after it.
+  - **Horizon** shows the response time of the past 24 hours under the headline, coloured from the moment an incident or maintenance began. It needs a service that shows its response time; without one the page shows Classic.
+  - **Core** draws a line from the status to every service and group, each with its state, and the next planned maintenance as the last one.
+
+  The live preview has **Operational**, **Incident** and **Maintenance** buttons that show the headline with an example, which is never saved and never reaches subscribers. Every style keeps working with the 30 second refresh, on a phone and with reduced motion.
+
+### Security
+- Laravel 12.77.0, which fixes [GHSA-4829-mfp9-g3rr](https://github.com/advisories/GHSA-4829-mfp9-g3rr). Pharos does not pass user input to the helpers it affects; the update closes it all the same.
+- masterminds/html5 2.13.0, used to read the HTML of the monthly report PDF, which fixes two parser advisories.
+
 ### Fixed
 - Docker containers no longer show as "no longer on its server" when Docker on the server answers too slowly for one report, for example during a backup. A container keeps its last known state until Docker has been silent as long as "No report for" allows; after that it goes down as "Docker on its server does not answer".
 

@@ -318,3 +318,78 @@
     fetchToken(form.closest('details.updates') || form).then(function () { form.submit(); });
   });
 })();
+
+// The Core headline: a line from the ring to every service, with a pulse running along it.
+// Drawn in a shadow root, so the 30 second refresh, which compares the markup of the live
+// region, never sees the lines and never swaps the page because of them. Colours are read
+// from the dots and the page's tokens, so a theme switch only needs a redraw.
+(function () {
+  'use strict';
+  var NS = 'http://www.w3.org/2000/svg';
+  var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var queued = false;
+
+  function el(tag, attrs, parent) {
+    var node = document.createElementNS(NS, tag);
+    Object.keys(attrs).forEach(function (key) { node.setAttribute(key, attrs[key]); });
+    if (parent) parent.appendChild(node);
+    return node;
+  }
+
+  function token(host, name) {
+    return getComputedStyle(host).getPropertyValue(name).trim();
+  }
+
+  function draw(section) {
+    var host = section.querySelector('.g-lines'), ring = section.querySelector('.ring');
+    if (!host || !ring || !host.attachShadow) return;
+    var root = host.shadowRoot || host.attachShadow({mode: 'open'});
+    root.textContent = '';
+    if (getComputedStyle(host).display === 'none') return;
+    var box = section.getBoundingClientRect(), r = ring.getBoundingClientRect();
+    var sx = r.right - box.left + 8, sy = r.top + r.height / 2 - box.top;
+    var svg = el('svg', {width: box.width, height: box.height, overflow: 'visible'}, root);
+    var rail = token(host, '--unknown'), blue = token(host, '--blue');
+    var fan = null;
+    Array.prototype.forEach.call(section.querySelectorAll('.g-nodes .node:not(.rest)'), function (node, i) {
+      var dot = node.querySelector('.dot').getBoundingClientRect();
+      var ex = dot.left - box.left - 7, ey = dot.top + dot.height / 2 - box.top;
+      fan = ex - 96;
+      var branch = 'C' + (fan + 52) + ',' + sy + ' ' + (ex - 52) + ',' + ey + ' ' + ex + ',' + ey;
+      var soon = node.classList.contains('soon'), hit = node.classList.contains('hit');
+      var colour = soon ? blue : hit ? getComputedStyle(node.querySelector('.dot')).backgroundColor : rail;
+      var path = el('path', {d: 'M' + fan + ',' + sy + ' ' + branch, fill: 'none', stroke: colour, 'stroke-width': hit || soon ? 2 : 1.5}, svg);
+      if (soon) {
+        path.setAttribute('stroke-dasharray', '1 7');
+        path.setAttribute('stroke-linecap', 'round');
+        return;
+      }
+      if (calm) return;
+      var pulse = el('circle', {r: 3, fill: hit ? colour : token(host, '--green')}, svg);
+      el('animateMotion', {dur: '3.6s', begin: (-i * 0.9).toFixed(1) + 's', repeatCount: 'indefinite', path: 'M' + sx + ',' + sy + ' H' + fan + ' ' + branch}, pulse);
+    });
+    if (fan !== null) el('path', {d: 'M' + sx + ',' + sy + ' H' + fan, fill: 'none', stroke: rail, 'stroke-width': 1.5}, svg);
+  }
+
+  function redraw() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(function () {
+      queued = false;
+      Array.prototype.forEach.call(document.querySelectorAll('.hero-core'), draw);
+    });
+  }
+
+  if (!document.querySelector('.hero-core')) return;
+  redraw();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(redraw);
+  window.addEventListener('resize', redraw);
+  // A swap by the refresh brings a fresh section without lines; a theme switch brings new colours.
+  var live = document.getElementById('pharos-live');
+  if (live && window.MutationObserver) new MutationObserver(redraw).observe(live, {childList: true});
+  if (window.MutationObserver) new MutationObserver(redraw).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
+  if (window.matchMedia) {
+    var scheme = window.matchMedia('(prefers-color-scheme: dark)');
+    if (scheme.addEventListener) scheme.addEventListener('change', redraw);
+  }
+})();

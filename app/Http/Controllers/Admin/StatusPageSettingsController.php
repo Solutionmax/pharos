@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Component;
 use App\Models\ComponentGroup;
 use App\Models\Setting;
 use App\Services\Branding;
+use App\Services\HeroStyle;
 use App\Services\Localization;
 use App\Services\PageUrls;
 use Illuminate\Http\Request;
@@ -28,6 +30,9 @@ class StatusPageSettingsController extends Controller
             'incidentDays' => (int) Setting::get('page.incident_days', 5),
             'locale' => Localization::page(),
             'groups' => ComponentGroup::withCount('components')->orderBy('position')->get(),
+            'heroStyle' => HeroStyle::current(),
+            // Horizon draws the response time of a service; without one it falls back to Classic.
+            'hasLatency' => Component::where('enabled', true)->where('show_latency', true)->whereHas('check')->exists(),
         ]);
     }
 
@@ -39,12 +44,16 @@ class StatusPageSettingsController extends Controller
             'locale' => ['sometimes', 'string', Rule::in(array_keys(Localization::LANGUAGES))],
             'modules' => ['sometimes', 'array'],
             'groups' => ['sometimes', 'array'],
+            'hero' => ['sometimes', 'string', Rule::in(array_keys(HeroStyle::STYLES))],
         ]);
 
         Setting::put('brand.theme', $data['theme']);
         Setting::put('page.incident_days', (string) $data['incident_days']);
         if (isset($data['locale'])) {
             Setting::put('page.locale', $data['locale']);
+        }
+        if (isset($data['hero'])) {
+            Setting::put(HeroStyle::KEY, $data['hero']);
         }
 
         // Unchecked boxes are absent from the request, so iterate over the known

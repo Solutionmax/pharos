@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\Pivot;
 
 /**
  * @property-read Pivot|null $pivot
+ * @property bool $show_latency
  */
 class Component extends Model
 {

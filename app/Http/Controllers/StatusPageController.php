@@ -12,6 +12,11 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Services\Branding;
 use App\Services\Clock;
+use App\Services\Hero\CoreScene;
+use App\Services\Hero\HorizonScene;
+use App\Services\Hero\LineScene;
+use App\Services\Hero\PreviewSample;
+use App\Services\HeroStyle;
 use App\Services\PublicComponents;
 use App\Services\StatusTimeline;
 use App\Services\Uptime;
@@ -51,6 +56,7 @@ class StatusPageController extends Controller
             days: (int) Setting::get('page.incident_days', 5),
             chrome: true,
             page: (int) $page,
+            heroStyle: HeroStyle::current(),
         );
     }
 
@@ -86,6 +92,8 @@ class StatusPageController extends Controller
             days: max(1, min(30, (int) $request->query('days', 5))),
             chrome: false,
             hiddenGroups: array_map('strval', $hidden),
+            heroStyle: HeroStyle::valid($request->query('hero', HeroStyle::current())),
+            sample: in_array($request->query('state'), HeroStyle::SAMPLES, true) ? $request->query('state') : null,
         ));
 
         // Every other page refuses to be framed (SecurityHeaders). This one is
@@ -109,12 +117,17 @@ class StatusPageController extends Controller
             theme: $this->branding->theme(),
             days: (int) Setting::get('page.incident_days', 5),
             chrome: false,
+            heroStyle: HeroStyle::current(),
         );
     }
 
-    protected function render(array $modules, string $theme, int $days, bool $chrome, ?array $hiddenGroups = null, int $page = 1)
+    protected function render(array $modules, string $theme, int $days, bool $chrome, ?array $hiddenGroups = null, int $page = 1, string $heroStyle = HeroStyle::CLASSIC, ?string $sample = null)
     {
-        $groups = $modules['page.show_services']
+        // Core and Horizon draw from the services even where the list of them is switched off.
+        $heroStyle = $modules['page.show_overall'] ? $heroStyle : HeroStyle::CLASSIC;
+        $needServices = $modules['page.show_services'] || in_array($heroStyle, [HeroStyle::CORE, HeroStyle::HORIZON], true);
+
+        $groups = $needServices
             ? ComponentGroup::with(['components' => fn ($q) => $q->where('enabled', true)->with('check', 'serverAgent')])
                 ->where('visible', true)
                 ->orderBy('position')->get()
@@ -129,7 +142,7 @@ class StatusPageController extends Controller
         // Components that are in no service at all. They are still published —
         // "Ungrouped" is the default on the component form, and deleting a
         // service drops its components here on purpose.
-        $loose = $modules['page.show_services']
+        $loose = $needServices
             ? Component::with('check', 'serverAgent')->whereNull('component_group_id')->where('enabled', true)
                 ->orderBy('position')->get()
             : collect();
@@ -155,10 +168,6 @@ class StatusPageController extends Controller
 
         $overall = Uptime::average($percentages);
 
-        // max('status') compared the enum *objects*, which PHP cannot order, so
-        // the headline followed whichever component happened to come first.
-        $worst = ComponentStatus::from((int) ($all->max(fn (Component $c) => $c->status->value) ?? 1));
-
         $now = Clock::now();
         $publicComponents = fn ($q) => $q->whereIn('components.id', PublicComponents::query()->select('id'));
 
@@ -174,6 +183,31 @@ class StatusPageController extends Controller
         // Planned work of this page that is still to come or under way.
         $maintenances = Maintenance::visible()->with(['components' => $publicComponents])->orderBy('starts_at')->get();
         $live = $maintenances->filter(fn (Maintenance $m) => $m->starts_at->lte(now()))->values();
+        $planned = $maintenances->diff($live)->values();
+
+        // The preview can show the headline in trouble without any: copies, never saved, and
+        // only for the headline. The log, the bars and the list keep what really happened.
+        $heroOpen = $open;
+        $heroLive = $live;
+        $heroAll = $all;
+        $heroGroups = $groups;
+        $heroLoose = $loose;
+        if ($sample !== null) {
+            $target = $loose->concat($groups->flatMap(fn ($g) => $g->components))->first() ?? $all->first();
+            $status = $sample === 'incident' ? ComponentStatus::PartialOutage : ComponentStatus::UnderMaintenance;
+            $heroAll = PreviewSample::components($all, $target?->id, $status);
+            $heroGroups = PreviewSample::groups($groups, $target?->id, $status);
+            $heroLoose = PreviewSample::components($loose, $target?->id, $status);
+            if ($sample === 'incident') {
+                $heroOpen = collect([PreviewSample::incident($now, $target)])->concat($open);
+            } else {
+                $heroLive = collect([PreviewSample::maintenance($now, $target)])->concat($live);
+            }
+        }
+
+        // max('status') compared the enum *objects*, which PHP cannot order, so
+        // the headline followed whichever component happened to come first.
+        $worst = ComponentStatus::from((int) ($heroAll->max(fn (Component $c) => $c->status->value) ?? 1));
         $last = $modules['page.show_incidents']
             ? Incident::public()->whereNotNull('resolved_at')->with(['components' => $publicComponents])->latest('resolved_at')->first()
             : null;
@@ -194,8 +228,8 @@ class StatusPageController extends Controller
         $past = fn () => Incident::public()->whereNotNull('resolved_at');
 
         return view('status', [
-            'groups' => $groups,
-            'loose' => $loose,
+            'groups' => $modules['page.show_services'] ? $groups : collect(),
+            'loose' => $modules['page.show_services'] ? $loose : collect(),
             'bars' => $bars,
             'percentages' => $percentages,
             'overall' => $overall,
@@ -204,12 +238,13 @@ class StatusPageController extends Controller
             'worst' => $worst,
             'now' => $now,
             'hero' => StatusTimeline::hero(
-                $worst, $open, $live, $last,
-                $all->reject(fn (Component $c) => $c->status === ComponentStatus::Operational)->pluck('id'),
+                $worst, $heroOpen, $heroLive, $last,
+                $heroAll->reject(fn (Component $c) => $c->status === ComponentStatus::Operational)->pluck('id'),
                 $now,
             ),
+            ...$this->heroScene($heroStyle, $modules, $now, $heroOpen, $heroLive, $planned->first(), $heroGroups, $heroLoose),
             'live' => $live,
-            'planned' => $maintenances->diff($live)->values(),
+            'planned' => $planned,
             'ongoing' => $page === 1 ? $open : collect(),
             // Pinned and over: on the first page only, and not a second time when the
             // days of that page already show it. An open one leads under Ongoing anyway.
@@ -220,7 +255,9 @@ class StatusPageController extends Controller
             'days' => $incidentDays,
             'quiet' => $quiet,
             'quietDays' => max($days, $last?->resolved_at ? (int) $last->resolved_at->startOfDay()->diffInDays(Carbon::today(Clock::timezone())) : 0),
-            'description' => $this->description($groups->filter(fn (ComponentGroup $g) => $g->components->isNotEmpty())->pluck('name')->merge($loose->pluck('name'))),
+            'description' => $modules['page.show_services']
+                ? $this->description($groups->filter(fn (ComponentGroup $g) => $g->components->isNotEmpty())->pluck('name')->merge($loose->pluck('name')))
+                : $this->description(collect()),
             'page' => $page,
             // The nearest pages of the log that hold an incident, on either side of this
             // one. The links go straight there: with a few days per page, walking back one
@@ -235,6 +272,40 @@ class StatusPageController extends Controller
             'theme' => $theme,
             'chrome' => $chrome,
         ]);
+    }
+
+    /**
+     * The style of the headline and what it draws, or the classic headline when the style has
+     * nothing to draw from: Horizon without a measured response time, Core without a service.
+     *
+     * @return array{heroStyle: string, heroScene: ?array}
+     */
+    protected function heroScene(string $style, array $modules, Carbon $now, Collection $open, Collection $live, ?Maintenance $next, Collection $groups, Collection $loose): array
+    {
+        $scene = match ($style) {
+            HeroStyle::LINE => LineScene::build($now, $this->recentIncidents($modules, $now)->concat($open->whereNull('id')), $open->first(), $live, $next),
+            HeroStyle::HORIZON => ($source = HorizonScene::source($loose, $groups))
+                ? app(HorizonScene::class)->build($source, $now, $open->first(), $live)
+                : null,
+            HeroStyle::CORE => ($core = CoreScene::build($groups, $loose, $open, $live, $next, $now))['nodes'] !== [] ? $core : null,
+            default => null,
+        };
+
+        return ['heroStyle' => $scene === null ? HeroStyle::CLASSIC : $style, 'heroScene' => $scene];
+    }
+
+    /** Public incidents that ran in the hours the Line headline covers, open or over. */
+    protected function recentIncidents(array $modules, Carbon $now): Collection
+    {
+        if (! $modules['page.show_incidents']) {
+            return collect();
+        }
+
+        return Incident::public()
+            ->with(['components' => fn ($q) => $q->whereIn('components.id', PublicComponents::query()->select('id'))])
+            ->where('occurred_at', '<=', $now)
+            ->where(fn ($q) => $q->whereNull('resolved_at')->orWhere('resolved_at', '>=', $now->copy()->subHours(LineScene::HOURS)))
+            ->get();
     }
 
     /** What a search result or a link preview says under the title: the services this page watches. */
