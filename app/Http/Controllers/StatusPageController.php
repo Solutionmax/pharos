@@ -303,8 +303,9 @@ class StatusPageController extends Controller
 
         return Incident::public()
             ->with(['components' => fn ($q) => $q->whereIn('components.id', PublicComponents::query()->select('id'))])
-            ->where('occurred_at', '<=', $now)
-            ->where(fn ($q) => $q->whereNull('resolved_at')->orWhere('resolved_at', '>=', $now->copy()->subHours(LineScene::HOURS)))
+            // Storage is UTC and a Carbon binds in its own zone: compare in UTC, $now is for display.
+            ->where('occurred_at', '<=', $now->copy()->utc())
+            ->where(fn ($q) => $q->whereNull('resolved_at')->orWhere('resolved_at', '>=', $now->copy()->utc()->subHours(LineScene::HOURS)))
             ->get();
     }
 

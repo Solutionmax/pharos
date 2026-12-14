@@ -25,7 +25,8 @@ class ReportedLabelsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->admin = User::factory()->create(['role' => UserRole::Admin]);
+        // A fixed name: a random one such as "Olivia" would contain the "via " a test looks for.
+        $this->admin = User::factory()->create(['name' => 'Admin', 'role' => UserRole::Admin]);
         [$this->token] = ApiToken::issue('zabbix-intern', $this->admin, StatusPage::defaultId(), 'write');
     }
 

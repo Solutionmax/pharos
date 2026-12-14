@@ -14,6 +14,7 @@ use App\Models\StatusPage;
 use App\Models\Subscriber;
 use App\Models\UptimeDay;
 use App\Models\User;
+use App\Services\Localization;
 use App\Services\Notes;
 use App\Services\PageContext;
 use App\Services\PageHealth;
@@ -257,7 +258,7 @@ class OverviewTest extends TestCase
 
     public function test_the_new_sentence_is_translated(): void
     {
-        foreach (array_keys(\App\Services\Localization::LANGUAGES) as $locale) {
+        foreach (array_keys(Localization::LANGUAGES) as $locale) {
             $lines = json_decode((string) file_get_contents(lang_path($locale.'.json')), true, flags: JSON_THROW_ON_ERROR);
             $this->assertArrayHasKey('Visitors see a green page.', $lines, "missing in $locale.json");
         }

@@ -48,6 +48,8 @@ final class HorizonScene
      */
     public function build(Component $component, CarbonInterface $now, ?Incident $subject, Collection $live): ?array
     {
+        // ponytail: reads the same 24 hours the component's own chart reads on this page, uncached like it.
+        // Cache both per component and 5 minute bucket if busy pages with fast checks feel slow.
         $history = $this->history->for($component, LatencyHistory::DEFAULT_RANGE);
         if ($history['checks'] === 0) {
             return null;

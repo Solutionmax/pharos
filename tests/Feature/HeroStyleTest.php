@@ -108,7 +108,8 @@ class HeroStyleTest extends TestCase
             // No service shows its response time yet: Horizon says what it needs.
             ->assertSee('Needs response time on a service');
 
-        $form = ['theme' => 'system', 'incident_days' => 5, 'modules' => ['page.show_overall' => 1]];
+        // As the form sends it: every group ticked, or saving hides them.
+        $form = ['theme' => 'system', 'incident_days' => 5, 'modules' => ['page.show_overall' => 1], 'groups' => ComponentGroup::pluck('id')->mapWithKeys(fn ($id) => [$id => 1])->all()];
         $this->put('/admin/status-page', $form + ['hero' => 'core'])->assertRedirect();
         $this->assertSame('core', HeroStyle::current());
 
@@ -169,6 +170,19 @@ class HeroStyleTest extends TestCase
         $this->assertStringContainsString('Started 09:07', $hero);
         $this->assertStringContainsString('Ends Tue 15 Dec, 23:59', $hero);
         $this->assertStringContainsString('future ends-only', $hero);
+    }
+
+    /** The window is read from storage in UTC: in a zone behind UTC an incident of three hours ago is on the line. */
+    public function test_line_finds_recent_incidents_in_a_zone_behind_utc(): void
+    {
+        Setting::put('app.timezone', 'America/New_York');
+        $this->style(HeroStyle::LINE);
+        $this->outage(180, 150);
+
+        $hero = $this->hero($this->get('/')->getContent());
+
+        $this->assertStringContainsString('class="line seg is-p" style="left:75%;width:4.17%"', $hero);
+        $this->assertStringContainsString('Now, 05:07', $hero);
     }
 
     public function test_horizon_needs_a_measured_response_time_and_falls_back_to_classic(): void

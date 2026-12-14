@@ -3,13 +3,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Component;
 use App\Models\ComponentGroup;
 use App\Models\Setting;
 use App\Services\Branding;
 use App\Services\HeroStyle;
 use App\Services\Localization;
 use App\Services\PageUrls;
+use App\Services\PublicComponents;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -32,7 +32,7 @@ class StatusPageSettingsController extends Controller
             'groups' => ComponentGroup::withCount('components')->orderBy('position')->get(),
             'heroStyle' => HeroStyle::current(),
             // Horizon draws the response time of a service; without one it falls back to Classic.
-            'hasLatency' => Component::where('enabled', true)->where('show_latency', true)->whereHas('check')->exists(),
+            'hasLatency' => PublicComponents::query()->where('show_latency', true)->whereHas('check')->exists(),
         ]);
     }
 
