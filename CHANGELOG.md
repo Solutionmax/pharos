@@ -6,6 +6,8 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 
 ## [Unreleased]
 
+## [1.5.3] — 2026-12-14
+
 ### Added
 - **French, Portuguese (Brazil) and Italian.** The admin, the public pages, the mails, the PDF report and the dates now come in seven languages. Each account picks its own under **Profile**, and each status page under **Appearance › Layout**.
 - **Headline styles.** Under **Appearance › Layout** each status page picks how its headline looks, next to the switch for the overall status banner:
