@@ -151,7 +151,7 @@ class MonthlyReportPdfBrandTest extends TestCase
     public function test_the_new_sentence_is_translated(): void
     {
         $key = 'Per day has one cell for every day of the month, coloured by the time lost that day. Up, Down, Maintenance and Not measured are rounded to the minute; the CSV has the exact seconds.';
-        foreach (['en', 'nl', 'de', 'es'] as $locale) {
+        foreach (array_keys(\App\Services\Localization::LANGUAGES) as $locale) {
             $lines = json_decode((string) file_get_contents(lang_path($locale.'.json')), true, flags: JSON_THROW_ON_ERROR);
             $this->assertArrayHasKey($key, $lines, "missing in $locale.json");
         }

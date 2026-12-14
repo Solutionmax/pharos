@@ -56,7 +56,7 @@ class LocalizationTest extends TestCase
     {
         User::factory()->create(['role' => UserRole::Admin]);
         Component::create(['name' => 'Website', 'status' => 1, 'enabled' => true]);
-        foreach (['nl' => 'Alle systemen werken', 'de' => 'Alle Systeme funktionieren', 'es' => 'Todos los sistemas funcionan'] as $locale => $headline) {
+        foreach (['nl' => 'Alle systemen werken', 'de' => 'Alle Systeme funktionieren', 'es' => 'Todos los sistemas funcionan', 'fr' => 'Tous les systèmes sont opérationnels', 'pt' => 'Todos os sistemas funcionando', 'it' => 'Tutti i sistemi operativi'] as $locale => $headline) {
             Setting::put('page.locale', $locale);
             $this->get('/')->assertOk()->assertSee('lang="'.$locale.'"', false)->assertSee($headline);
             $this->getJson('/api/v1/components')->assertOk()->assertJsonPath('data.0.status_name', 'Operational');

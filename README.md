@@ -118,7 +118,7 @@ and token header; incident creation needs changes. See the compatibility guide b
 | **Integrations** | Cachet-shaped REST API for components, services, incidents, maintenance and subscribers. Uptime Kuma's Webhook notification, Prometheus Alertmanager and Grafana alerts set component status directly. n8n in both directions with an HMAC-signed outgoing webhook, Zabbix through the API, notifications to your team in Slack, Microsoft Teams, Discord, Telegram, Signal (through your own secured bridge), Pushover or ntfy, Prometheus metrics, and an importer for Cachet 2.x history. |
 | **Updates** | Signed release manifests (Ed25519), one-click install from the admin with an automatic backup, rollback, download and retention. Docker hosts pull the image instead. |
 | **Users** | TOTP two factor per user with recovery codes (can be required for administrators), passkeys, OpenID Connect single sign on, a role per status page. |
-| **Languages** | English, Dutch, German and Spanish, chosen per account and per public page, including mail and dates. |
+| **Languages** | English, Dutch, German, Spanish, French, Portuguese (Brazil) and Italian, chosen per account and per public page, including mail and dates. |
 | **Backups** | A backup before every update, optional daily copies to your own S3 or SFTP storage (encrypted with a passphrase if you set one), and a static fallback copy of the public pages that a bucket website or another web server can serve while this server is down. |
 | **Audit log** | Who changed what and when, filterable, exportable as CSV, with a configurable retention. |
 | **Time zone** | Everything stored in UTC, shown in the zone you pick; change it any time. |

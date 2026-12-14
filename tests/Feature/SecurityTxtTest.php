@@ -40,7 +40,7 @@ class SecurityTxtTest extends TestCase
             ->assertHeader('Content-Type', 'text/plain; charset=utf-8')
             ->assertHeaderMissing('Set-Cookie');
         $this->assertSame(
-            "Contact: mailto:security@example.com\nExpires: 2027-11-15T00:00:00Z\nPreferred-Languages: en, nl, de, es\nCanonical: https://status.example.com/.well-known/security.txt\n",
+            "Contact: mailto:security@example.com\nExpires: 2027-11-15T00:00:00Z\nPreferred-Languages: en, nl, de, es, fr, pt, it\nCanonical: https://status.example.com/.well-known/security.txt\n",
             $response->getContent(),
         );
 

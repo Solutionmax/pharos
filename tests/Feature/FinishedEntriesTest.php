@@ -219,7 +219,7 @@ class FinishedEntriesTest extends TestCase
         $keys = ['In progress', 'Completed', 'Cancelled', 'Back online', 'Unreachable', 'Degraded', ':duration outage',
             ':duration disruption', ':duration left', ':duration maintenance', 'The maintenance is over.',
             'Nothing ticked: the status page will not show any service as under maintenance.'];
-        foreach (['en', 'de', 'nl', 'es'] as $locale) {
+        foreach (array_keys(\App\Services\Localization::LANGUAGES) as $locale) {
             $lines = json_decode((string) file_get_contents(lang_path($locale.'.json')), true, flags: JSON_THROW_ON_ERROR);
             foreach ($keys as $key) {
                 $this->assertArrayHasKey($key, $lines, "$key is missing in $locale.json");

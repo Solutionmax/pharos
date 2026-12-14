@@ -10,7 +10,7 @@ use Illuminate\Support\Str;
 /** Laravel's translator, scoped so a page or mail cannot change the next request. */
 class Localization
 {
-    public const LANGUAGES = ['en' => 'English', 'nl' => 'Nederlands', 'de' => 'Deutsch', 'es' => 'Español'];
+    public const LANGUAGES = ['en' => 'English', 'nl' => 'Nederlands', 'de' => 'Deutsch', 'es' => 'Español', 'fr' => 'Français', 'pt' => 'Português', 'it' => 'Italiano'];
 
     public static function valid(mixed $locale): string
     {
