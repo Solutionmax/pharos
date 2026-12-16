@@ -6,6 +6,18 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 
 ## [Unreleased]
 
+## [1.5.4] — 2026-12-16
+
+### Security
+- **Symfony 7.4.27** for the request, mail, routing and error handling parts Laravel builds on. It fixes 24 advisories; seven of them reach Pharos, four rated high. Updating is required.
+  - A crafted upload request could make Pharos tell whether a file exists on the server, or open an FTP connection to a host the sender chose (CVE-2026-149603). Pharos never read such a file.
+  - Three ways a mail header could make sending a mail slow or use a lot of memory (CVE-2026-149604, CVE-2026-149605, CVE-2026-149606). The text Pharos puts in its mail headers is far too short to set them off; the update closes them all the same.
+  - An account address with angle brackets in its quoted part could send invitation and password reset mails to another domain (CVE-2026-149607).
+  - Behind a proxy that adds the forwarded header as a separate line, with `TRUSTED_PROXIES` set, a client could choose the IP address that the sign in limits and the audit log see (CVE-2026-149622).
+  - Mail over SMTP gets the fix for bare line feeds (CVE-2026-149610); Pharos mail never contains one.
+
+  The other 17 concern parts of Symfony that Pharos does not use. Every advisory and what it means for Pharos is on [pharosstatus.app/security](https://pharosstatus.app/security).
+
 ## [1.5.3] — 2026-12-14
 
 ### Added
