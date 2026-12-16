@@ -1907,7 +1907,7 @@
     "Helps us find your licence and reproduce a problem.": "Helps us find your licence and reproduce a problem.",
     "Only what you see here is sent, and only when you press Send.": "Only what you see here is sent, and only when you press Send.",
     "Send feedback": "Send feedback",
-    "While on, Pharos also sends one signal a day with its version and, in broad bands, how it was installed, its age and its size, so we can count installs. Nothing in it tells one install from another.": "While on, Pharos also sends one signal a day with its version and, in broad bands, how it was installed, its age and its size, so we can count installs. Nothing in it tells one install from another.",
+    "While on, Pharos also sends one signal a day with its version and, in broad bands, how it was installed, its age and its size, so we can count installs per version and per country. Nothing in it tells one install from another.": "While on, Pharos also sends one signal a day with its version and, in broad bands, how it was installed, its age and its size, so we can count installs per version and per country. Nothing in it tells one install from another.",
     ":component is responding slowly": ":component is responding slowly",
     ":service answers slowly: :ms ms on the last :n checks, where :limit ms is the limit.": ":service answers slowly: :ms ms on the last :n checks, where :limit ms is the limit.",
     ":service answers within :limit ms again and has stayed fast for :n checks in a row.": ":service answers within :limit ms again and has stayed fast for :n checks in a row.",
