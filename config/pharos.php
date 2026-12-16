@@ -27,9 +27,13 @@ return [
         'manifest_url' => env('PHAROS_UPDATE_URL', 'https://pharos.solutionmax.net/releases/latest.json'),
         // Settings → General overrides this and the two below once saved (InstallSettings).
         'check_enabled' => env('PHAROS_UPDATE_CHECK', true),
-        // Once a day, only the version number, and only while the update check is on:
-        // how many installs run which version, nothing that tells them apart. Empty switches it off.
+        // Once a day, and only while the update check is on: the version plus how the install was
+        // made, its age and its size in broad bands (App\Services\Heartbeat), nothing that tells
+        // installs apart. Empty switches it off.
         'heartbeat_url' => env('PHAROS_HEARTBEAT_URL', 'https://pharos.solutionmax.net/webhooks/heartbeat'),
+        // How this install was made, for the heartbeat: the installers write installer, the Dokploy
+        // template dokploy. Unset, Docker is told by its entrypoint and anything else is a zip.
+        'install_type' => env('PHAROS_INSTALL_TYPE'),
         // Written by the Docker entrypoint to mark external ownership; absent on shared
         // hosting, which is how the app knows which world it is in.
         'status_file' => storage_path('app/ota/update-status.json'),

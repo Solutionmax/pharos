@@ -6,6 +6,9 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 
 ## [Unreleased]
 
+### Changed
+- **The daily heartbeat says a little more, still nothing that tells installs apart.** Next to the version it now sends how Pharos was installed (Docker, zip, installer or Dokploy), its age since the first account (under a week, a month, three months, or longer) and its size (up to 5, up to 20, or more components). Each is one word from a short list and is counted on its own; no domain, no ID, no address. It stays off with the update check under **Settings › General**, and `PHAROS_HEARTBEAT_URL=` (empty) still turns off only the heartbeat. The installers and the Dokploy template name their type with `PHAROS_INSTALL_TYPE`.
+
 ## [1.5.4] — 2026-12-16
 
 ### Security

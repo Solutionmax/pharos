@@ -571,10 +571,14 @@ The GitHub Releases here carry the same files as a mirror.
 Besides the checks and notifications you set up yourself, Pharos contacts us in two ways:
 
 - **The update check** fetches the signed manifest from `pharosstatus.app`.
-- **A daily heartbeat** (since 1.3) sends one request a day with only the version number, so we
-  know how many installations run which version. No domain, no ID, no e-mail address, and the
-  server keeps no IP address, only a count per day per version and a count per day per country
-  (the country Cloudflare names for the connection, kept as a separate count). It follows the update check:
+- **A daily heartbeat** (since 1.3) sends one request a day, so we know how many installations
+  run which version. Since 1.5.5 it carries three more words, each from a short fixed list:
+  how Pharos was installed (`docker`, `zip`, `installer`, `dokploy`), its age since the first
+  account (`0-1w`, `1-4w`, `1-3m`, `3m+`) and its size in components (`0-5`, `6-20`, `21+`).
+  For example `{"version":"1.5.5","type":"docker","age":"1-4w","size":"6-20"}`.
+  No domain, no ID, no e-mail address, and the server keeps no IP address, only a count per day
+  for each of these on its own and a count per day per country (the country Cloudflare names
+  for the connection). No stored row holds two of them together. It follows the update check:
   switch that off under **Settings → General** (or set `PHAROS_UPDATE_CHECK=false`) and both stop.
   The update check then runs only when you ask for it: **Check again** on **Updates**, or
   `php artisan pharos:update`.

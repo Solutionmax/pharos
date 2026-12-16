@@ -1907,7 +1907,7 @@
     "Helps us find your licence and reproduce a problem.": "Nous aide à retrouver votre licence et à reproduire un problème.",
     "Only what you see here is sent, and only when you press Send.": "Seul ce que vous voyez ici est envoyé, et uniquement quand vous cliquez sur Envoyer.",
     "Send feedback": "Envoyer l’avis",
-    "While on, Pharos also sends one signal a day with only its version number, so we can count installs per version and per country.": "Tant que c’est activé, Pharos envoie aussi un signal par jour contenant uniquement son numéro de version, pour que nous puissions compter les installations par version et par pays.",
+    "While on, Pharos also sends one signal a day with its version and, in broad bands, how it was installed, its age and its size, so we can count installs. Nothing in it tells one install from another.": "Tant que c’est activé, Pharos envoie aussi un signal par jour avec sa version et, par grandes tranches, son mode d’installation, son âge et sa taille, afin que nous puissions compter les installations. Rien de tout cela ne distingue une installation d’une autre.",
     ":component is responding slowly": ":component répond lentement",
     ":service answers slowly: :ms ms on the last :n checks, where :limit ms is the limit.": ":service répond lentement : :ms ms sur les :n derniers contrôles, pour un seuil de :limit ms.",
     ":service answers within :limit ms again and has stayed fast for :n checks in a row.": ":service répond de nouveau en moins de :limit ms et est resté rapide pendant :n contrôles d’affilée.",

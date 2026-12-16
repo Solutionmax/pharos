@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\Component;
 use App\Models\Setting;
+use App\Models\User;
 use App\Services\Heartbeat;
 use App\Services\InstallSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -26,17 +28,72 @@ class HeartbeatTest extends TestCase
         Http::fake([self::URL => Http::response('', 204)]);
     }
 
-    public function test_it_sends_only_the_version_once_a_day(): void
+    public function test_it_sends_the_version_and_three_broad_words_once_a_day(): void
     {
         $this->assertTrue(app(Heartbeat::class)->send());
         $this->assertFalse(app(Heartbeat::class)->send());
 
         Http::assertSentCount(1);
-        Http::assertSent(fn (Request $r) => $r->url() === self::URL && $r->data() === ['version' => config('pharos.version')]);
+        // a fresh zip install: no account yet, so no age, and no components
+        Http::assertSent(fn (Request $r) => $r->url() === self::URL && $r->data() === ['version' => config('pharos.version'), 'type' => 'zip', 'size' => '0-5']);
 
         $this->travel(1)->days();
         $this->assertTrue(app(Heartbeat::class)->send());
         Http::assertSentCount(2);
+    }
+
+    public function test_the_payload_holds_nothing_that_tells_installs_apart(): void
+    {
+        User::factory()->create(['email' => 'owner@example.com', 'name' => 'Owner']);
+        Component::create(['name' => 'Checkout API']);
+
+        $sent = app(Heartbeat::class)->payload();
+
+        $this->assertSame(['version', 'type', 'age', 'size'], array_keys($sent));
+        $flat = json_encode($sent);
+        foreach (['example.com', 'Owner', 'Checkout', (string) config('app.url')] as $private) {
+            $this->assertStringNotContainsString($private, $flat);
+        }
+    }
+
+    public function test_the_type_comes_from_the_install(): void
+    {
+        $this->assertSame('zip', app(Heartbeat::class)->payload()['type']);
+
+        foreach (['installer', 'dokploy', 'docker'] as $type) {
+            config(['pharos.update.install_type' => $type]);
+            $this->assertSame($type, app(Heartbeat::class)->payload()['type']);
+        }
+
+        // an unknown word is not passed on; a container written by the Docker entrypoint is docker
+        config(['pharos.update.install_type' => 'kubernetes', 'pharos.update.status_file' => $file = tempnam(sys_get_temp_dir(), 'ota')]);
+        try {
+            $this->assertSame('docker', app(Heartbeat::class)->payload()['type']);
+        } finally {
+            unlink($file);
+        }
+    }
+
+    public function test_the_age_counts_from_the_first_account_in_four_bands(): void
+    {
+        $this->travelTo('2027-01-20 12:00:00');
+        $user = User::factory()->create();
+
+        foreach (['2027-01-14 12:00:00' => '0-1w', '2027-01-13 11:00:00' => '1-4w', '2026-12-24 12:00:00' => '1-4w', '2026-12-23 11:00:00' => '1-3m',
+            '2026-10-22 12:00:00' => '1-3m', '2026-10-21 11:00:00' => '3m+', '2024-05-01 00:00:00' => '3m+'] as $made => $band) {
+            $user->forceFill(['created_at' => $made])->save();
+            $this->assertSame($band, app(Heartbeat::class)->payload()['age'], $made);
+        }
+    }
+
+    public function test_the_size_is_the_number_of_components_in_three_bands(): void
+    {
+        foreach ([5 => '0-5', 6 => '6-20', 20 => '6-20', 21 => '21+'] as $total => $band) {
+            while (Component::count() < $total) {
+                Component::create(['name' => 'C'.Component::count()]);
+            }
+            $this->assertSame($band, app(Heartbeat::class)->payload()['size'], (string) $total);
+        }
     }
 
     public function test_the_update_check_switch_stops_it(): void
