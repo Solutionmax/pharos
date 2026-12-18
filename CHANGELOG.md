@@ -6,6 +6,8 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 
 ## [Unreleased]
 
+## [1.5.5] — 2026-12-18
+
 ### Security
 - **Guzzle 7.19.1**, the HTTP client Pharos uses for checks, webhooks and updates. It fixes one advisory (PKSA-m2sm-vwsc-j9wy): on PHP servers such as RoadRunner or Laravel Octane a visitor's `Proxy` header could choose the proxy for outgoing requests. Pharos runs under Apache, PHP-FPM, CGI or LiteSpeed and is not affected; the update keeps the audit clean.
 - Checks never reach the cloud metadata services outside the link local range either (Alibaba, Oracle, AWS over IPv6 and the Azure wireserver), not even from a check that may reach the local network.
