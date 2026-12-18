@@ -172,7 +172,7 @@ class IntegrationController extends Controller
         $token->delete();
 
         return redirect()->to(PageUrls::route('admin.integrations.tokens'))
-            ->with('status', "Token \"{$name}\" revoked. Anything using it stops working now.");
+            ->with('status', __('Token ":name" revoked. Anything using it stops working now.', ['name' => $name]));
     }
 
     public function storeEndpoint(Request $request, SafeHttp $safe)
@@ -185,7 +185,7 @@ class IntegrationController extends Controller
             // credentials to whoever asks, and a webhook must never be the one asking.
             'url' => ['bail', 'exclude_if:format,telegram,pushover', 'required', 'url:http,https', 'max:255', function (string $attribute, mixed $value, \Closure $fail) use ($safe, $mayUsePrivate) {
                 if (($ip = $safe->forbiddenAddress($value)) !== null) {
-                    $fail("That address resolves to {$ip}, which Pharos will never send to.");
+                    $fail(__('That address resolves to :ip, which Pharos will never send to.', ['ip' => $ip]));
                 } elseif (! $mayUsePrivate && ($host = PrivateTargets::host('http', $value)) !== null && ($problem = PrivateTargets::problem($host)) !== null) {
                     // A page editor's destination stays on the public internet
                     // unless the installation allows private ones.
@@ -265,11 +265,11 @@ class IntegrationController extends Controller
         app(WebhookSecret::class)->ensure();
 
         if ($request->boolean('send_test')) {
-            return $this->sendTest($endpoint, app(OutgoingWebhook::class), "Destination \"{$endpoint->label}\" saved. ");
+            return $this->sendTest($endpoint, app(OutgoingWebhook::class), __('Destination ":label" saved.', ['label' => $endpoint->label]).' ');
         }
 
         return redirect()->to(PageUrls::route('admin.integrations.out'))
-            ->with('status', "Destination \"{$data['label']}\" saved. Send a test to be sure it arrives.");
+            ->with('status', __('Destination ":label" saved. Send a test to be sure it arrives.', ['label' => $data['label']]));
     }
 
     public function destroyEndpoint(WebhookEndpoint $endpoint)
@@ -278,7 +278,7 @@ class IntegrationController extends Controller
         $endpoint->delete();
 
         return redirect()->to(PageUrls::route('admin.integrations.out'))
-            ->with('status', "Destination \"{$label}\" removed.");
+            ->with('status', __('Destination ":label" removed.', ['label' => $label]));
     }
 
     public function updateEvents(Request $request, WebhookEndpoint $endpoint)
@@ -290,7 +290,7 @@ class IntegrationController extends Controller
         $endpoint->update(['events' => array_values(array_unique($data['events']))]);
 
         return redirect()->to(PageUrls::route('admin.integrations.out'))
-            ->with('status', "\"{$endpoint->label}\" now receives: ".collect($endpoint->events)->map(fn ($e) => WebhookEndpoint::EVENTS[$e])->join(', ').'.');
+            ->with('status', __('":label" now receives: :events.', ['label' => $endpoint->label, 'events' => collect($endpoint->events)->map(fn ($e) => __(WebhookEndpoint::EVENTS[$e]))->join(', ')]));
     }
 
     public function testEndpoint(WebhookEndpoint $endpoint, OutgoingWebhook $webhook)
@@ -306,8 +306,8 @@ class IntegrationController extends Controller
         return redirect()->to(PageUrls::route('admin.integrations.out'))->with(
             'status',
             $prefix.($ok
-                ? "Test sent to \"{$endpoint->label}\" and accepted (HTTP {$endpoint->last_status}). Check the channel."
-                : "Test to \"{$endpoint->label}\" failed: ".rtrim($endpoint->last_error ?: 'no response', '.').'.'),
+                ? __('Test sent to ":label" and accepted (HTTP :code). Check the channel.', ['label' => $endpoint->label, 'code' => $endpoint->last_status])
+                : __('Test to ":label" failed: :reason.', ['label' => $endpoint->label, 'reason' => rtrim($endpoint->last_error ?: __('no response'), '.')])),
         );
     }
 

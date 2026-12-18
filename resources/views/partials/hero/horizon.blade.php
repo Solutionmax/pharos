@@ -11,7 +11,7 @@
 @include('partials.hero.latest')
 @include('partials.hero.next')
 <div class="horizon">
-  <span class="label">{{ __('Response time of :name, past 24 hours', ['name' => $hz['name']]) }}</span>
+  <span class="label">{{ ($hz['named'] ?? true) ? __('Response time of :name, past 24 hours', ['name' => $hz['name']]) : __('Response time, past 24 hours') }}</span>
   <div class="when">
     <div class="f-chart" style="--ny:{{ $hz['nowY'] }}%;--cut:{{ $hz['cut']['at'] ?? 100 }}%">
       <svg class="base{{ $hz['cut'] ? ' cut' : '' }}" viewBox="0 0 1000 150" preserveAspectRatio="none" aria-hidden="true">

@@ -10,7 +10,7 @@
 
 <div class="op-cols">
   <section class="op-card" aria-labelledby="templates-title">
-    <header><h3 id="templates-title">{{ __('Templates for') }} {{ app(\App\Services\PageContext::class)->page()->name }}</h3><span class="hint">{{ $templates->count() }} {{ \App\Services\Localization::plural('template', $templates->count()) }}</span></header>
+    <header><h3 id="templates-title">{{ __('Templates for :page', ['page' => app(\App\Services\PageContext::class)->page()->name]) }}</h3><span class="hint">{{ trans_choice(':count template|:count templates', $templates->count()) }}</span></header>
     @if ($templates->isEmpty())
       <div class="op-empty" style="border:0;border-radius:0 0 16px 16px">
         @include('partials.icon', ['name' => 'empty', 'size' => 28])
@@ -30,7 +30,7 @@
             <td class="right"><span class="rowacts">
               <a href="{{ \App\Services\PageUrls::route('admin.incidents.templates.edit', $template) }}">{{ __('Edit') }}</a>
               <form method="POST" action="{{ \App\Services\PageUrls::route('admin.incidents.templates.destroy', $template) }}"
-                    data-confirm-title="Delete {{ $template->name }}?"
+                    data-confirm-title="{{ __('Delete :name?', ['name' => $template->name]) }}"
                     data-confirm="{{ __('Incidents made with it stay as they are. <strong>API calls that name it stop working.</strong>') }}"
                     data-confirm-action="{{ __('Delete template') }}">
                 @csrf @method('DELETE')
@@ -48,7 +48,7 @@
     <section class="op-card">
       <header><h3>{{ __('Placeholders') }}</h3></header>
       <div class="bd" style="display:flex;flex-direction:column;gap:10px;font-size:13px;color:var(--ink-2)">
-        <p>{{ __('Write') }} <code class="mono">@{{ component }}</code> {{ __('or any other word in double braces. The API fills them from') }} <code class="mono">vars</code>{{ __('; in Report an incident you replace them by hand.') }}</p>
+        <p>{!! __('Write :example or any other word in double braces. The API fills them from :field; in Report an incident you replace them by hand.', ['example' => '<code class="mono">@{{ component }}</code>', 'field' => '<code class="mono">vars</code>']) !!}</p>
         @php
           // Every placeholder of the template needs a value, or the API refuses the call.
           $exampleTemplate = $templates->first();

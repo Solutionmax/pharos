@@ -13,7 +13,7 @@
 <section class="op-card" aria-labelledby="activity-title">
   <header>
     <h3 id="activity-title">{{ __('Activity') }}</h3>
-    <span class="hint">{{ $entries->total() }} {{ __('recorded · kept') }} {{ $retentionDays }} {{ __('days') }}</span>
+    <span class="hint">{{ __(':count recorded · kept :days days', ['count' => $entries->total(), 'days' => $retentionDays]) }}</span>
   </header>
 
   <form class="op-filters" method="GET" action="{{ route('admin.audit') }}" role="search">
@@ -51,7 +51,7 @@
   @if ($entries->isEmpty())
     <div class="bd"><p class="op-dim">
       @if ($filtered)
-        {{ __('No lines match this filter.') }} <a class="integration-link" href="{{ route('admin.audit') }}">{{ __('Clear it') }}</a> {{ __('to see everything.') }}
+        {{ __('No lines match this filter.') }} {!! __(':link to see everything.', ['link' => '<a class="integration-link" href="'.e(route('admin.audit')).'">'.e(__('Clear the filter')).'</a>']) !!}
       @else
         {{ __('Nothing recorded yet. Changes made here or through the API appear on this page;
         the automatic checks do not, because nobody made them.') }}
@@ -105,9 +105,8 @@
 </section>
 
 <x-note id="audit.record" style="margin-top:18px">
-  <p><b>{{ __('This page is the record, not a backup.') }}</b> {{ __('Nothing here is edited or deleted from the
-  interface. Lines are pruned once they pass') }} {{ $retentionDays }} {{ __('days; change that under') }}
-  <a href="{{ route('admin.settings') }}">{{ __('Settings → General') }}</a>.</p>
+  <p><b>{{ __('This page is the record, not a backup.') }}</b> {{ __('Nothing here is edited or deleted from the interface.') }}
+  {!! __('Lines are pruned once they pass :days days; change that under :link.', ['days' => e($retentionDays), 'link' => '<a href="'.e(route('admin.settings')).'">'.e(__('Settings → General')).'</a>']) !!}</p>
 
   <p>{{ __('Anyone who can open this page can read it, so treat it as what it is: a list of your components,
   your integrations, and your colleagues\' addresses.') }}</p>

@@ -370,8 +370,11 @@ Under **Subscribers** in the admin of the page:
   as `subscriber.confirmation_resent`.
 
 Webhook subscribers follow the same rules. **Export webhooks** downloads the
-active ones in a file of their own (`webhook_url,subscribed_at`, the whole
-address), so the email CSV keeps its two columns for whatever imports it.
+confirmed ones, paused ones included, in a file of their own
+(`host,status,paused_at,subscribed_at`, status is `active`, `failing` or
+`paused`), so the email CSV keeps its two columns for whatever imports it. The
+file names only the host of each address: the rest can carry the receiver's
+token, and an export gets passed around.
 **Delete** works the same and the audit log names the host. **New test call** on
 a pending webhook starts a new round of proof (new code, new secret), recorded as
 `subscriber.confirmation_resent`, and **Resume** on a paused one is recorded as

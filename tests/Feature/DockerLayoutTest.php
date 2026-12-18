@@ -36,10 +36,12 @@ class DockerLayoutTest extends TestCase
         $entrypoint = (string) file_get_contents(base_path('docker/entrypoint.sh'));
 
         preg_match_all('/^\s*[^#\s].*php artisan .*$/m', $entrypoint, $lines);
-        $this->assertCount(6, $lines[0]);
+        $this->assertCount(7, $lines[0]);
         foreach ($lines[0] as $line) {
             $this->assertStringStartsWith('as_web php artisan ', ltrim($line));
         }
+        // A scheduler stopped halfway left a task's overlap lock: at its start every lock is stale.
+        $this->assertMatchesRegularExpression('/\*" schedule:work "\*\)\s+as_web php artisan schedule:clear-cache/', $entrypoint);
         $this->assertStringContainsString('exec env HOME=/var/www setpriv --reuid="$WEB_USER" --regid="$WEB_USER" --init-groups -- "$@"', $entrypoint);
         $this->assertStringContainsString('if [ "$1" = "apache2-foreground" ]', $entrypoint);
     }

@@ -12,6 +12,7 @@ use App\Services\Clock;
 use App\Services\FallbackCopy;
 use App\Services\InstallSettings;
 use App\Services\MailConfig;
+use App\Services\Registration;
 use App\Services\Sso;
 use App\Services\Subscriptions;
 use App\Services\Updater;
@@ -28,9 +29,12 @@ class SettingsController extends Controller
     /** The tabs, in order. ?tab= picks one; anything else is General. */
     public const TABS = ['general', 'mail', 'sso'];
 
-    public function edit(Request $request, Sso $sso, MailConfig $mailConfig, Updater $updater)
+    public function edit(Request $request, Sso $sso, MailConfig $mailConfig, Updater $updater, Registration $registration)
     {
         $mail = $mailConfig->effective();
+        if ($this->tab($request) === 'general') {
+            $registration->refresh();
+        }
 
         return view('admin.settings', [
             'tab' => $this->tab($request),
@@ -55,6 +59,8 @@ class SettingsController extends Controller
             'fallbackOn' => FallbackCopy::enabled(),
             'fallback' => FallbackCopy::status(),
             'destinations' => BackupDestination::orderBy('name')->get(),
+            'registration' => Registration::available() ? $registration->state() : null,
+            'suggestedDomain' => Registration::suggestedDomain($request->getHost()),
         ]);
     }
 
@@ -120,12 +126,12 @@ class SettingsController extends Controller
             Clock::withInstallationZone(fn () => Mail::to($user->email)->send(TestMail::central($user)));
         } catch (\Throwable $e) {
             return redirect()->route('admin.settings', ['tab' => 'mail'])
-                ->withErrors(['mail' => 'Test email failed: '.$e->getMessage()]);
+                ->withErrors(['mail' => __('Test email failed: :reason', ['reason' => $e->getMessage()])]);
         }
 
         Audit::record('mail.test', $user);
 
-        return redirect()->route('admin.settings', ['tab' => 'mail'])->with('status', "Test email sent to {$user->email}.");
+        return redirect()->route('admin.settings', ['tab' => 'mail'])->with('status', __('Test email sent to :email.', ['email' => $user->email]));
     }
 
     /**

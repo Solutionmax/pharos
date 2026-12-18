@@ -807,6 +807,25 @@ class UpdateNoticeTest extends TestCase
             ->assertDontSee('id="security-fixes"', false);
     }
 
+    /** Every advisory is explained on the public security page: under the fixes when there are some, quietly otherwise. */
+    public function test_the_updates_screen_links_to_the_security_page(): void
+    {
+        config(['pharos.security_url' => 'https://pharosstatus.app/security']);
+        $sentence = 'Every advisory and what it means for Pharos is on the <a href="https://pharosstatus.app/security" target="_blank" rel="noopener">security page</a>.';
+
+        $this->publish(['security' => $this->security()]);
+        $html = $this->page($this->admin, '/admin/updates');
+        $this->assertSame(1, substr_count($html, $sentence));
+        $this->assertSame(1, $this->xpath($html)->query('//section[@id="security-fixes"]//a[@href="https://pharosstatus.app/security"]')->length);
+
+        $this->publish();
+        $this->actingAs($this->admin)->get('/admin/updates')->assertOk()->assertSee($sentence, false)->assertDontSee('id="security-fixes"', false);
+
+        // Empty takes the link out, as with the other pharosstatus.app addresses.
+        config(['pharos.security_url' => '']);
+        $this->actingAs($this->admin)->get('/admin/updates')->assertOk()->assertDontSee('pharosstatus.app/security');
+    }
+
     public function test_the_updates_screen_drops_the_security_card_once_the_fix_is_installed(): void
     {
         config(['pharos.version' => '1.4.3']);

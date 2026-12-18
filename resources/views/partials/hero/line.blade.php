@@ -4,7 +4,7 @@
 <h1>{{ $hero['headline'] }}</h1>
 @include('partials.hero.facts', ['checked' => false])
 @include('partials.hero.latest')
-<div class="trace" style="--past:{{ $line['past'] }}%">
+<div class="trace{{ $line['next'] || $line['ends'] ? ' has-future' : '' }}" style="--past:{{ $line['past'] }}%">
   <div class="past when">
     <span class="label">{{ __('Past :n hours', ['n' => \App\Services\Hero\LineScene::HOURS]) }}</span>
     <span class="line ok"></span>

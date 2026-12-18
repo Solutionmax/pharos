@@ -112,7 +112,7 @@ class BrandingScreenTest extends TestCase
             'supported' => [[License::FEATURE_BRAND_PACK, License::FEATURE_MULTI_PAGES], 5],
             'commercial' => [[License::FEATURE_BRAND_PACK, License::FEATURE_MULTI_PAGES]],
         ];
-        $portal = 'https://pharos.solutionmax.net/account/buy/';
+        $portal = 'https://pharosstatus.app/account/buy/';
 
         foreach ($cases as $current => $key) {
             $key === [] ? Setting::put('license.key', null) : $this->license(...$key);
@@ -120,7 +120,7 @@ class BrandingScreenTest extends TestCase
 
             $html = $this->actingAs($this->admin)->get('/admin/branding')->assertOk()
                 ->assertSeeInOrder(['Free', 'Always', 'Brand pack', 'One time', 'Supported', 'Yearly', 'Up to 5 status pages', 'Commercial', 'Yearly', 'Unlimited status pages'])
-                ->assertSee('href="https://pharos.solutionmax.net/#pricing"', false)
+                ->assertSee('href="https://pharosstatus.app/#pricing"', false)
                 ->assertSee('Compare plans')
                 ->getContent();
 
@@ -190,7 +190,7 @@ class BrandingScreenTest extends TestCase
             ->assertSee('Active, kept')
             ->assertSee('Ended')
             ->assertSee('The term ended on')
-            ->assertSee('the Brand pack stays')
+            ->assertSee('The Brand pack is yours to keep.')
             ->assertSee('new pages cannot be created and archived pages cannot be reactivated');
     }
 

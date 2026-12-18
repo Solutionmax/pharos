@@ -309,7 +309,7 @@ dialog.modal .panel{margin:0}
 .locked{border:1px dashed var(--line);background:var(--bg-tint);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px}
 .pro{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--brand);border:1px solid var(--brand);border-radius:6px;padding:2px 8px;white-space:nowrap}
 .callout{position:relative;border-left:3px solid var(--brand);background:var(--brand-soft);margin-top:22px;padding:14px 18px 12px;border-radius:0 12px 12px 0;font-size:13px;line-height:1.6;color:var(--ink-2);max-width:68ch}
-.callout::before{content:'Good to know';display:block;font:600 10.5px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--brand);margin-bottom:8px}
+.callout::before{content:{!! json_encode(__('Good to know'), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!};display:block;font:600 10.5px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--brand);margin-bottom:8px}
 .callout.warn::before{content:'Careful';color:var(--amber)}
 .callout p{margin:0 0 8px}.callout p:last-child{margin-bottom:0}
 /* Brand previews: the padding sits on the frame, never on the image — an <img> with padding under

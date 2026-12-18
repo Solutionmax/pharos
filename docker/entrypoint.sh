@@ -86,6 +86,17 @@ as_web php artisan config:cache
 as_web php artisan route:cache
 as_web php artisan view:cache
 
+# A scheduler that was stopped halfway through a task (an update, a restart) leaves that
+# task's overlap lock behind, and the task then waits up to ten minutes: no checks, and the
+# admin says nothing is being checked. Only one scheduler runs, so at its start every lock
+# is stale.
+case " $* " in
+    *" schedule:work "*)
+        as_web php artisan schedule:clear-cache \
+            || echo "pharos: could not clear old scheduler locks; checks resume within ten minutes." >&2
+        ;;
+esac
+
 exec 9>&-
 
 # The scheduler's healthcheck allows a fresh container a few minutes for its first run.

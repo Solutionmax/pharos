@@ -1,6 +1,6 @@
 # Monitoring, remote backups and passkeys
 
-HTTP monitors capture the leaf certificate expiry from the same verified, pinned HTTP request. Certificates with 14 days or less show a renewal warning in the administration form; certificates with 3 days or less set Degraded performance. A notification destination that chose **Certificate expiring** hears about it at 14 days and again at 3 days, once each per expiry date (see [notifications](notifications.md)). Expired, untrusted and hostname-invalid certificates fail the check. Redirects are not followed. A response is capped at 1 MiB, compression is disabled, and optional expected text must occur exactly in the response. Targets must be HTTP(S), a TCP host/port, or a DNS record name. DNS supports A, AAAA, CNAME, MX and TXT; MX expectations are `priority hostname`, and split TXT character strings are joined. IPv6 comparisons use packed addresses. The 24-hour latency chart groups measured data in 288 five-minute buckets and leaves missing buckets empty. Public charts are opt-in per component and show no target or check message.
+HTTP monitors capture the leaf certificate expiry from the same verified, pinned HTTP request. Certificates with 14 days or less show a renewal warning in the administration form; certificates with 3 days or less set Degraded performance. A notification destination that chose **Certificate expiring** hears about it at 14 days and again at 3 days, once each per expiry date (see [notifications](notifications.md)). Expired, untrusted and hostname-invalid certificates fail the check. Since 1.5.5 an HTTP check follows up to five redirects within its one timeout, and every redirect target gets the same address check as the target before anything is sent to it (never this machine or link local, and a private network only when the target itself is on one); only a 2xx at the end is up, the result says where the redirects ended, and the certificate expiry is the earliest one along the way. A response is capped at 1 MiB, compression is disabled, and optional expected text must occur exactly in the last response. Targets must be HTTP(S), a TCP host/port, or a DNS record name. DNS supports A, AAAA, CNAME, MX and TXT; MX expectations are `priority hostname`, and split TXT character strings are joined. IPv6 comparisons use packed addresses. The 24-hour latency chart groups measured data in 288 five-minute buckets and leaves missing buckets empty. Public charts are opt-in per component and show no target or check message.
 
 ## Slow limit
 
@@ -41,6 +41,8 @@ A check (HTTP or TCP) or a notification destination on a private network turns t
 - This machine and link local (cloud metadata) stay refused for everyone.
 
 Turning the setting off stops private checks and destinations that an editor saved. To keep one, open it and save it again as an installation administrator.
+
+When the server sets `HTTP_PROXY` or `HTTPS_PROXY`, checks go through that proxy and the proxy looks up the address itself, so the protection against internal addresses then depends on the proxy.
 
 ## Probe locations
 

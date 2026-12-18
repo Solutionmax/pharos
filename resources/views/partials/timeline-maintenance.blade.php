@@ -37,7 +37,7 @@
         @elseif ($isLive)
           <b>{{ __('Maintenance in progress') }} · {{ __('until :time', ['time' => $ends]) }} · <span class="when">{{ $strip['left'] }}</span></b>
         @else
-          {{ __('Scheduled maintenance') }} · <time datetime="{{ $start->toIso8601String() }}">{{ $start->translatedFormat('D j M, H:i') }} {{ __('to') }} {{ $ends }}</time>
+          {{ __('Scheduled maintenance') }} · <time datetime="{{ $start->toIso8601String() }}">{{ __(':start to :end', ['start' => $start->translatedFormat('D j M, H:i'), 'end' => $ends]) }}</time>
         @endif
       </span>
     </header>

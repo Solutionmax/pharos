@@ -32,7 +32,7 @@ $journey = [
 <div class="pi">
   <aside class="pi-rail">
     @include('partials.logo', ['size' => 30])
-    <div class="pi-tag">{{ __('Setup ·') }} {{ config('pharos.version') }}</div>
+    <div class="pi-tag">{{ __('Setup · :version', ['version' => config('pharos.version')]) }}</div>
     <ol class="pi-steps" data-pi-steps>
       <span class="pi-fill" data-pi-fill aria-hidden="true"></span>
       @foreach ($journey as $i => [$label, $hint])

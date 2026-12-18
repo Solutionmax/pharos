@@ -60,10 +60,13 @@ class CheckHistory
         }
 
         $ms = $run->latency_ms;
+        // An HTTP check that got its answer elsewhere says where (Probe): a site that
+        // only redirects is up, and this is where its owner sees that it moved.
+        $moved = str_starts_with((string) $run->message, 'Redirected to ') ? ' · '.Str::limit((string) $run->message, self::ERROR_CHARS) : '';
 
         return [
             'tone' => $ms !== null && $ms > $slowAbove ? 'w' : 'ok',
-            'tip' => $time.' · '.($ms === null ? 'ok' : number_format($ms).' ms'),
+            'tip' => $time.' · '.($ms === null ? 'ok' : number_format($ms).' ms').$moved,
         ];
     }
 

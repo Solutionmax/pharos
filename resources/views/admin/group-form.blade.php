@@ -2,9 +2,9 @@
 @section('title', $group->exists ? 'Edit service' : 'Add a service')
 @section('content')
 @include('partials.pagehead', [
-  'title' => $group->exists ? 'Edit '.$group->name : 'Add a service',
+  'title' => $group->exists ? __('Edit :name', ['name' => $group->name]) : 'Add a service',
   'sub' => $group->exists
-      ? $group->components_count.' '.\App\Services\Localization::plural('component', $group->components_count).' in this service'
+      ? trans_choice(':count component in this service|:count components in this service', $group->components_count)
       : null,
   'back' => ['url' => $listUrl, 'label' => __('Services')],
 ])

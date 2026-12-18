@@ -23,7 +23,7 @@
         <div class="op-inc-title">
           <div class="op-pills">
             <span class="op-pill st-m">{{ __($maintenance->stateLabel()) }}</span>
-            <span class="op-pill">{{ $state === 'in_progress' ? __('Ends ').$maintenance->ends_at->diffForHumans() : __('Starts ').$maintenance->starts_at->diffForHumans() }}</span>
+            <span class="op-pill">{{ $state === 'in_progress' ? __('Ends :time', ['time' => $maintenance->ends_at->diffForHumans()]) : __('Starts :time', ['time' => $maintenance->starts_at->diffForHumans()]) }}</span>
           </div>
           <h3>{{ $maintenance->title }}</h3>
           <p class="op-when">
@@ -37,8 +37,8 @@
           <div class="op-acts">
             <a class="btn ghost op-sm" href="{{ \App\Services\PageUrls::route('admin.maintenance.edit', $maintenance) }}">{{ __('Edit') }}</a>
             <form method="POST" action="{{ \App\Services\PageUrls::route('admin.maintenance.cancel', $maintenance) }}"
-                  data-confirm-title="Cancel {{ $maintenance->title }}?"
-                  data-confirm="{{ $state === 'in_progress' ? __('The window stops now and the affected components go back to how they were.') : __('Nothing will be started or announced for this window.') }} Destinations that were told about it hear that it is cancelled."
+                  data-confirm-title="{{ __('Cancel :name?', ['name' => $maintenance->title]) }}"
+                  data-confirm="{{ $state === 'in_progress' ? __('The window stops now and the affected components go back to how they were.') : __('Nothing will be started or announced for this window.') }} {{ __('Destinations that were told about it hear that it is cancelled.') }}"
                   data-confirm-action="{{ __('Cancel maintenance') }}">
               @csrf
               <button class="btn ghost op-sm" type="submit">{{ __('Cancel') }}</button>
@@ -57,9 +57,9 @@
         </span>
         <span class="op-dim">
           @if ($maintenance->announced_at)
-            {{ __('Announced') }} {{ $maintenance->announced_at->translatedFormat('j M H:i') }}
+            {{ __('Announced :time', ['time' => $maintenance->announced_at->translatedFormat('j M H:i')]) }}
           @elseif ($maintenance->announce_minutes > 0)
-            {{ __('Announces') }} {{ \Illuminate\Support\Str::lower(\App\Models\Maintenance::LEAD_TIMES[$maintenance->announce_minutes] ?? '') }}
+            {{ __('Announces :lead', ['lead' => __(\App\Models\Maintenance::LEAD_TIMES[$maintenance->announce_minutes] ?? '')]) }}
           @else
             {{ __('Not announced') }}
           @endif

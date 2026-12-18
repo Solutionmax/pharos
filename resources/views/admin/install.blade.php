@@ -20,7 +20,7 @@
         <input class="pi-inp" id="setup_key" name="setup_key" type="password" required autocomplete="off"
                @if ($keyError) aria-invalid="true" aria-describedby="setup_key-error setup_key-help" autofocus @endif>
         @if ($keyError)<span class="pi-err" id="setup_key-error">{{ $keyError }}</span>@endif
-        <span class="pi-help" id="setup_key-help">{{ __('The same key you unlocked the installer with. You can also read') }} <code>{{ $setupKeyPath }}</code> {{ __('with your hosting File Manager. It is never shown to visitors.') }}</span>
+        <span class="pi-help" id="setup_key-help">{!! __('The same key you unlocked the installer with. You can also read :file with your hosting File Manager. It is never shown to visitors.', ['file' => '<code>'.e($setupKeyPath).'</code>']) !!}</span>
       </div>
 
       <div class="pi-field">

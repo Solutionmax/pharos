@@ -277,17 +277,20 @@ class StatusPageController extends Controller
     /**
      * The style of the headline and what it draws, or the classic headline when the style has
      * nothing to draw from: Horizon without a measured response time, Core without a service.
+     * With the services list switched off the page names no service: Core, which is the list of
+     * services, falls back to the classic headline, and Horizon draws its line without the name.
      *
      * @return array{heroStyle: string, heroScene: ?array}
      */
     protected function heroScene(string $style, array $modules, Carbon $now, Collection $open, Collection $live, ?Maintenance $next, Collection $groups, Collection $loose): array
     {
+        $named = $modules['page.show_services'];
         $scene = match ($style) {
             HeroStyle::LINE => LineScene::build($now, $this->recentIncidents($modules, $now)->concat($open->whereNull('id')), $open->first(), $live, $next),
             HeroStyle::HORIZON => ($source = HorizonScene::source($loose, $groups))
-                ? app(HorizonScene::class)->build($source, $now, $open->first(), $live)
+                ? ['named' => $named] + app(HorizonScene::class)->build($source, $now, $open->first(), $live)
                 : null,
-            HeroStyle::CORE => ($core = CoreScene::build($groups, $loose, $open, $live, $next, $now))['nodes'] !== [] ? $core : null,
+            HeroStyle::CORE => $named && ($core = CoreScene::build($groups, $loose, $open, $live, $next, $now))['nodes'] !== [] ? $core : null,
             default => null,
         };
 

@@ -4,7 +4,7 @@
   $flowNodes = [
       'in' => ['route' => 'admin.integrations.in', 'title' => __('Your monitoring'), 'sub' => __('Checks, n8n, scripts, jobs'),
           'icon' => '<path d="M3 12h4l3-8 4 16 3-8h4"/>'],
-      'core' => ['route' => 'admin.integrations.tokens', 'title' => __('Pharos · ').$flowPage->name, 'sub' => __('Status, incidents, API tokens'),
+      'core' => ['route' => 'admin.integrations.tokens', 'title' => __('Pharos · :page', ['page' => $flowPage->name]), 'sub' => __('Status, incidents, API tokens'),
           'icon' => '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>'],
       'out' => ['route' => 'admin.integrations.out', 'title' => __('Your team'), 'sub' => __('Slack, Teams, phones, workflows'),
           'icon' => '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'],

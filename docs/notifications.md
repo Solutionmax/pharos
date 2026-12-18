@@ -10,7 +10,7 @@ This page covers Slack first, because that is where most teams already look.
 For Telegram, go directly to [Telegram notifications](#telegram-notifications);
 for a push message on a phone, to [Pushover](#pushover-notifications) or
 [ntfy](#ntfy-notifications).
-The [website documentation](https://pharos.solutionmax.net/docs/notifications/)
+The [website documentation](https://pharosstatus.app/docs/notifications/)
 has every destination side by side.
 
 The chain has three links, and each one is worth proving on its own before the

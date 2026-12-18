@@ -189,6 +189,8 @@ class WebhookSubscribersAdminTest extends TestCase
     {
         $this->hook();
         $this->hook('https://203.0.113.33/gone', ['unsubscribed_at' => now()]);
+        $this->hook('https://hooks.example.org/stopped?key=k3y', ['paused_at' => now(), 'webhook_failures' => 5]);
+        $this->hook('https://flaky.example.org/in', ['webhook_failures' => 2]);
         $this->mailbox();
 
         $email = $this->actingAs($this->user)->get('/admin/subscribers/export')->assertOk()->streamedContent();
@@ -197,8 +199,14 @@ class WebhookSubscribersAdminTest extends TestCase
         $this->assertStringNotContainsString('203.0.113', $email);
 
         $hooks = $this->actingAs($this->user)->get('/admin/subscribers/export?channel=webhook')->assertOk()->streamedContent();
-        $this->assertStringContainsString("webhook_url,subscribed_at\n", $hooks);
-        $this->assertStringContainsString('https://203.0.113.30/in?token=s3cret', $hooks);
+        // Only the host: the rest of a webhook address can carry the receiver's token.
+        $this->assertStringContainsString("host,status,paused_at,subscribed_at\n", $hooks);
+        $this->assertMatchesRegularExpression('/^203\.0\.113\.30,active,,\d{4}-/m', $hooks);
+        $this->assertMatchesRegularExpression('/^hooks\.example\.org,paused,\d{4}-[^,]+,\d{4}-/m', $hooks);
+        $this->assertMatchesRegularExpression('/^flaky\.example\.org,failing,,/m', $hooks);
+        $this->assertStringNotContainsString('s3cret', $hooks);
+        $this->assertStringNotContainsString('k3y', $hooks);
+        $this->assertStringNotContainsString('https://', $hooks);
         $this->assertStringNotContainsString('203.0.113.33', $hooks);
         $this->assertStringNotContainsString('ann@example.net', $hooks);
         $this->assertSame(2, AuditEntry::where('action', 'subscribers.exported')->count());

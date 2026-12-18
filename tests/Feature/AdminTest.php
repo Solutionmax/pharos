@@ -385,6 +385,60 @@ class AdminTest extends TestCase
             ->assertSee('Nothing is being checked');
     }
 
+    /** Shared hosting and zip installs: the scheduler is one cron line, so the warning shows that line. */
+    public function test_without_docker_the_stalled_scheduler_warning_gives_the_cron_line(): void
+    {
+        $this->freezeTime();
+        config(['pharos.update.status_file' => storage_path('app/testing/no-such-update-status.json')]);
+        $this->stalledScheduler();
+
+        $this->actingAs($this->user)->get('/admin/components')->assertOk()
+            ->assertSee('The scheduler last ran 7 minutes ago. It should run every minute.')
+            ->assertSee('Add this one line to cron:')
+            ->assertSee('* * * * * '.app(CronSetup::class)->command())
+            ->assertSee('database is locked')
+            ->assertDontSee('docker compose');
+
+        // No CLI PHP known: say how to find the line instead of printing a wrong one.
+        $this->mock(CronSetup::class, fn ($mock) => $mock->shouldReceive('php')->andReturn(null));
+        $this->actingAs($this->user)->get('/admin/components')->assertOk()
+            ->assertSee('then run <code>php artisan pharos:cron</code> with that PHP: it shows the line to add to cron.', false)
+            ->assertDontSee('* * * * *');
+    }
+
+    /** Docker runs schedule:work in a container of its own: a cron line there would be wrong advice. */
+    public function test_on_docker_the_stalled_scheduler_warning_points_at_the_scheduler_container(): void
+    {
+        $this->freezeTime();
+        $status = tempnam(sys_get_temp_dir(), 'ota');
+        file_put_contents($status, json_encode(['host' => 'docker', 'version' => '1.5.5']));
+        config(['pharos.update.status_file' => $status]);
+        $this->stalledScheduler();
+
+        try {
+            $this->actingAs($this->user)->get('/admin/components')->assertOk()
+                ->assertSee('Nothing is being checked.')
+                ->assertSee('The scheduler last ran 7 minutes ago. It should run every minute.')
+                ->assertSee('On Docker the checks run in the scheduler container.')
+                ->assertSee('Run <code>docker compose ps</code> on the Docker host: the scheduler service should be Up and healthy.', false)
+                ->assertSee('If it is not, start it with <code>docker compose up -d</code>.', false)
+                ->assertSee('database is locked')
+                ->assertDontSee('Add this one line to cron')
+                ->assertDontSee('pharos:cron')
+                ->assertDontSee('* * * * *');
+        } finally {
+            @unlink($status);
+        }
+    }
+
+    private function stalledScheduler(): void
+    {
+        $component = Component::create(['name' => 'web-01', 'source' => 'check']);
+        Check::create(['component_id' => $component->id, 'type' => 'http', 'target' => 'https://example.net/']);
+        Setting::put('checks.last_run_at', now()->subMinutes(7)->toIso8601String());
+        Setting::put('checks.last_error', 'database is locked');
+    }
+
     public function test_a_running_scheduler_says_nothing_and_neither_does_an_install_without_checks(): void
     {
         // Nothing to check yet: the warning would be noise on a fresh install.

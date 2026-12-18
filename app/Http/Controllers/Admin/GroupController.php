@@ -80,14 +80,14 @@ class GroupController extends Controller
             return response()->json(['id' => $group->id, 'name' => $group->name], 201);
         }
 
-        return redirect()->to($this->back($request))->with('status', "Service \"{$data['name']}\" added.");
+        return redirect()->to($this->back($request))->with('status', __('Service ":name" added.', ['name' => $data['name']]));
     }
 
     public function update(Request $request, ComponentGroup $group)
     {
         $group->update($this->validated($request));
 
-        return redirect()->to($this->back($request))->with('status', "Service \"{$group->name}\" saved.");
+        return redirect()->to($this->back($request))->with('status', __('Service ":name" saved.', ['name' => $group->name]));
     }
 
     public function destroy(Request $request, ComponentGroup $group)
@@ -107,8 +107,8 @@ class GroupController extends Controller
         return redirect()->to($this->back($request))->with(
             'status',
             $orphans > 0
-                ? "Service \"{$name}\" deleted. {$orphans} ".str('component')->plural($orphans).' kept, now ungrouped.'
-                : "Service \"{$name}\" deleted.",
+                ? trans_choice('Service ":name" deleted. :count component kept, now ungrouped.|Service ":name" deleted. :count components kept, now ungrouped.', $orphans, ['name' => $name])
+                : __('Service ":name" deleted.', ['name' => $name]),
         );
     }
 

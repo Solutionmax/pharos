@@ -73,7 +73,7 @@ class TwoFactorController extends Controller
         $spent = $this->totp->verify($user->totp_secret, $code) !== null;
 
         throw ValidationException::withMessages([
-            'code' => $spent ? 'That code has already been used. Wait for the next one.' : 'That code did not match.',
+            'code' => $spent ? __('That code has already been used. Wait for the next one.') : __('That code did not match.'),
         ]);
     }
 

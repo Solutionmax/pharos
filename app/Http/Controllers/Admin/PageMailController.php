@@ -81,14 +81,14 @@ class PageMailController extends Controller
             // to a page admin, "refused" against "timed out" would make this a port probe.
             return redirect()->to(PageUrls::route('admin.mail.edit'))
                 ->withErrors(['mail' => $user->isAdmin()
-                    ? 'Test email failed: '.$e->getMessage()
+                    ? __('Test email failed: :reason', ['reason' => $e->getMessage()])
                     : 'Test email failed. Check this page’s delivery settings and the server log.']);
         }
 
         Audit::record('page.mail_test', $user);
 
         return redirect()->to(PageUrls::route('admin.mail.edit'))
-            ->with('status', "Test email sent to {$user->email}.");
+            ->with('status', __('Test email sent to :email.', ['email' => $user->email]));
     }
 
     /** Why this user may not send through the page's own SMTP host, or null. */

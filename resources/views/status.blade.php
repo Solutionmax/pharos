@@ -292,7 +292,7 @@
       @if ($chrome)<span id="live-refresh" class="live-refresh">{{ __('Refreshes every 30 seconds') }}</span>@endif
     </div>
     @unless ($branding->creditHidden())
-      <p class="sign">{{ __('This page runs on Pharos.') }} {{ __('Status pages you host yourself.') }} <a href="https://pharos.solutionmax.net" rel="noopener">pharos.solutionmax.net</a></p>
+      <p class="sign">{{ __('This page runs on Pharos.') }} {{ __('Status pages you host yourself.') }} <a href="https://pharosstatus.app" rel="noopener">pharosstatus.app</a></p>
     @endunless
   </footer>
 </div></div>

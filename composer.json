@@ -9,18 +9,18 @@
         "laravel",
         "self-hosted"
     ],
-    "homepage": "https://pharos.solutionmax.net",
+    "homepage": "https://pharosstatus.app",
     "license": "AGPL-3.0-only",
     "authors": [
         {
             "name": "Raymon (SolutionMAX)",
-            "email": "mail@solutionmax.net",
+            "email": "support@solutionmax.net",
             "homepage": "https://solutionmax.net"
         }
     ],
     "support": {
         "issues": "https://github.com/Solutionmax/pharos/issues",
-        "docs": "https://pharos.solutionmax.net/docs.html",
+        "docs": "https://pharosstatus.app/docs.html",
         "source": "https://github.com/Solutionmax/pharos"
     },
     "$schema": "https://getcomposer.org/schema.json",

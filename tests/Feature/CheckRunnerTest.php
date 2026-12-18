@@ -14,6 +14,7 @@ use App\Models\IncidentUpdate;
 use App\Models\Setting;
 use App\Models\UptimeDay;
 use App\Models\User;
+use App\Services\CheckHistory;
 use App\Services\CheckRunner;
 use App\Services\OutgoingWebhook;
 use App\Services\Probe;
@@ -73,12 +74,26 @@ class CheckRunnerTest extends TestCase
         return new CheckRunner(new FakeProbe($ok, $ok ? 'HTTP 200' : 'No response'), app(OutgoingWebhook::class));
     }
 
+    /** A check that is up only because it followed a redirect shows where it ended in the history strip. */
+    public function test_the_history_strip_shows_where_a_redirect_ended(): void
+    {
+        $check = $this->makeCheck();
+        (new CheckRunner(new FakeProbe(true, 'Redirected to https://example.org/ (1 redirect)'), app(OutgoingWebhook::class)))->runOne($check);
+
+        $tip = CheckHistory::strip($check->component)['beats'][0]['tip'];
+
+        $this->assertStringEndsWith(' · 12 ms · Redirected to https://example.org/ (1 redirect)', $tip);
+    }
+
     /** The title says what went wrong, as the first update does; "unreachable" only when it was. */
     public function test_the_incident_title_follows_the_cause(): void
     {
         $titles = [
             'HTTP 503' => 'web-06 returns errors',
+            'HTTP 404, redirected to https://example.org/old (1 redirect)' => 'web-06 returns errors',
             'Expected text is missing' => 'web-06 shows unexpected content',
+            'Expected text is missing, redirected to https://example.org/ (2 redirects)' => 'web-06 shows unexpected content',
+            'Redirect refused: target is never allowed' => 'web-06 unreachable',
             'Expected DNS record is missing' => 'web-06 DNS record is wrong',
             'Never reported in' => 'web-06 missed its check in',
             'No heartbeat since 10:00' => 'web-06 missed its check in',
@@ -298,10 +313,15 @@ class CheckRunnerTest extends TestCase
         foreach ([
             'Timed out' => 'web-06 did not answer within 7 seconds. We are looking into it.',
             'HTTP 503' => 'web-06 answered with an error (HTTP 503). We are looking into it.',
+            'HTTP 404, redirected to https://example.org/old (1 redirect)' => 'web-06 answered with an error (HTTP 404). We are looking into it.',
+            'Redirect refused: target is on a private network' => 'web-06 could not be checked. We are looking into it.',
+            'Too many redirects' => 'web-06 could not be checked. We are looking into it.',
+            'Redirect loop' => 'web-06 could not be checked. We are looking into it.',
             'Name does not resolve' => 'web-06 could not be reached (its address could not be found). We are looking into it.',
             'TLS certificate problem' => 'web-06 could not be reached (a problem with its security certificate). We are looking into it.',
             'Connection refused' => 'web-06 could not be reached (the connection was refused). We are looking into it.',
             'Expected text is missing' => 'web-06 answered, but without the content we expect. We are looking into it.',
+            'Expected text is missing, redirected to https://example.org/ (1 redirect)' => 'web-06 answered, but without the content we expect. We are looking into it.',
             'No heartbeat since 3 hours ago' => 'web-06 did not check in on time. We are looking into it.',
             'Location quorum failed' => 'web-06 could not be reached from most of our check locations. We are looking into it.',
             'No route to host' => 'web-06 could not be reached. We are looking into it.',

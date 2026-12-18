@@ -13,17 +13,17 @@
   $activeWeek = collect($lastSeen)->filter(fn ($seen) => $seen->greaterThan($weekAgo))->count();
   $seenLabel = function ($u) use ($lastSeen, $sessionsKnown) {
       if (! $sessionsKnown) {
-          return 'Unknown';
+          return __('Unknown');
       }
       $seen = $lastSeen[$u->id] ?? null;
       if (! $seen) {
-          return 'Not signed in';
+          return __('Not signed in');
       }
       if ($seen->greaterThan(now()->subMinutes(5))) {
-          return 'Now';
+          return __('Now');
       }
 
-      return $seen->isToday() ? 'Today '.$seen->format('H:i') : ($seen->isYesterday() ? 'Yesterday' : $seen->diffForHumans());
+      return $seen->isToday() ? __('Today :time', ['time' => $seen->format('H:i')]) : ($seen->isYesterday() ? __('Yesterday') : $seen->diffForHumans());
   };
 @endphp
 
@@ -37,9 +37,9 @@
 
 <div class="pp-kpis">
   <div class="pp-kpi"><span class="k">{{ __('Accounts') }}</span><div class="v">{{ $users->count() }}</div>
-    <span class="n">{{ $admins }} {{ \App\Services\Localization::plural('administrator', $admins) }}, {{ $users->count() - $admins }} {{ \App\Services\Localization::plural('user', $users->count() - $admins) }}</span></div>
+    <span class="n">{{ trans_choice(':count administrator|:count administrators', $admins) }}, {{ trans_choice(':count user|:count users', $users->count() - $admins) }}</span></div>
   <div class="pp-kpi"><span class="k">{{ __('Two factor') }}</span><div class="v" @if ($withTwoFactor < $users->count()) style="color:var(--amber-ink)" @endif>{{ $withTwoFactor }}/{{ $users->count() }}</div>
-    <span class="n">{{ $users->count() - $withTwoFactor === 0 ? __('Every account') : ($users->count() - $withTwoFactor).' '.\App\Services\Localization::plural('account', $users->count() - $withTwoFactor).__(' without') }}</span></div>
+    <span class="n">{{ $users->count() - $withTwoFactor === 0 ? __('Every account') : trans_choice(':count account without|:count accounts without', $users->count() - $withTwoFactor) }}</span></div>
   <div class="pp-kpi"><span class="k">{{ __('Without access') }}</span><div class="v">{{ $withoutAccess }}</div><span class="n">{{ __('Can sign in, sees no page') }}</span></div>
   <div class="pp-kpi"><span class="k">{{ __('Active this week') }}</span><div class="v">{{ $sessionsKnown ? $activeWeek : __('Unknown') }}</div>
     <span class="n">{{ $sessionsKnown ? __('Signed in during the last 7 days') : __('Needs database sessions') }}</span></div>
@@ -66,7 +66,7 @@
         </div>
         <div class="pp-badges">
           @if ($user->isAdmin())
-            <span class="pp-acc" style="padding-left:9px">{{ __('All pages') }} <em>{{ __('· administrator') }}</em></span>
+            <span class="pp-acc" style="padding-left:9px">{{ __('All pages') }} <em>· {{ __('administrator') }}</em></span>
           @else
             @forelse ($assigned as $assignedPage)
               <span class="pp-acc">@include('partials.page-tag', ['tagPage' => $assignedPage]) {{ $assignedPage->name }} <em>· {{ __($roleNames[$assignedPage->pivot->role] ?? $assignedPage->pivot->role) }}</em></span>
@@ -89,14 +89,14 @@
         <div class="pp-act">
           <button type="button" class="btn ghost" data-dialog="user-edit-{{ $user->id }}" aria-haspopup="dialog">{{ __('Edit access') }}</button>
           <details class="pp-more">
-            <summary aria-label="More for {{ $user->name }}">{{ __('…') }}</summary>
+            <summary aria-label="{{ __('More for :name', ['name' => $user->name]) }}">{{ __('…') }}</summary>
             <div class="pp-menu">
               <form method="POST" action="{{ route('admin.users.invite', $user) }}">@csrf
                 <button type="submit">{{ __('Send a new invitation') }}</button>
               </form>
               @unless ($user->is($me))
                 <form method="POST" action="{{ route('admin.users.destroy', $user) }}"
-                      data-confirm-title="Remove {{ $user->name }}?"
+                      data-confirm-title="{{ __('Remove :name?', ['name' => $user->name]) }}"
                       data-confirm="{{ __('They lose access <strong>immediately</strong> and any open session stops working. Nothing they created is deleted.') }}"
                       data-confirm-action="{{ __('Remove account') }}">
                   @csrf @method('DELETE')

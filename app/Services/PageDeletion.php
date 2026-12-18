@@ -93,12 +93,12 @@ class PageDeletion
             $total = (int) ($counts[$label] ?? 0);
 
             if ($total > 0) {
-                $parts[] = $total.' '.Str::plural(Str::singular($label), $total);
+                $parts[] = $total.' '.Localization::plural(Str::singular($label), $total);
             }
         }
 
         $last = array_pop($parts);
 
-        return $parts === [] ? (string) $last : implode(', ', $parts).' and '.$last;
+        return $parts === [] ? (string) $last : __(':list and :last', ['list' => implode(', ', $parts), 'last' => $last]);
     }
 }

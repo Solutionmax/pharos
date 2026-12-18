@@ -214,7 +214,9 @@ class BrandingController extends Controller
         $plan = LicencePlan::read($this->license);
 
         return redirect()->to(PageUrls::route('admin.branding'))
-            ->with('status', 'Key activated'.($to ? ' for '.$to : '').'. Plan: '.$plan->name().'.'.$this->pagesLine($plan));
+            ->with('status', ($to
+                ? __('Key activated for :to. Plan: :plan.', ['to' => $to, 'plan' => $plan->name()])
+                : __('Key activated. Plan: :plan.', ['plan' => $plan->name()])).$this->pagesLine($plan));
     }
 
     /** " Status pages: 1 + 3 from the Pages pack." after the plan, for a key that carries packs. */

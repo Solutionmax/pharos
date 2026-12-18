@@ -10,18 +10,18 @@
 <div class="page-context">
   <div>
     @include('partials.page-tag', ['tagPage' => $mailPage])
-    <h2>{{ __('Email for') }} {{ $mailPage->name }}</h2>
+    <h2>{{ __('Email for :page', ['page' => $mailPage->name]) }}</h2>
     <p>{{ __('Only this page’s subscriber confirmations and incident notifications use these settings.') }}</p>
     <p class="mono" style="margin-top:4px;overflow-wrap:anywhere">{{ $mailPage->publicUrl() }}</p>
   </div>
   @if (auth()->user()->isAdmin())<a class="btn ghost" href="{{ route('admin.pages.index') }}">{{ __('Choose another page') }}</a>@endif
 </div>
 <p class="sub" style="margin-bottom:20px">{{ __('Account emails always use central mail.') }}
-  @if (auth()->user()->isAdmin()){{ __('Configure the shared server once in') }} <a href="{{ route('admin.settings', ['tab' => 'mail']) }}">{{ __('Settings → Central mail') }}</a>.@else {{ __('An installation administrator configures the shared server.') }}@endif
+  @if (auth()->user()->isAdmin()){!! __('Configure the shared server once in :link.', ['link' => '<a href="'.e(route('admin.settings', ['tab' => 'mail'])).'">'.e(__('Settings → Central mail')).'</a>']) !!}@else {{ __('An installation administrator configures the shared server.') }}@endif
   {{ __('This page can use that server with its own sender, or use a separate SMTP server.') }}</p>
 <style>#page-smtp-fields > .fields + .fields{margin-top:16px}</style>
 <div class="panel">
-  <div class="panel-hd"><h3>{{ __('Delivery for') }} {{ $mailPage->name }}</h3></div>
+  <div class="panel-hd"><h3>{{ __('Delivery for :page', ['page' => $mailPage->name]) }}</h3></div>
   <div class="panel-bd">
     <form method="POST" action="{{ \App\Services\PageUrls::route('admin.mail.update') }}" style="display:flex;flex-direction:column;gap:16px">
       @csrf @method('PUT')
@@ -71,7 +71,7 @@
 
       </div>
       <div>
-        <h3 style="font-size:15px">{{ __('Sender for') }} {{ $mailPage->name }}</h3>
+        <h3 style="font-size:15px">{{ __('Sender for :page', ['page' => $mailPage->name]) }}</h3>
         <p class="help">{{ __('With central transport, leave the address and name empty to inherit the central sender. A separate SMTP server requires a from address.') }}</p>
       </div>
       <div class="fields">
@@ -98,16 +98,15 @@
     </form>
 
     <div class="field">
-      <label>{{ __('Currently saved delivery for') }} {{ $mailPage->name }}</label>
-      @php $where = $effective['host'] !== '' ? ' via '.$effective['host'].($effective['port'] !== '' ? ':'.$effective['port'] : '') : ''; @endphp
-      <span class="mono" style="font-size:13px">{{ $effective['mailer'].$where }} {{ __('as') }} {{ $effective['from_name'] }} {{ __('<') }}{{ $effective['from'] }}{{ __('>') }}</span>
+      <label>{{ __('Currently saved delivery for :page', ['page' => $mailPage->name]) }}</label>
+      @include('admin.partials.mail-effective', ['effective' => $effective])
     </div>
 
     <form method="POST" action="{{ \App\Services\PageUrls::route('admin.mail.test') }}">
       @csrf
       <div class="actions">
         <button class="btn ghost" type="submit">{{ __('Send test email') }}</button>
-        <span class="help" style="align-self:center">{{ __('Goes to') }} {{ auth()->user()->email }} {{ __('using the saved settings for') }} {{ $mailPage->name }}{{ __('. Save changes before testing.') }}</span>
+        <span class="help" style="align-self:center">{{ __('Goes to :email using the saved settings for :page. Save changes before testing.', ['email' => auth()->user()->email, 'page' => $mailPage->name]) }}</span>
       </div>
       @error('mail')<span class="help" style="color:var(--red-ink);display:block;margin-top:8px">{{ __($message) }}</span>@enderror
     </form>

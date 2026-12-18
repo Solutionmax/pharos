@@ -18,7 +18,7 @@
     @unless ($adding) @method('PUT') @endunless
     <input type="hidden" name="_drawer" value="{{ $drawerId }}">
     <header>
-      <h2 id="{{ $drawerId }}-title">{{ $adding ? __('Add someone') : __('Edit access for ').$member->name }}</h2>
+      <h2 id="{{ $drawerId }}-title">{{ $adding ? __('Add someone') : __('Edit access for :name', ['name' => $member->name]) }}</h2>
       <button type="button" class="pui-x" data-close aria-label="{{ __('Close') }}">{{ __('×') }}</button>
     </header>
     <div class="bd">
@@ -73,7 +73,7 @@
             @php($value = $oldHere ? old('access.'.$page->id, 'none') : ($current[$page->id] ?? 'none'))
             <div class="pp-mrow">
               <span><b>{{ $page->name }}</b> @include('partials.page-tag', ['tagPage' => $page])</span>
-              <span class="pp-seg" role="radiogroup" aria-label="Role on {{ $page->name }}">
+              <span class="pp-seg" role="radiogroup" aria-label="{{ __('Role on :name', ['name' => $page->name]) }}">
                 @foreach ($roleLabels as $roleValue => $roleLabel)
                   <label><input type="radio" name="access[{{ $page->id }}]" value="{{ $roleValue }}" @checked($value === $roleValue)><span>{{ __($roleLabel) }}</span></label>
                 @endforeach

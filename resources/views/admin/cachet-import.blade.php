@@ -14,13 +14,14 @@
   </div>
 </section>
 @if(isset($preview))
+  @php $resourceLabels = ['groups' => __('Services'), 'components' => __('Components'), 'incidents' => __('Incidents'), 'subscribers' => __('Subscribers')]; @endphp
   <section class="op-card">
     <header><h3>{{ __('Import preview') }}</h3></header>
-    <div class="scroll"><table class="op-table"><thead><tr><th scope="col">{{ __('Resource') }}</th><th scope="col">{{ __('Rows') }}</th></tr></thead><tbody>@foreach($preview['counts'] as $resource => $count)<tr><td>{{ __($resource) }}</td><td class="num">{{ $count }}</td></tr>@endforeach</tbody></table></div>
+    <div class="scroll"><table class="op-table"><thead><tr><th scope="col">{{ __('Resource') }}</th><th scope="col">{{ __('Rows') }}</th></tr></thead><tbody>@foreach($preview['counts'] as $resource => $count)<tr><td>{{ $resourceLabels[$resource] ?? $resource }}</td><td class="num">{{ $count }}</td></tr>@endforeach</tbody></table></div>
     <div class="bd beta-form">
       <p class="op-dim">{{ __('Existing subscriber addresses to preserve') }}: {{ $preview['existing_subscribers'] }}</p>
       @foreach(['groups', 'components', 'incidents'] as $resource)
-        <details class="beta-disclosure"><summary>{{ __($resource) }}<span class="beta-chevron" aria-hidden="true">⌄</span></summary><div class="beta-form"><ul class="import-names">@foreach($preview[$resource] as $name)<li>{{ $name }}</li>@endforeach</ul></div></details>
+        <details class="beta-disclosure"><summary>{{ $resourceLabels[$resource] }}<span class="beta-chevron" aria-hidden="true">⌄</span></summary><div class="beta-form"><ul class="import-names">@foreach($preview[$resource] as $name)<li>{{ $name }}</li>@endforeach</ul></div></details>
       @endforeach
       <p class="op-dim">{{ __('This preview expires after 20 minutes. Import adds records to the selected page; existing groups, components and incidents remain.') }}</p>
       <form method="POST" action="{{ \App\Services\PageUrls::route('admin.integrations.cachet.apply') }}">

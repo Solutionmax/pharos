@@ -3,7 +3,7 @@
 @section('content')
 @include('partials.pagehead', [
   'title' => $incident->name,
-  'sub' => __('Started ').$incident->occurred_at->translatedFormat('j M Y H:i').' · '.__($incident->status->label()).' · '.__($incident->impact->label()).' '.__('impact'),
+  'sub' => __('Started :time', ['time' => $incident->occurred_at->translatedFormat('j M Y H:i')]).' · '.__($incident->status->label()).' · '.__($incident->impact->label().' impact'),
   'back' => ['url' => \App\Services\PageUrls::route('admin.incidents'), 'label' => __('Incidents')],
 ])
 
@@ -58,12 +58,12 @@
 
   <div class="op-side">
     <section class="op-card" aria-labelledby="timeline-title">
-      <header><h3 id="timeline-title">{{ __('Timeline') }}</h3><span class="hint">{{ $incident->updates->count() }} {{ __('so far') }}</span></header>
+      <header><h3 id="timeline-title">{{ __('Timeline') }}</h3><span class="hint">{{ __(':count so far', ['count' => $incident->updates->count()]) }}</span></header>
       <div class="bd">
         <ol class="op-tl">
           @foreach ($incident->updates as $update)
             <li class="update-entry-lite">
-              <span class="t"><b>{{ __($update->status->label() ?? '') }}</b>{{ $update->created_at->translatedFormat('j M H:i') }}@if ($update->automatic) {{ __('· automatic') }} @endif</span>
+              <span class="t"><b>{{ __($update->status->label() ?? '') }}</b>{{ $update->created_at->translatedFormat('j M H:i') }}@if ($update->automatic) · {{ __('automatic') }} @endif</span>
               <div class="md">{!! $update->messageHtml() !!}</div>
             </li>
           @endforeach

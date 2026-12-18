@@ -57,4 +57,4 @@ into maintaining it.
 
 ---
 
-Questions about any of this: <mail@solutionmax.net>.
+Questions about any of this: <support@solutionmax.net>.

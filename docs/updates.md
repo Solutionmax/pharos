@@ -1,6 +1,6 @@
 # Updates
 
-Every hour Pharos asks `https://pharos.solutionmax.net/releases/latest.json` for the newest
+Every hour Pharos asks `https://pharosstatus.app/releases/latest.json` for the newest
 release. That manifest is signed; Pharos installs nothing whose signature it cannot check, and
 nothing older than what runs. **Updates** in the admin shows the release, its notes and an
 **Install** button.
@@ -60,7 +60,7 @@ current `compose.yaml` once and start it:
 
 ```bash
 # installed with the installer: run it again
-curl -fsSL https://pharos.solutionmax.net/get | sh
+curl -fsSL https://pharosstatus.app/get | sh
 # a clone of the repository
 git pull && docker compose pull && docker compose up -d
 # only compose.yaml and .env

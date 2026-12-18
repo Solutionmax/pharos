@@ -155,7 +155,7 @@
       const aff = $('[data-pv="affects"]', preview);
       aff.hidden = affected.length === 0;
       $('b', aff).textContent = affected.map((c) => c.name).join(', ');
-      $('[data-pv="impact"]', preview).textContent = impact.options[impact.selectedIndex].text + t(" impact");
+      $('[data-pv="impact"]', preview).textContent = t({ minor: 'Minor impact', major: 'Major impact', critical: 'Critical impact' }[impact.value]);
       const hidden = visibility.value !== 'public';
       $('[data-pv="private"]', preview).style.display = hidden ? 'flex' : 'none';
       $('.frame', preview).style.opacity = hidden ? '.55' : '1';

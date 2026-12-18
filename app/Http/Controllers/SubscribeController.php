@@ -185,7 +185,7 @@ class SubscribeController extends Controller
     {
         $this->guardToken($request, $subscriber);
 
-        return view('public.preferences', ['subscriber' => $subscriber, 'components' => PublicComponents::query()->orderBy('position')->get(), 'action' => $request->getRequestUri()]);
+        return view('public.preferences', ['subscriber' => $subscriber, 'components' => PublicComponents::inPageOrder(PublicComponents::query())->get(), 'action' => $request->getRequestUri()]);
     }
 
     public function updatePreferences(Request $request, Subscriber $subscriber)

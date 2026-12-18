@@ -5,6 +5,6 @@
   <div>
     <p class="bx-lock-what">{{ __($what) }}</p>
     @if ($saved)<p class="bx-lock-saved">{{ $saved }}</p>@endif
-    <p class="bx-lock-how">{{ __('Unlocked by the') }} <b>{{ __('Brand pack') }}</b>{{ __(', also included in Supported.') }} <a href="#plan">{{ __('See what this installation has') }}</a></p>
+    <p class="bx-lock-how">{!! __('Unlocked by the :pack, also included in Supported.', ['pack' => '<b>'.e(__('Brand pack')).'</b>']) !!} <a href="#plan">{{ __('See what this installation has') }}</a></p>
   </div>
 </div>

@@ -73,19 +73,19 @@ class UserController extends Controller
         });
 
         if (! $invite) {
-            return redirect()->route('admin.users')->with('status', "{$data['name']} can now sign in.");
+            return redirect()->route('admin.users')->with('status', __(':name can now sign in.', ['name' => $data['name']]));
         }
 
         return $this->sendInvitation($request, $user)
-            ? redirect()->route('admin.users')->with('status', "Invitation sent to {$user->email}.")
-            : redirect()->route('admin.users')->withErrors(['mail' => "{$user->name} was added, but the invitation could not be sent. Check Settings, Central mail, then use Send a new invitation."]);
+            ? redirect()->route('admin.users')->with('status', __('Invitation sent to :email.', ['email' => $user->email]))
+            : redirect()->route('admin.users')->withErrors(['mail' => __(':name was added, but the invitation could not be sent. Check Settings, Central mail, then use Send a new invitation.', ['name' => $user->name])]);
     }
 
     /** A fresh invitation link, for someone who lost or never got the first one. */
     public function invite(Request $request, User $user)
     {
         return $this->sendInvitation($request, $user)
-            ? redirect()->route('admin.users')->with('status', "A new invitation was sent to {$user->email}.")
+            ? redirect()->route('admin.users')->with('status', __('A new invitation was sent to :email.', ['email' => $user->email]))
             : redirect()->route('admin.users')->withErrors(['mail' => 'The invitation could not be sent. Check Settings, Central mail.']);
     }
 
@@ -141,7 +141,7 @@ class UserController extends Controller
             }
         });
 
-        return redirect()->route('admin.users')->with('status', "Access for {$user->name} saved.");
+        return redirect()->route('admin.users')->with('status', __('Access for :name saved.', ['name' => $user->name]));
     }
 
     public function editPages(User $user)
@@ -167,7 +167,7 @@ class UserController extends Controller
             Audit::record('user.page_access_changed', $user, ['pages' => ['from' => $before, 'to' => $after]]);
         });
 
-        return redirect()->route('admin.users')->with('status', "Page access for {$user->name} saved.");
+        return redirect()->route('admin.users')->with('status', __('Page access for :name saved.', ['name' => $user->name]));
     }
 
     private function syncPages(User $user, array $data): void
@@ -223,7 +223,7 @@ class UserController extends Controller
         $user->update(['role' => $role]);
 
         return redirect()->route('admin.users')
-            ->with('status', "{$user->name} is now {$role->label()}.");
+            ->with('status', __(':name is now :role.', ['name' => $user->name, 'role' => __($role->label())]));
     }
 
     public function destroy(Request $request, User $user)
@@ -241,6 +241,6 @@ class UserController extends Controller
         $name = $user->name;
         $user->delete();
 
-        return redirect()->route('admin.users')->with('status', "{$name} removed.");
+        return redirect()->route('admin.users')->with('status', __(':name removed.', ['name' => $name]));
     }
 }

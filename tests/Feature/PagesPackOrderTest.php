@@ -115,7 +115,7 @@ class PagesPackOrderTest extends TestCase
 
         $this->actingAs($this->user)->get('/admin/branding')->assertOk()
             ->assertSee('Status pages: 1 + 3 from the Pages pack, 2 in use')
-            ->assertSee('the page limit is 1 + 3 from the Pages pack')
+            ->assertSee('The page limit is now 1 + 3 from the Pages pack.')
             ->assertDontSee('new pages cannot be created and archived pages cannot be reactivated');
 
         $this->actingAs($this->user)->get('/admin/pages')->assertOk()

@@ -8,6 +8,7 @@ use App\Models\StatusPage;
 use App\Models\User;
 use App\Services\InitialSetup;
 use App\Services\PageContext;
+use App\Services\Registration;
 use App\Services\SetupKeyUnavailable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -100,6 +101,8 @@ class InstallController extends Controller
 
         $stamp = Setting::get('checks.last_run_at');
         $url = (string) config('app.url');
+        // Asked here, so the note for installs from before the registration has nothing to add.
+        $request->user()->dismissNote(Registration::NOTE);
 
         return view('admin.install-done', [
             'site' => (string) Setting::get('brand.name', 'Your status page'),
@@ -113,6 +116,8 @@ class InstallController extends Controller
                 default => (string) config('database.default'),
             },
             'schedulerRunning' => $stamp && Carbon::parse($stamp)->gt(now()->subMinutes(5)),
+            'registration' => Registration::available() ? app(Registration::class)->state() : null,
+            'suggestedDomain' => Registration::suggestedDomain($request->getHost()),
         ]);
     }
 }

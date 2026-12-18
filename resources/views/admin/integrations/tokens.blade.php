@@ -17,7 +17,7 @@
 @if ($canAdministerIntegrations)
 <div class="ix-cols">
   <section class="ix-card" id="integration-tokens" aria-labelledby="tokens-title">
-    <header><h3 id="tokens-title">{{ __('Tokens for') }} {{ $contextPage->name }}</h3><span class="hint">{{ __('A token only works for this page') }}</span></header>
+    <header><h3 id="tokens-title">{{ __('Tokens for :page', ['page' => $contextPage->name]) }}</h3><span class="hint">{{ __('A token only works for this page') }}</span></header>
     @if ($tokens->total() === 0)
       <div class="bd"><p class="op-dim">{{ __('No tokens yet. Create one to let n8n, Uptime Kuma or a script set a status.') }}</p></div>
     @else
@@ -33,7 +33,7 @@
             <td class="num">{{ $token->last_used_at?->diffForHumans() ?? 'never' }}</td>
             <td class="right">
               <form method="POST" action="{{ \App\Services\PageUrls::route('admin.integrations.tokens.destroy', $token) }}"
-                    data-confirm-title="Revoke {{ $token->name }}?"
+                    data-confirm-title="{{ __('Revoke :name?', ['name' => $token->name]) }}"
                     data-confirm="{{ __('Anything still holding this token <strong>stops working straight away</strong>: scripts, integrations, monitors. A replacement is always a different token.') }}"
                     data-confirm-action="{{ __('Revoke token') }}">
                 @csrf @method('DELETE')
@@ -73,7 +73,7 @@
 </div>
 @else
   <section class="ix-card">
-    <header><h3>{{ __('Tokens for') }} {{ $contextPage->name }}</h3></header>
+    <header><h3>{{ __('Tokens for :page', ['page' => $contextPage->name]) }}</h3></header>
     <div class="bd"><div class="ix-note"><span aria-hidden="true">ⓘ</span><span>{{ __('Page administrators create and revoke API tokens. Ask one when a tool needs to read or change this page; the token is then shown to them once.') }}</span></div></div>
   </section>
 @endif

@@ -83,7 +83,7 @@
         <a href="{{ route('admin.pages.edit', $page) }}">{{ __('Edit') }}</a>
         @if (! $page->archived_at && $page->id !== $defaultPageId)
           <form method="POST" action="{{ route('admin.pages.archive', $page) }}"
-                data-confirm-title="Archive {{ $page->name }}?"
+                data-confirm-title="{{ __('Archive :name?', ['name' => $page->name]) }}"
                 data-confirm="{{ __('Its public page and notifications stop. Services, incidents, subscribers and settings are kept.') }}"
                 data-confirm-action="{{ __('Archive page') }}">
             @csrf
@@ -93,11 +93,11 @@
         @if ($page->id !== $defaultPageId)
           @php $lost = \App\Services\PageDeletion::summary($deleteCounts[$page->id] ?? []); @endphp
           <form class="pg-del" method="POST" action="{{ route('admin.pages.destroy', $page) }}"
-                data-confirm-title="Delete {{ $page->name }}?"
-                data-confirm="This permanently deletes the page{!! $lost ? ' and everything on it: <strong>'.$lost.'</strong>' : ' and its settings' !!}. {{ $page->archived_at ? '' : __('Its public page stops working right away. ') }}This cannot be undone.{{ $page->archived_at ? '' : __(' To keep the history, archive the page instead.') }}"
+                data-confirm-title="{{ __('Delete :name?', ['name' => $page->name]) }}"
+                data-confirm="{{ $lost ? __('This permanently deletes the page and everything on it: <strong>:things</strong>.', ['things' => $lost]) : __('This permanently deletes the page and its settings.') }} {{ $page->archived_at ? '' : __('Its public page stops working right away.').' ' }}{{ __('This cannot be undone.') }}{{ $page->archived_at ? '' : ' '.__('To keep the history, archive the page instead.') }}"
                 data-confirm-action="{{ __('Delete page') }}">
             @csrf @method('DELETE')
-            <button type="submit" title="Delete {{ $page->name }}" aria-label="Delete {{ $page->name }}">@include('partials.icon', ['name' => 'trash', 'size' => 13])</button>
+            <button type="submit" title="{{ __('Delete :name', ['name' => $page->name]) }}" aria-label="{{ __('Delete :name', ['name' => $page->name]) }}">@include('partials.icon', ['name' => 'trash', 'size' => 13])</button>
           </form>
         @endif
       </footer>

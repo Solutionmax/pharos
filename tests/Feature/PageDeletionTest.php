@@ -153,7 +153,8 @@ class PageDeletionTest extends TestCase
 
         $out->assertSee('action="'.route('admin.pages.destroy', $page).'"', false);
         $out->assertSee('aria-label="Delete Customer B"', false);
-        $out->assertSee('<strong>1 service, 1 incident and 1 subscriber</strong>', false);
+        // Escaped in the attribute; the dialog reads it back as markup.
+        $out->assertSee('<strong>1 service, 1 incident and 1 subscriber</strong>');
         $out->assertDontSee('action="'.route('admin.pages.destroy', $default).'"', false);
     }
 

@@ -69,7 +69,7 @@ class PageOverview
     public static function duration(?int $minutes): string
     {
         if ($minutes === null) {
-            return 'No data';
+            return __('No data');
         }
         if ($minutes < 60) {
             return $minutes.'m';

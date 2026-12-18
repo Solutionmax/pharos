@@ -35,7 +35,7 @@ class IncidentTemplateController extends Controller
         $template = IncidentTemplate::create($data + ['slug' => $this->uniqueSlug($data['name'])]);
 
         return redirect()->to(PageUrls::route('admin.incidents.templates'))
-            ->with('status', "Template \"{$template->name}\" saved. Use it from Report an incident, or with template={$template->slug} in the API.");
+            ->with('status', __('Template ":name" saved. Use it from Report an incident, or with template=:slug in the API.', ['name' => $template->name, 'slug' => $template->slug]));
     }
 
     /** The slug stays: API clients already call the template by it. */
@@ -44,7 +44,7 @@ class IncidentTemplateController extends Controller
         $template->update($this->validated($request));
 
         return redirect()->to(PageUrls::route('admin.incidents.templates'))
-            ->with('status', "Template \"{$template->name}\" saved.");
+            ->with('status', __('Template ":name" saved.', ['name' => $template->name]));
     }
 
     public function destroy(IncidentTemplate $template)
@@ -53,7 +53,7 @@ class IncidentTemplateController extends Controller
         $template->delete();
 
         return redirect()->to(PageUrls::route('admin.incidents.templates'))
-            ->with('status', "Template \"{$name}\" deleted. API calls that use it now fail with a validation error.");
+            ->with('status', __('Template ":name" deleted. API calls that use it now fail with a validation error.', ['name' => $name]));
     }
 
     /** @return array{name: string, title_template: string, body_template: string} */

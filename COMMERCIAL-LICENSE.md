@@ -60,7 +60,7 @@ shop and the number does not work for you, write anyway.
 
 ## How to get one
 
-Write to <mail@solutionmax.net> with your organisation's name, roughly what you are
+Write to <support@solutionmax.net> with your organisation's name, roughly what you are
 building, and how many installations. You get a quote and, once paid, a signed licence
 key and an invoice.
 

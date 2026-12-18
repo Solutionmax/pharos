@@ -23,12 +23,12 @@
   $accept = fn (array $spec): string => implode(',', array_values(array_unique(array_merge(...array_map(fn ($ext) => $typeMimes[$ext] ?? [], $spec['mimes'])))));
 
   $multiUsed = $plan->pageLimit
-      ? $plan->activePages.' of '.$plan->pageLimit.' '.\App\Services\Localization::plural('page', $plan->pageLimit).' in use'
-      : $plan->activePages.' '.\App\Services\Localization::plural('page', $plan->activePages).' in use, no limit';
+      ? __(':active of :limit pages in use', ['active' => $plan->activePages, 'limit' => $plan->pageLimit])
+      : trans_choice(':count page in use, no limit|:count pages in use, no limit', $plan->activePages);
   $termEnds = $plan->expiresAt?->translatedFormat('j F Y');
   $keepsBrand = $plan->signed(\App\Services\License::FEATURE_BRAND_PACK);
   // What stands under a plan this installation has.
-  $yearly = ($termEnds && ! $plan->expired ? __('Until').' '.$termEnds.' · ' : '').$multiUsed;
+  $yearly = ($termEnds && ! $plan->expired ? __('Until :date', ['date' => $termEnds]).' · ' : '').$multiUsed;
   $owned = [
       'free' => __('Included'),
       'brand_pack' => $plan->expired ? __('Active, kept') : __('Active').' · '.__('no end date'),
@@ -61,7 +61,7 @@
     <div class="bx-pv">
       <div class="bx-pv-hd">
         <span class="bx-live"><span class="dot" aria-hidden="true"></span> {{ __('Live preview') }}</span>
-        <h2 id="bx-pv-title" class="sr-only">{{ __('Live preview of') }} {{ $page->name }}</h2>
+        <h2 id="bx-pv-title" class="sr-only">{{ __('Live preview of :page', ['page' => $page->name]) }}</h2>
         <span class="bx-pv-note" data-pv-dirty>{{ __('Showing what is saved') }}</span>
       </div>
 
@@ -76,9 +76,9 @@
         </div>
       </figure>
 
-      @foreach (['light' => 'Light theme', 'dark' => 'Dark theme'] as $tone => $toneLabel)
+      @foreach (['light' => 'Status page, light theme', 'dark' => 'Status page, dark theme'] as $tone => $caption)
         <figure class="bx-shot">
-          <figcaption>{{ __('Status page,') }} {{ strtolower($toneLabel) }}</figcaption>
+          <figcaption>{{ __($caption) }}</figcaption>
           <div class="bx-site {{ $tone }}" aria-hidden="true">
             <div class="bx-site-top">
               <span class="bx-site-logo">
@@ -124,26 +124,25 @@
             <p><b>{{ __('No licence key yet.') }}</b> {{ __('Everything on this screen marked Free works without one.') }}</p>
           @else
             <p>
-              <b>{{ __('Licensed') }}{{ $plan->issuedTo ? __(' to ').$plan->issuedTo : '' }}.</b>
-              @if ($plan->boundTo) {{ __('Tied to') }} {{ $plan->boundTo }}. @endif
+              <b>{{ $plan->issuedTo ? __('Licensed to :name.', ['name' => $plan->issuedTo]) : __('Licensed.') }}</b>
+              @if ($plan->boundTo) {{ __('Tied to :domain.', ['domain' => $plan->boundTo]) }} @endif
               @if (! $plan->expiresAt)
                 {{ __('This key has no end date.') }}
               @elseif ($plan->expired)
-                {{ __('The term ended on') }} {{ $termEnds }}.
+                {{ __('The term ended on :date.', ['date' => $termEnds]) }}
               @else
-                {{ __('The term runs until') }} {{ $termEnds }}.
+                {{ __('The term runs until :date.', ['date' => $termEnds]) }}
               @endif
             </p>
             @if ($plan->expiresAt)
               <p>
-                {{ $plan->expired ? __('Since then') : __('After that') }}:
-                @if ($keepsBrand) {{ __('the Brand pack stays,') }} @endif
+                @if ($keepsBrand) {{ __('The Brand pack is yours to keep.') }} @endif
                 @if ($plan->extraPages > 0)
-                  {{ __($plan->expired ? 'the page limit is :pages,' : 'the page limit becomes :pages,', ['pages' => \App\Support\LicencePlan::split(1, $plan->extraPages)]) }}
+                  {{ __($plan->expired ? 'The page limit is now :pages.' : 'After that the page limit becomes :pages.', ['pages' => \App\Support\LicencePlan::split(1, $plan->extraPages)]) }}
                 @elseif ($plan->signed(\App\Services\License::FEATURE_MULTI_PAGES))
-                  {{ __('extra pages') }} {{ $plan->expired ? 'keep' : __('will keep') }} {{ __('running but new pages cannot be created and archived pages cannot be reactivated,') }}
+                  {{ $plan->expired ? __('Extra pages keep running, but new pages cannot be created and archived pages cannot be reactivated.') : __('After that extra pages keep running, but new pages cannot be created and archived pages cannot be reactivated.') }}
                 @endif
-                {{ __('and support') }} {{ $plan->expired ? __('has ended') : 'ends' }}.
+                {{ $plan->expired ? __('Support has ended.') : __('Support ends on that day.') }}
               </p>
             @endif
           @endif
@@ -186,7 +185,7 @@
                 @elseif ($key === 'commercial' && $canQuote)
                   <button class="btn {{ $key === $plan->next() ? '' : 'ghost' }}" type="button" data-quote-open aria-haspopup="dialog" aria-controls="quote-dialog">{{ __('Request a quote') }}</button>
                 @elseif ($url = \App\Support\LicencePlan::buyUrl($key))
-                  <a class="btn {{ $key === $plan->next() ? '' : 'ghost' }}" href="{{ $url }}" target="_blank" rel="noopener">{{ match ($key) { 'brand_pack' => __('Buy the brand pack'), 'commercial' => __('Request a quote'), default => __('Get ').$option['name'] } }}</a>
+                  <a class="btn {{ $key === $plan->next() ? '' : 'ghost' }}" href="{{ $url }}" target="_blank" rel="noopener">{{ match ($key) { 'brand_pack' => __('Buy the brand pack'), 'commercial' => __('Request a quote'), default => __('Get :plan', ['plan' => $option['name']]) } }}</a>
                 @endif
               @endif
             </div>
@@ -219,7 +218,7 @@
             <p class="bx-fine">{{ __('This installation has :n active status pages, more than its limit of :limit. They keep running, but no page can be added or reactivated.', ['n' => $plan->activePages, 'limit' => $plan->pageLimit]) }}</p>
           @endif
         @elseif ($plan->multiPageEnded())
-          <p class="bx-fine">{{ __('Ended with the term. Existing pages keep running (') }}{{ $plan->activePages }} {{ __('in use); new pages cannot be created and archived pages cannot be reactivated.') }}</p>
+          <p class="bx-fine">{{ __('Ended with the term. Existing pages keep running (:count in use); new pages cannot be created and archived pages cannot be reactivated.', ['count' => $plan->activePages]) }}</p>
         @elseif (! $plan->multiPage && $plan->activePages > 1)
           <p class="bx-fine">{{ __('This installation has :n active status pages. They keep running, but without Supported no page can be added or reactivated.', ['n' => $plan->activePages]) }}</p>
         @endif
@@ -308,7 +307,7 @@
         <div class="panel-bd">
           @if ($licensed)
             <div class="bx-mailnote">
-              <p>{{ __('Subscriber emails from this page open with the') }} <b>{{ __('logo for the light theme') }}</b>{{ __(', on a white card. Without a logo the name is set in your accent colour. There is no separate email logo to upload.') }}</p>
+              <p>{!! __('Subscriber emails from this page open with the :logo, on a white card. Without a logo the name is set in your accent colour. There is no separate email logo to upload.', ['logo' => '<b>'.e(__('logo for the light theme')).'</b>']) !!}</p>
               <p class="bx-uses">{{ __('Now used:') }} <b data-pv="email-source">{{ $brand['logo'] ? __('your logo for the light theme') : __('the name in your accent colour') }}</b></p>
               <p><a href="{{ \App\Services\PageUrls::route('admin.mail-templates') }}">{{ __('Change the wording in Email, Templates') }}</a></p>
             </div>
@@ -360,8 +359,8 @@
           @if ($plan->hasKey)
             @if ($expiringSoon)
               <x-note id="branding.expiring" warn>
-                <b>{{ $daysLeft === 0 ? __('Runs out today.') : __('Runs out in ').$daysLeft.' '.\App\Services\Localization::plural('day', $daysLeft).'.' }}</b>
-                {{ __('On') }} {{ $expiresAt->translatedFormat('j F Y') }} {{ __('the term ends.') }}
+                <b>{{ $daysLeft === 0 ? __('Runs out today.') : trans_choice('Runs out in :count day.|Runs out in :count days.', $daysLeft) }}</b>
+                {{ __('The term ends on :date.', ['date' => $expiresAt->translatedFormat('j F Y')]) }}
                 @if ($plan->signed(\App\Services\License::FEATURE_BRAND_PACK)) {{ __('The Brand pack is yours to keep.') }} @endif
                 @if ($plan->extraPages > 0)
                   {{ __('After that the page limit becomes :pages.', ['pages' => \App\Support\LicencePlan::split(1, $plan->extraPages)]) }}
@@ -373,15 +372,20 @@
             @endif
 
             <x-note id="branding.activated">
-              <b>{{ __('Activated.') }}</b> {{ __('Licensed to') }} {{ $issuedTo ?? __('this installation') }}.
+              <b>{{ __('Activated.') }}</b> {{ __('Licensed to :name.', ['name' => $issuedTo ?? __('this installation')]) }}
               @if ($expiresAt)
-                {{ __('The term') }} {{ $plan->expired ? __('ended on') : __('runs until') }} <b>{{ $expiresAt->translatedFormat('j F Y') }}</b>{{ $keepsBrand ? __('; the Brand pack has no end date') : '' }}.
+                @php($termDate = ['date' => '<b>'.e($expiresAt->translatedFormat('j F Y')).'</b>'])
+                @if ($plan->expired)
+                  {!! $keepsBrand ? __('The term ended on :date; the Brand pack has no end date.', $termDate) : __('The term ended on :date.', $termDate) !!}
+                @else
+                  {!! $keepsBrand ? __('The term runs until :date; the Brand pack has no end date.', $termDate) : __('The term runs until :date.', $termDate) !!}
+                @endif
               @else
                 {{ __('This key has no end date.') }}
               @endif
               {{ __('It is checked on this server, so it keeps working whether or not you can reach us.') }}
               @if ($boundTo)
-                {{ __('Tied to') }} <b>{{ $boundTo }}</b>.
+                {!! __('Tied to :domain.', ['domain' => '<b>'.e($boundTo).'</b>']) !!}
               @endif
             </x-note>
           @endif
@@ -391,7 +395,7 @@
             <div class="field">
               <label for="key">{{ $plan->hasKey ? __('Paste a new key') : __('Already have a key?') }}</label>
               <textarea id="key" name="key" rows="3" class="mono" placeholder="{{ __('eyJwcm9kdWN0Ijo…') }}" aria-describedby="key-help" @error('key') aria-invalid="true" @enderror>{{ old('key') }}</textarea>
-              <span class="help" id="key-help">{{ $plan->hasKey ? __('A renewal or upgrade replaces the current key. ') : '' }}{{ __('Paste the key from your purchase email. It is verified here; nothing is sent anywhere.') }}</span>
+              <span class="help" id="key-help">{{ $plan->hasKey ? __('A renewal or upgrade replaces the current key.').' ' : '' }}{{ __('Paste the key from your purchase email. It is verified here; nothing is sent anywhere.') }}</span>
             </div>
             <div class="actions">
               <button class="btn {{ $plan->hasKey ? 'ghost' : '' }}" type="submit">{{ __('Activate') }}</button>

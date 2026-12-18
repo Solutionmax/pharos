@@ -6,8 +6,13 @@ use App\Enums\CheckType;
 use App\Models\Check;
 use App\Models\ServerAgent;
 use App\Models\ServerContainer;
+use GuzzleHttp\Psr7\Uri;
+use GuzzleHttp\Psr7\UriResolver;
 use GuzzleHttp\TransferStats;
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 /**
  * Performs one check. Kept free of database writes so it can be tested and
@@ -16,11 +21,32 @@ use Illuminate\Support\Carbon;
  * Targets go through SafeHttp like every other URL an operator types: a check
  * may watch the LAN it belongs to when an installation administrator saved it
  * or page editors are allowed private targets (PrivateTargets), never this
- * machine or the cloud metadata address, and it follows no redirect — the
- * response code is the result.
+ * machine or the cloud metadata address.
+ *
+ * An HTTP check follows up to five redirects itself, one request at a time,
+ * and every Location goes through the same SafeHttp check as the target before
+ * anything is sent to it. Only a 2xx at the end of the chain is up: a site that
+ * answers nothing but a redirect is judged by where the redirect leads.
  */
 class Probe
 {
+    /** Redirects an HTTP check follows; the next one makes it down. */
+    public const MAX_REDIRECTS = 5;
+
+    /** An answer bigger than this is not read: the check is down. */
+    protected const MAX_BODY = 1048576;
+
+    /** The answers whose Location the check follows. */
+    protected const REDIRECT_CODES = [301, 302, 303, 307, 308];
+
+    /**
+     * A host name in a Location: ASCII labels, the last one starting with a letter
+     * like every top level domain. That leaves out the number forms of an address
+     * (2130706433, 0x7f000001, 127.1), so the host the address check resolves
+     * is the host curl connects to, read the same way.
+     */
+    protected const HOST_NAME = '/^(?:[a-z0-9_-]+\.)*[a-z][a-z0-9_-]*$/';
+
     public function __construct(protected ?SafeHttp $safe = null)
     {
         $this->safe ??= new SafeHttp;
@@ -38,21 +64,81 @@ class Probe
         };
     }
 
+    /**
+     * GET the target and follow its redirects. A check only ever sends GET, so
+     * every hop is a GET too: what a browser does after a 303, or after a 301 or
+     * 302 to a POST, and what a 307 or 308 keeps.
+     */
     protected function http(Check $check): ProbeResult
     {
-        try {
-            $request = $this->privateAllowed($check) ? $this->safe->toOwn($check->target) : $this->safe->toPublic($check->target);
-        } catch (\RuntimeException $e) {
-            return new ProbeResult(false, null, $this->refusal($e));
-        }
-
         $start = microtime(true);
+        // One budget for the whole chain: five redirects may not make a check five times as slow.
+        $deadline = $start + $check->timeout_seconds;
+        $private = $this->privateAllowed($check);
+        $url = $check->target;
+        $seen = [$this->canonical($url)];
+        $expiry = null;
 
+        for ($redirects = 0; ; $redirects++) {
+            try {
+                $request = $private ? $this->safe->toOwn($url) : $this->safe->toPublic($url);
+            } catch (\RuntimeException $e) {
+                return new ProbeResult(false, null, $redirects === 0 ? $this->refusal($e) : $this->redirectRefusal($e));
+            }
+            $sent = $this->send($request, $url, $check, $start, $deadline);
+            if ($sent instanceof ProbeResult) {
+                return $sent;
+            }
+            [$response, $hopExpiry] = $sent;
+            // A public site may not send the check into the LAN: only a chain that stayed on a
+            // private network may redirect to one (http://nas to https://nas). Judged on the
+            // address each request went to, not on a second lookup; once public, always public.
+            $origin = $this->addressOf($request, $url);
+            $private = $private && filter_var($origin, FILTER_VALIDATE_IP) !== false && ! $this->safe->isPublic($origin);
+            // The certificate that runs out first is the one that breaks the check.
+            if ($hopExpiry !== null && ($expiry === null || $hopExpiry < $expiry)) {
+                $expiry = $hopExpiry;
+            }
+
+            $locations = $response->toPsrResponse()->getHeader('Location');
+            if (! in_array($response->status(), self::REDIRECT_CODES, true) || $locations === []) {
+                return $this->judge($check, $response, $expiry, $this->elapsed($start), $url, $redirects);
+            }
+            if ($redirects === self::MAX_REDIRECTS) {
+                return new ProbeResult(false, $this->elapsed($start), 'Too many redirects');
+            }
+            $url = count($locations) === 1 ? $this->redirectTarget($url, trim($locations[0])) : null;
+            if ($url === null) {
+                return new ProbeResult(false, $this->elapsed($start), 'Redirect refused: target is invalid');
+            }
+            if (in_array($url, $seen, true)) {
+                return new ProbeResult(false, $this->elapsed($start), 'Redirect loop');
+            }
+            $seen[] = $url;
+        }
+    }
+
+    /** The address a request connects to: the one SafeHttp pinned, or the IP literal in its URL. */
+    protected function addressOf(PendingRequest $request, string $url): string
+    {
+        $pin = $request->getOptions()['curl'][CURLOPT_RESOLVE][0] ?? null;
+
+        // "host:port:address", where an IPv6 address has colons of its own.
+        return is_string($pin) ? (explode(':', $pin, 3)[2] ?? '') : trim((string) parse_url($url, PHP_URL_HOST), '[]');
+    }
+
+    /**
+     * One request of the chain, on what is left of the check's time.
+     *
+     * @return array{0: Response, 1: Carbon|null}|ProbeResult the answer and its certificate expiry, or the failed result
+     */
+    protected function send(PendingRequest $request, string $url, Check $check, float $start, float $deadline): array|ProbeResult
+    {
+        $expiry = null;
+        $realTransfer = false;
         try {
-            $expiry = null;
-            $realTransfer = false;
-            $response = $request->timeout($check->timeout_seconds)
-                ->withOptions(TransferLimits::options(1048576, $check->timeout_seconds))
+            $response = $request
+                ->withOptions(TransferLimits::options(self::MAX_BODY, $check->timeout_seconds, $deadline))
                 ->withOptions([
                     'curl' => [CURLOPT_CERTINFO => true],
                     'decode_content' => false,
@@ -65,27 +151,107 @@ class Probe
                     },
                 ])
                 ->withHeaders(['User-Agent' => 'Pharos/1.0 (status monitor)', 'Accept-Encoding' => 'identity'])
-                ->get($check->target);
-            $code = $response->status();
-            if (strtolower((string) parse_url($check->target, PHP_URL_SCHEME)) === 'https' && $realTransfer && ! $expiry) {
-                return new ProbeResult(false, null, 'TLS certificate details unavailable');
-            }
-            if (strlen($response->body()) > 1048576) {
-                return new ProbeResult(false, null, 'Response exceeds 1 MiB');
-            }
+                ->get($url);
         } catch (\Throwable $e) {
-            return new ProbeResult(false, (int) round((microtime(true) - $start) * 1000), $this->reason($e));
+            return new ProbeResult(false, $this->elapsed($start), $this->reason($e));
+        }
+        if (strtolower((string) parse_url($url, PHP_URL_SCHEME)) === 'https' && $realTransfer && ! $expiry) {
+            return new ProbeResult(false, null, 'TLS certificate details unavailable');
+        }
+        if (strlen($response->body()) > self::MAX_BODY) {
+            return new ProbeResult(false, null, 'Response exceeds 1 MiB');
         }
 
-        $ms = (int) round((microtime(true) - $start) * 1000);
+        return [$response, $expiry];
+    }
 
-        $ok = $code >= 200 && $code < 400;
+    /** The last answer of the chain decides: up only for a 2xx with the expected text. */
+    protected function judge(Check $check, Response $response, ?Carbon $expiry, int $ms, string $url, int $redirects): ProbeResult
+    {
+        $code = $response->status();
+        $ok = $code >= 200 && $code < 300;
+        // Where the chain ended, so the check history shows a site that moved.
+        $where = $redirects === 0 ? '' : ', '.$this->redirectedTo($url, $redirects);
         if ($ok && $check->expected_keyword !== null && $check->expected_keyword !== '' && ! str_contains($response->body(), $check->expected_keyword)) {
-            return new ProbeResult(false, $ms, 'Expected text is missing', $expiry);
+            return new ProbeResult(false, $ms, 'Expected text is missing'.$where, $expiry);
         }
-        $soon = $expiry && $expiry <= now()->addDays(14);
+        $message = match (true) {
+            $expiry !== null && $expiry <= now()->addDays(14) => 'TLS certificate expires '.$expiry->toDateString(),
+            $ok && $redirects > 0 => ucfirst($this->redirectedTo($url, $redirects)),
+            default => "HTTP $code".$where,
+        };
 
-        return new ProbeResult($ok, $ms, $soon ? 'TLS certificate expires '.$expiry->toDateString() : "HTTP $code", $expiry, $ok && $expiry && $expiry <= now()->addDays(3));
+        return new ProbeResult($ok, $ms, $message, $expiry, $ok && $expiry && $expiry <= now()->addDays(3));
+    }
+
+    /**
+     * The absolute URL a Location points at, or null when the check may not go
+     * there: not HTTP(S), a port out of range, a host that is neither a plain IP
+     * literal nor a plain name, or credentials the target did not already carry
+     * to that same host. Rebuilt without fragment, and only returned when PHP
+     * reads the same host from it as the HTTP client does, so the address
+     * SafeHttp vets is the address the request goes to.
+     */
+    protected function redirectTarget(string $from, string $location): ?string
+    {
+        try {
+            $base = new Uri($from);
+            $uri = UriResolver::resolve($base, new Uri($location))->withFragment('');
+        } catch (\InvalidArgumentException) {
+            return null;
+        }
+        $host = $uri->getHost();
+        $port = $uri->getPort();
+        $literal = preg_match('/^\[([0-9a-f:.]+)\]$/', $host, $v6) === 1
+            ? filter_var($v6[1], FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false
+            : filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false;
+        $url = (string) $uri;
+
+        return in_array($uri->getScheme(), ['http', 'https'], true)
+            // A relative Location keeps the user:password of a target on the same host, and never
+            // sends it in plain text after https.
+            && ($uri->getUserInfo() === '' || ($uri->getAuthority() === $base->getAuthority()
+                && ! ($base->getScheme() === 'https' && $uri->getScheme() === 'http')))
+            && ($port === null || ($port >= 1 && $port <= 65535))
+            && ($literal || preg_match(self::HOST_NAME, $host) === 1)
+            && parse_url($url, PHP_URL_HOST) === $host
+            ? $url : null;
+    }
+
+    /** The target as redirectTarget() would write it, so a redirect back to it is seen as a loop. */
+    protected function canonical(string $url): string
+    {
+        try {
+            return (string) (new Uri($url))->withFragment('');
+        } catch (\InvalidArgumentException) {
+            return $url;
+        }
+    }
+
+    /**
+     * "redirected to https://example.org/ (2 redirects)", for a URL from
+     * redirectTarget(): without a password or query string, which may carry a token.
+     */
+    protected function redirectedTo(string $url, int $redirects): string
+    {
+        $shown = Str::limit((string) (new Uri($url))->withUserInfo('')->withQuery(''), 80);
+
+        return "redirected to {$shown} ({$redirects} ".($redirects === 1 ? 'redirect' : 'redirects').')';
+    }
+
+    /** Why SafeHttp would not let a redirect through, without naming who may check what. */
+    protected function redirectRefusal(\RuntimeException $e): string
+    {
+        return 'Redirect refused: '.match (true) {
+            str_contains($e->getMessage(), 'never allowed') => 'target is never allowed',
+            str_contains($e->getMessage(), 'private or local network') => 'target is on a private network',
+            default => 'target cannot be resolved',
+        };
+    }
+
+    protected function elapsed(float $start): int
+    {
+        return (int) round((microtime(true) - $start) * 1000);
     }
 
     protected function dns(Check $check): ProbeResult
@@ -157,7 +323,8 @@ class Probe
         $message = $e->getMessage();
 
         return match (true) {
-            str_contains($message, 'timed out') => 'Timed out',
+            // TransferLimits says this when a redirect chain used up the check's time.
+            str_contains($message, 'timed out') || str_contains($message, 'budget expired') => 'Timed out',
             str_contains($message, 'Could not resolve') => 'Name does not resolve',
             str_contains($message, 'certificate') => 'TLS certificate problem',
             $message === '' => 'No response',

@@ -259,7 +259,7 @@ class HostUpdaterTest extends TestCase
         $this->actingAs($this->admin)->get('/admin/updates')->assertOk()
             ->assertSee('Update on the Docker host.')
             ->assertSee('One step, once, and Install works here too.')
-            ->assertSee('curl -fsSL https://pharos.solutionmax.net/get | sh')
+            ->assertSee('curl -fsSL https://pharosstatus.app/get | sh')
             ->assertSee('curl -fsSLo compose.yaml '.HostUpdater::COMPOSE_URL.' &amp;&amp; docker compose pull &amp;&amp; docker compose up -d', false)
             ->assertSee('docker compose pull &amp;&amp; docker compose up -d', false)
             ->assertDontSee('data-job="host"', false);
@@ -393,9 +393,9 @@ class HostUpdaterTest extends TestCase
     {
         $keys = [
             'Docker image, pulled by the updater service',
-            'Install hands the release number to the updater service on the Docker host. It pulls',
-            ', restarts the app and the scheduler, and starts the version you run now again if the new one does not come up healthy.',
-            'Your SQLite database is copied to',
+            'Install hands the release number to the updater service on the Docker host.',
+            'It pulls :image, restarts the app and the scheduler, and starts the version you run now again if the new one does not come up healthy.',
+            'Your SQLite database is copied to :folder first.',
             'Your database is copied to storage/app/backups first when it is MySQL; take a dump yourself for any other database, because the update runs migrations.',
             'The last attempt to install :version did not work.',
             'The updater service pulls the new image and restarts the app and the scheduler: Pharos is <strong>unavailable for about a minute</strong>. Your settings and data stay on their volumes, and a copy of the database is made first.',
@@ -406,8 +406,7 @@ class HostUpdaterTest extends TestCase
             'Installed from a clone of the repository: in that directory run',
             'Only compose.yaml and .env: in their directory run',
             'Or update by hand, as before.',
-            'Before an update through the updater service the database is copied to',
-            '; the newest copy:',
+            'Before an update through the updater service the database is copied to :folder; the newest copy: :file.',
             'This installation does not run in Docker, so there is no updater service to ask.',
             'No updater service is connected. Add it once with the new compose.yaml (see the Updates screen), or on the Docker host run docker compose pull && docker compose up -d in the directory containing compose.yaml.',
             'The updater service cannot update this installation: :problem',

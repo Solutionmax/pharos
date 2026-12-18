@@ -169,7 +169,7 @@ class IncidentController extends Controller
         $this->webhook->incidentChanged($incident->fresh('components'), 'incident.created');
 
         return redirect()->to(PageUrls::route('admin.incidents'))
-            ->with('status', "Incident \"{$incident->name}\" published.");
+            ->with('status', __('Incident ":name" published.', ['name' => $incident->name]));
     }
 
     public function addUpdate(Request $request, Incident $incident)
@@ -265,7 +265,7 @@ class IncidentController extends Controller
 
         return redirect()->to(PageUrls::route('admin.incidents.update-form', $incident))->with('status', match (true) {
             $queued === 0 => 'Postmortem published. Nobody was mailed: there are no subscribers for it, or subscriptions are off.',
-            $queued !== null => "Postmortem published and queued for {$queued} subscribers.",
+            $queued !== null => trans_choice('Postmortem published and queued for :count subscriber.|Postmortem published and queued for :count subscribers.', $queued),
             $publish => 'Postmortem published.',
             // The tick only acts on publishing: say so instead of dropping it without a word.
             (bool) ($data['mail'] ?? false) => 'Postmortem saved as a draft. Nothing was sent: subscribers get it when you publish it with the tick on.',
@@ -283,8 +283,8 @@ class IncidentController extends Controller
         $incident->update(['pinned' => (bool) $data['pinned']]);
 
         return redirect()->to(PageUrls::route('admin.incidents'))->with('status', $incident->pinned
-            ? "Incident \"{$incident->name}\" is pinned to the top of the status page."
-            : "Incident \"{$incident->name}\" is no longer pinned.");
+            ? __('Incident ":name" is pinned to the top of the status page.', ['name' => $incident->name])
+            : __('Incident ":name" is no longer pinned.', ['name' => $incident->name]));
     }
 
     /** @return list<Component> the components a resolved incident could not put back to Operational */
@@ -324,6 +324,6 @@ class IncidentController extends Controller
         $incident->delete();
 
         return redirect()->to(PageUrls::route('admin.incidents'))
-            ->with('status', "Incident \"{$name}\" deleted, along with its updates.");
+            ->with('status', __('Incident ":name" deleted, along with its updates.', ['name' => $name]));
     }
 }

@@ -41,7 +41,7 @@
                 <option value="{{ $minutes }}" @selected((int) old('announce_minutes', $maintenance->announce_minutes ?? 1440) === $minutes)>{{ __($label) }}</option>
               @endforeach
             </select>
-            @if ($maintenance->announced_at)<span class="help">{{ __('Announced') }} {{ $maintenance->announced_at->translatedFormat('j M H:i') }}{{ __('. Changing the times announces it again.') }}</span>@endif
+            @if ($maintenance->announced_at)<span class="help">{{ __('Announced :time. Changing the times announces it again.', ['time' => $maintenance->announced_at->translatedFormat('j M H:i')]) }}</span>@endif
           </div>
         </div></li>
       </ol>

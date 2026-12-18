@@ -19,6 +19,7 @@ use App\Http\Controllers\Admin\PageMailController;
 use App\Http\Controllers\Admin\PagesController;
 use App\Http\Controllers\Admin\PasswordResetController;
 use App\Http\Controllers\Admin\ProfileController;
+use App\Http\Controllers\Admin\RegistrationController;
 use App\Http\Controllers\Admin\SearchController;
 use App\Http\Controllers\Admin\ServerAgentController;
 use App\Http\Controllers\Admin\SessionController;
@@ -237,6 +238,10 @@ Route::prefix('admin')->name('admin.')->middleware(NoStore::class)->group(functi
             Route::put('settings', [SettingsController::class, 'update'])->name('settings.update');
             Route::put('settings/mail', [SettingsController::class, 'updateMail'])->name('settings.mail');
             Route::post('settings/mail-test', [SettingsController::class, 'sendTestMail'])->name('settings.mail-test');
+            // Optional: an address for security updates, sent to the maker of Pharos when someone presses Register.
+            Route::post('registration', [RegistrationController::class, 'store'])->middleware('throttle:10,1,pharos-register:')->name('registration.store');
+            Route::post('registration/resend', [RegistrationController::class, 'resend'])->middleware('throttle:10,1,pharos-register:')->name('registration.resend');
+            Route::delete('registration', [RegistrationController::class, 'destroy'])->name('registration.destroy');
 
             // The single sign-on form lives on the Settings screen now; the old
             // address stays for bookmarks and the docs.

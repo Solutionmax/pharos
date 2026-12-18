@@ -28,8 +28,8 @@ class MonthlyUptimeReport
     {
         $start = CarbonImmutable::createFromFormat('!Y-m', $month, 'UTC');
         $end = $start->addMonth()->min(CarbonImmutable::now('UTC'));
-        $query = $public ? PublicComponents::query() : Component::query();
-        $components = $query->orderBy('position')->limit(501)->get();
+        $query = $public ? PublicComponents::reported() : PublicComponents::inPageOrder(Component::query());
+        $components = $query->limit(501)->get();
         if ($components->count() > 500) {
             throw ValidationException::withMessages(['month' => __('Reports support up to 500 components per page. Split this page to report all components.')]);
         }

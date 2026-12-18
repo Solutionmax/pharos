@@ -60,13 +60,15 @@ class UpdateController extends Controller
 
     protected function checkedMessage(array $check): string
     {
-        return 'Checked just now: '.match ($check['state']) {
-            'ok' => $this->updater->updateAvailable() ? "{$check['manifest']['version']} is available." : 'nothing new.',
-            'no_release' => 'nothing new.',
-            'unreachable' => 'the release server could not be reached.',
-            'invalid' => 'the release server answered, but the manifest is not signed by our key.',
-            'stale' => 'the release server offered a manifest older than one this installation already accepted, so it was refused.',
-            default => 'checking is switched off.',
+        $available = $check['state'] === 'ok' && $this->updater->updateAvailable();
+
+        return match ($available ? 'available' : $check['state']) {
+            'available' => __('Checked just now: :version is available.', ['version' => $check['manifest']['version']]),
+            'ok', 'no_release' => __('Checked just now: nothing new.'),
+            'unreachable' => __('Checked just now: the release server could not be reached.'),
+            'invalid' => __('Checked just now: the release server answered, but the manifest is not signed by our key.'),
+            'stale' => __('Checked just now: the release server offered a manifest older than one this installation already accepted, so it was refused.'),
+            default => __('Checked just now: checking is switched off.'),
         };
     }
 
@@ -111,7 +113,7 @@ class UpdateController extends Controller
         try {
             $backup = $this->selfUpdater->backupCurrent();
         } catch (\Throwable $e) {
-            $message = 'Backup failed: '.$e->getMessage();
+            $message = __('Backup failed: :reason', ['reason' => $e->getMessage()]);
 
             return $request->wantsJson()
                 ? response()->json(['ok' => false, 'message' => $message], 422)
@@ -123,7 +125,7 @@ class UpdateController extends Controller
         $pruned = $this->selfUpdater->pruned();
         Audit::record('backup.created', null, array_filter(['name' => $name, 'size' => $size, 'removed' => implode(', ', $pruned)]));
 
-        $message = "Backup made: {$name} ({$size})".($pruned ? ' Removed the oldest: '.implode(', ', $pruned).'.' : '');
+        $message = __('Backup made: :name (:size)', ['name' => $name, 'size' => $size]).($pruned ? ' '.__('Removed the oldest: :names.', ['names' => implode(', ', $pruned)]) : '');
 
         return $request->wantsJson()
             ? response()->json(['ok' => true, 'name' => $name, 'size' => $size, 'message' => $message])
@@ -217,6 +219,6 @@ class UpdateController extends Controller
         File::deleteDirectory($path);
         Audit::record('backup.deleted', null, ['name' => $name]);
 
-        return redirect()->route('admin.updates')->with('status', "Backup {$name} removed.");
+        return redirect()->route('admin.updates')->with('status', __('Backup :name removed.', ['name' => $name]));
     }
 }

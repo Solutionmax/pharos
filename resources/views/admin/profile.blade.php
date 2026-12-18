@@ -22,12 +22,12 @@
     <div class="pp-badges">
       <span class="pp-tag {{ $user->isAdmin() ? 'admin' : 'user' }}">{{ __($user->role->label() ?? '') }}</span>
       <span class="pp-tag {{ $user->hasTwoFactor() ? 'f2a' : 'no2a' }}">{{ $user->hasTwoFactor() ? __('2FA on') : __('No 2FA') }}</span>
-      <span class="pp-tag user">{{ $pageCount === null ? __('All pages') : $pageCount.' '.\App\Services\Localization::plural('page', $pageCount) }}</span>
+      <span class="pp-tag user">{{ $pageCount === null ? __('All pages') : trans_choice(':count page|:count pages', $pageCount) }}</span>
     </div>
   </div>
   <div class="right">
     <div class="pf-stat"><b>{{ $user->created_at?->translatedFormat('j M Y') }}</b><span>{{ __('Member since') }}</span></div>
-    <div class="pf-stat"><b>{{ $thisDevice['browser'] }} {{ __('on') }} {{ $thisDevice['platform'] }}</b><span>{{ __('This session') }}</span></div>
+    <div class="pf-stat"><b>{{ __(':browser on :platform', ['browser' => $thisDevice['browser'], 'platform' => $thisDevice['platform']]) }}</b><span>{{ __('This session') }}</span></div>
   </div>
 </section>
 
@@ -51,7 +51,7 @@
           <button class="btn ghost op-sm" type="button" data-copy-target="recovery-codes-text">{{ __('Copy all codes') }}</button>
           <a class="btn ghost op-sm" download="{{ $recoveryFile }}" href="data:text/plain;charset=utf-8,{{ rawurlencode($recoveryText) }}">{{ __('Download as text file') }}</a>
           <button class="btn ghost op-sm" type="button" data-print>{{ __('Print') }}</button>
-          <span class="op-dim">{{ __('The file is') }} <span class="mono">{{ $recoveryFile }}</span>{{ __(', with the account and the date.') }}</span>
+          <span class="op-dim">{!! __('The file is :file, with the account and the date.', ['file' => '<span class="mono">'.e($recoveryFile).'</span>']) !!}</span>
         </div>
       @endif
     </div>
@@ -125,8 +125,8 @@
           @endif
           <div class="pf-pref">
             <span><label for="pf-timezone"><b>{{ __('Time zone') }}</b></label>
-              <span id="pf-timezone-help">{{ __('For you only, in the admin screens: times you read and times you type. Status pages, emails and notifications keep the installation zone,') }} {{ $installationZone }}.
-                <b class="pf-zone-now">{{ __('Now showing') }} {{ $zoneNow }} ({{ \App\Services\Clock::offsetLabel($zoneNow) }}).</b></span>
+              <span id="pf-timezone-help">{{ __('For you only, in the admin screens: times you read and times you type. Status pages, emails and notifications keep the installation zone, :zone.', ['zone' => $installationZone]) }}
+                <b class="pf-zone-now">{{ __('Now showing :zone (:offset).', ['zone' => $zoneNow, 'offset' => \App\Services\Clock::offsetLabel($zoneNow)]) }}</b></span>
               @error('timezone')<span class="err">{{ __($message) }}</span>@enderror</span>
             <span class="pf-prefctl pf-tzctl">
               @include('partials.timezone-select', ['id' => 'pf-timezone', 'selected' => old('timezone', $user->timezone), 'default' => $installationZone, 'describedBy' => 'pf-timezone-help'])
@@ -139,7 +139,7 @@
         </form>
         <div class="pf-pref">
           <span><b>{{ __('"Good to know" notes') }}</b>
-            <span>{{ $hiddenNotes ? __('You have hidden ').$hiddenNotes.__(' Good to know ').\App\Services\Localization::plural('note', $hiddenNotes).'.' : __('All Good to know notes are showing.') }}</span></span>
+            <span>{{ $hiddenNotes ? trans_choice('You have hidden :count Good to know note.|You have hidden :count Good to know notes.', $hiddenNotes) : __('All Good to know notes are showing.') }}</span></span>
           @if ($hiddenNotes)
             <form method="POST" action="{{ route('admin.notes.restore') }}">@csrf
               <button class="btn ghost" type="submit">{{ __('Show all notes again') }}</button>
@@ -172,14 +172,15 @@
 
   <div class="pf-col">
     <section class="ix-card" aria-labelledby="pf-security">
-      <header><h3 id="pf-security">{{ __('Security') }}</h3><span class="hint">{{ $securityGood }} {{ __('of 2 in order') }}</span></header>
+      <header><h3 id="pf-security">{{ __('Security') }}</h3><span class="hint">{{ __(':count of 2 in order', ['count' => $securityGood]) }}</span></header>
       <div class="bd">
         <div class="pf-sec">
           <span class="ic {{ $user->hasTwoFactor() ? 'good' : 'warn' }}" aria-hidden="true">@include('partials.icon', ['name' => 'shield', 'size' => 17])</span>
           <div style="flex:1;min-width:0">
             <b>{{ __('Two factor authentication') }}</b>
             @if ($user->hasTwoFactor())
-              <p>{{ __('On.') }} {{ $recoveryLeft }} {{ __('unused recovery codes left. Lost the phone and the codes? Run') }} <span class="mono">{{ __('php artisan pharos:2fa:disable') }} {{ $user->email }}</span> {{ __('on the server.') }}</p>
+              <p>{{ __('On.') }} {{ trans_choice(':count unused recovery code left.|:count unused recovery codes left.', $recoveryLeft) }}
+                {!! __('Lost the phone and the codes? Run :command on the server.', ['command' => '<span class="mono">'.e('php artisan pharos:2fa:disable '.$user->email).'</span>']) !!}</p>
               <details class="ix-more">
                 <summary>{{ __('New recovery codes') }}</summary>
                 <form method="POST" action="{{ route('admin.profile.recovery-codes') }}">
@@ -275,14 +276,14 @@
             @forelse ($sessions as $session)
               <li>
                 <span class="ic" aria-hidden="true">@include('partials.icon', ['name' => $session['phone'] ? 'phone' : 'desktop', 'size' => 18])</span>
-                <span style="min-width:0"><b>{{ $session['browser'] }} {{ __('on') }} {{ $session['platform'] }}</b>
-                  <span class="d">{{ $session['ip'] ? $session['ip'].', ' : '' }}{{ $session['current'] ? 'now' : $session['last']->diffForHumans() }}</span></span>
+                <span style="min-width:0"><b>{{ __(':browser on :platform', ['browser' => $session['browser'], 'platform' => $session['platform']]) }}</b>
+                  <span class="d">{{ $session['ip'] ? $session['ip'].', ' : '' }}{{ $session['current'] ? __('now') : $session['last']->diffForHumans() }}</span></span>
                 @if ($session['current'])
                   <span class="ix-state ok">{{ __('This one') }}</span>
                 @else
                   <form method="POST" action="{{ route('admin.profile.sessions.destroy', $session['key']) }}">
                     @csrf @method('DELETE')
-                    <button type="submit" class="btn ghost pf-small" aria-label="Sign out {{ $session['browser'] }} on {{ $session['platform'] }}, last active {{ $session['last']->diffForHumans() }}">{{ __('Sign out') }}</button>
+                    <button type="submit" class="btn ghost pf-small" aria-label="{{ __('Sign out :browser on :platform, last active :when', ['browser' => $session['browser'], 'platform' => $session['platform'], 'when' => $session['last']->diffForHumans()]) }}">{{ __('Sign out') }}</button>
                   </form>
                 @endif
               </li>

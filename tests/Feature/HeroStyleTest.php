@@ -229,15 +229,24 @@ class HeroStyleTest extends TestCase
         $this->assertStringContainsString('Pinned, in 3 days', $hero);
     }
 
-    public function test_core_still_draws_its_services_when_the_list_of_them_is_switched_off(): void
+    public function test_with_the_services_list_switched_off_no_headline_names_a_service(): void
     {
-        $this->style(HeroStyle::CORE);
         Setting::put('page.show_services', '0');
+        $this->measured(180);
 
+        // Core is the list of services: it gives way to the classic headline.
+        $this->style(HeroStyle::CORE);
         $html = $this->get('/')->getContent();
-
-        $this->assertStringContainsString('<b>Shared hosting</b>', $this->hero($html));
+        $this->assertStringStartsWith('<section class="now is-ok" data-live-key', $this->hero($html));
+        $this->assertStringNotContainsString('Shared hosting', $html);
         $this->assertStringNotContainsString('id="service-', $html);
+
+        // Horizon keeps its line, without the name of the service it measures.
+        $this->style(HeroStyle::HORIZON);
+        $hero = $this->hero($this->get('/')->getContent());
+        $this->assertStringContainsString('hero-horizon', $hero);
+        $this->assertStringContainsString('Response time, past 24 hours', $hero);
+        $this->assertStringNotContainsString('web-03', $hero);
     }
 
     public function test_the_preview_shows_an_example_incident_and_example_maintenance_without_saving_them(): void

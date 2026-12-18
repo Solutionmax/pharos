@@ -78,11 +78,11 @@ textarea.body{font-family:var(--mono);font-size:13px;line-height:1.55;tab-size:2
               <label for="body">{{ __('Body') }}</label>
               <div class="chips" aria-label="{{ __('Tags: click to insert') }}">
                 @foreach ($tags as $tag)
-                  <button type="button" class="chip" data-tag="{{ $tag }}" title="Insert {{ $tag }}" @disabled(! $licensed)>{{ $tag }}</button>
+                  <button type="button" class="chip" data-tag="{{ $tag }}" title="{{ __('Insert :tag', ['tag' => $tag]) }}" @disabled(! $licensed)>{{ $tag }}</button>
                 @endforeach
               </div>
               <textarea id="body" name="body" class="body" rows="14" required maxlength="20000" @disabled(! $licensed)>{{ old('body', $body) }}</textarea>
-              <span class="help">{{ __('Markdown:') }} <code>**bold**</code>, <code>*italic*</code>, <code># heading</code>, <code>- list</code>, <code>[text](url)</code>{{ __('. A link on a line of its own becomes a button.') }}</span>
+              <span class="help">{{ __('Markdown:') }} <code>**bold**</code>, <code>*italic*</code>, <code># heading</code>, <code>- list</code>, <code>[text](url)</code>. {{ __('A link on a line of its own becomes a button.') }}</span>
             </div>
           </div>
 
@@ -119,7 +119,7 @@ textarea.body{font-family:var(--mono);font-size:13px;line-height:1.55;tab-size:2
         <input type="hidden" name="body" value="{{ old('body', $body) }}">
       </form>
       <form method="POST" action="{{ \App\Services\PageUrls::route('admin.mail-templates.reset') }}" id="reset-form"
-            data-confirm-title="Reset {{ strtolower($label ?? __('this template')) }} to the default?"
+            data-confirm-title="{{ __('Reset “:name” to the default?', ['name' => __($labels[$key])]) }}"
             data-confirm="{{ __('Your wording for this template is thrown away and the built in text comes back. The other templates are untouched.') }}"
             data-confirm-action="{{ __('Reset to default') }}">
         @csrf
@@ -149,10 +149,10 @@ textarea.body{font-family:var(--mono);font-size:13px;line-height:1.55;tab-size:2
       </div>
       <p class="hint-row" id="preview-error" role="alert" hidden></p>
       <p class="hint-row">
-        {{ __('Rendered from the wording on the left with a sample incident, in the real frame.
-        Times are in') }} {{ \App\Services\Clock::installationTimezone() }}{{ __(', like the mails subscribers get.') }}
+        {{ __('Rendered from the wording on the left with a sample incident, in the real frame.') }}
+        {{ __('Times are in :zone, like the mails subscribers get.', ['zone' => \App\Services\Clock::installationTimezone()]) }}
         @if ($licensed)
-          {{ __('Nothing is saved until you press') }} <b>{{ __('Save') }}</b>.
+          {!! __('Nothing is saved until you press :button.', ['button' => '<b>'.e(__('Save')).'</b>']) !!}
         @else
           {{ __('This is the built in wording; there is nothing to save without the brand pack.') }}
         @endif

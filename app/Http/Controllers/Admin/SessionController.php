@@ -35,8 +35,8 @@ class SessionController extends Controller
         Audit::record('auth.sessions_ended', $user);
 
         return redirect()->route('admin.profile')->with('status', $count
-            ? 'Signed out everywhere else ('.$count.' '.Str::plural('session', $count).').'
-            : 'There were no other sessions.');
+            ? trans_choice('Signed out everywhere else (:count session).|Signed out everywhere else (:count sessions).', $count)
+            : __('There were no other sessions.'));
     }
 
     /**

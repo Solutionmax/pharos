@@ -146,7 +146,7 @@
         </div>
         <div class="field" data-show-for="check" {{ $onlyFor('check') }}>
           <span class="lblrow"><label for="check_type">{{ __('Check') }}</label>
-            @include('partials.tip', ['text' => 'HTTP GET fetches the URL and counts 200 through 399 as up. TCP port only opens a socket: for mail, databases, anything without a web page.'])</span>
+            @include('partials.tip', ['text' => 'HTTP GET fetches the URL, follows up to five redirects and counts a 2xx answer as up. TCP port only opens a socket: for mail, databases, anything without a web page.'])</span>
           <select id="check_type" name="check_type">
             <option value="http" @selected(old('check_type', $check?->type->value) === 'http')>{{ __('HTTP GET') }}</option>
             <option value="dns" @selected(old('check_type', $check?->type->value) === 'dns')>{{ __('DNS record') }}</option>
@@ -262,12 +262,12 @@
 @if ($component->exists && ($recent ?? null) !== null)
   {{-- Under the check settings, outside the form: nothing here is posted. --}}
   <div class="panel" id="recent-checks">
-    <div class="panel-hd"><h3>{{ __('Recent checks') }}</h3><span class="hint">{{ __('Last') }} {{ $recent['limit'] }} {{ __('runs, oldest left') }}</span></div>
+    <div class="panel-hd"><h3>{{ __('Recent checks') }}</h3><span class="hint">{{ __('Last :count runs, oldest on the left', ['count' => $recent['limit']]) }}</span></div>
     <div class="panel-bd">
       @if ($recent['count'] === 0)
         <span class="help">{{ __('No runs yet. The first one lands within a minute once the cron line is in place.') }}</span>
       @else
-        <span class="beats" role="img" aria-label="{{ $component->name }}, last {{ $recent['count'] }} runs: {{ $recent['failed'] ? $recent['failed'].__(' failed') : __('all ok') }}">
+        <span class="beats" role="img" aria-label="{{ $recent['failed'] ? trans_choice(':name, last run: :failed failed|:name, last :count runs: :failed failed', $recent['count'], ['name' => $component->name, 'failed' => $recent['failed']]) : trans_choice(':name, last run: all ok|:name, last :count runs: all ok', $recent['count'], ['name' => $component->name]) }}">
           @foreach ($recent['beats'] as $beat)<span class="beat{{ $beat['tone'] !== 'ok' ? ' '.$beat['tone'] : '' }}" data-tip="{{ $beat['tip'] }}" tabindex="0"></span>@endforeach
           @for ($i = $recent['count']; $i < $recent['limit']; $i++)<span class="beat unknown" aria-hidden="true"></span>@endfor
         </span>

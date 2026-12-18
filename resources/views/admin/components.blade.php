@@ -23,8 +23,8 @@
   <div class="op-kpis">
     <div class="op-kpi {{ $summary['down'] > 0 ? 'bad' : ($summary['degraded'] > 0 ? 'warn' : 'good') }}">
       <span class="k">{{ __('Right now') }}</span>
-      <span class="v">{{ $summary['down'] > 0 ? $summary['down'].__(' down') : ($summary['degraded'] > 0 ? $summary['degraded'].__(' degraded') : __('All good')) }}</span>
-      <span class="n">{{ $summary['total'] }} {{ \App\Services\Localization::plural('component', $summary['total']) }} {{ __('in total') }}</span>
+      <span class="v">{{ $summary['down'] > 0 ? __(':count down', ['count' => $summary['down']]) : ($summary['degraded'] > 0 ? __(':count degraded', ['count' => $summary['degraded']]) : __('All good')) }}</span>
+      <span class="n">{{ trans_choice(':count component in total|:count components in total', $summary['total']) }}</span>
     </div>
     <div class="op-kpi">
       <span class="k">{{ __('Uptime') }}</span>
@@ -35,7 +35,7 @@
     <div class="op-kpi">
       <span class="k">{{ __('Watched') }}</span>
       <span class="v">{{ $summary['checked'] + $summary['outside'] }}<span style="font-size:16px;color:var(--ink-3)">/{{ $summary['total'] }}</span></span>
-      <span class="n">{{ $summary['checked'] }} {{ __('checked by Pharos,') }} {{ $summary['outside'] }} {{ __('reported from outside') }}</span>
+      <span class="n">{{ __(':checked checked by Pharos, :outside reported from outside', ['checked' => $summary['checked'], 'outside' => $summary['outside']]) }}</span>
     </div>
     <div class="op-kpi">
       <span class="k">{{ __('Set by hand') }}</span>
@@ -64,7 +64,7 @@
       <div class="op-svc">
         <div class="op-svc-hd">
           <h4>{{ $section['group']?->name ?? __('Ungrouped') }}</h4>
-          <span class="op-dim">{{ $section['components']->count() }} {{ \App\Services\Localization::plural('component', $section['components']->count()) }}@if ($section['group'] && ! $section['group']->getAttribute('visible')) {{ __('· hidden on the page') }} @endif</span>
+          <span class="op-dim">{{ $section['components']->count() }} {{ \App\Services\Localization::plural('component', $section['components']->count()) }}@if ($section['group'] && ! $section['group']->getAttribute('visible')) · {{ __('hidden on the page') }} @endif</span>
           @if ($section['group'])
             @php $groupStatus = $section['group']->setRelation('components', $section['components'])->status(); @endphp
             <span class="op-pill st-{{ $groupStatus->tone() }}">{{ __($groupStatus->label() ?? '') }}</span>
@@ -92,29 +92,29 @@
             </span>
             <span class="op-src">
               @if ($checked)
-                <span class="op-src-tag auto"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>{{ __('Checked by Pharos ·') }} {{ match ($check->type) { \App\Enums\CheckType::Heartbeat => 'heartbeat', \App\Enums\CheckType::Agent => 'agent', \App\Enums\CheckType::Container => 'Docker', default => strtoupper($check->type->value) } }}</span>
+                <span class="op-src-tag auto"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>{{ __('Checked by Pharos · :type', ['type' => match ($check->type) { \App\Enums\CheckType::Heartbeat => 'heartbeat', \App\Enums\CheckType::Agent => 'agent', \App\Enums\CheckType::Container => 'Docker', default => strtoupper($check->type->value) }]) }}</span>
                 @if ($agent)
                   <small>{{ $agent->reported_at ? __('Last report :ago', ['ago' => \App\Services\ServerStrip::ago($agent->reported_at)]) : __('No report yet') }}</small>
                 @elseif ($container?->agent)
                   <small>{{ __('On :server', ['server' => $container->agent->component?->name]) }}@if ($container->agent->reported_at) · {{ \App\Services\ServerStrip::ago($container->agent->reported_at) }}@endif</small>
                 @elseif ($canEditPage && ! $check->type->isPushed())<small>{{ \Illuminate\Support\Str::limit($check->target, 34) }}</small>@endif
               @elseif ($outside)
-                <span class="op-src-tag ext">{{ __('Set from outside ·') }} {{ ['kuma' => __('Uptime Kuma'), 'webhook' => 'API', 'upstream' => __('Upstream')][$component->source] }}</span>
-                @if ($canEditPage && $component->reportedBy)<small>{{ __('via') }} {{ $component->reportedBy->name }}</small>@endif
+                <span class="op-src-tag ext">{{ __('Set from outside · :source', ['source' => ['kuma' => __('Uptime Kuma'), 'webhook' => 'API', 'upstream' => __('Upstream')][$component->source]]) }}</span>
+                @if ($canEditPage && $component->reportedBy)<small>{{ __('via :name', ['name' => $component->reportedBy->name]) }}</small>@endif
               @else
                 <span class="op-src-tag ext">{{ __('Set by hand') }}</span>
                 <small>{{ __('not measured') }}</small>
               @endif
             </span>
-            <span class="op-mini" role="img" tabindex="0" aria-label="{{ $component->name }}, last 30 days: {{ $badDays ? $badDays.' '.\App\Services\Localization::plural('day', $badDays).__(' with a disruption') : __('no disruptions') }}">
-              @foreach ($strip as $d)<i class="{{ $d['tone'] === 'ok' ? '' : $d['tone'] }}" data-tip="{{ \Carbon\Carbon::parse($d['day'])->translatedFormat('j M') }}{{ $d['known'] ? ' · '.number_format($d['pct'], 2).'%'.($outside ? ', reported' : '') : ' · not measured' }}"></i>@endforeach
+            <span class="op-mini" role="img" tabindex="0" aria-label="{{ $badDays ? trans_choice(':name, last 30 days: :count day with a disruption|:name, last 30 days: :count days with a disruption', $badDays, ['name' => $component->name]) : __(':name, last 30 days: no disruptions', ['name' => $component->name]) }}">
+              @foreach ($strip as $d)<i class="{{ $d['tone'] === 'ok' ? '' : $d['tone'] }}" data-tip="{{ \Carbon\Carbon::parse($d['day'])->translatedFormat('j M') }} · {{ ! $d['known'] ? __('not measured') : ($outside ? __(':pct, reported', ['pct' => number_format($d['pct'], 2).'%']) : number_format($d['pct'], 2).'%') }}"></i>@endforeach
             </span>
             <span class="op-pct">{{ $uptime[$component->id] === null && $component->isSetByHand() ? '' : \App\Services\Uptime::format($uptime[$component->id]) }}</span>
             <span class="op-status st-{{ $component->status->tone() }}">
               @if ($canEditPage)
                 <form method="POST" action="{{ \App\Services\PageUrls::route('admin.components.status', $component) }}" data-autosubmit>
                   @csrf @method('PUT')
-                  <label class="sr-only" for="status-{{ $component->id }}">{{ __('Status of') }} {{ $component->name }}</label>
+                  <label class="sr-only" for="status-{{ $component->id }}">{{ __('Status of :name', ['name' => $component->name]) }}</label>
                   <select id="status-{{ $component->id }}" name="status">
                     @foreach (\App\Enums\ComponentStatus::cases() as $case)
                       <option value="{{ $case->value }}" @selected($component->status === $case)>{{ __($case->label() ?? '') }}</option>
@@ -125,8 +125,9 @@
                 <span class="rowacts">
                   <a href="{{ \App\Services\PageUrls::route('admin.components.edit', $component) }}">{{ __('Edit') }}</a>
                   <form method="POST" action="{{ \App\Services\PageUrls::route('admin.components.destroy', $component) }}"
-                        data-confirm-title="Delete {{ $component->name }}?"
-                        data-confirm="Its <strong>{{ \App\Services\Uptime::format($uptime[$component->id]) }} uptime history</strong> is deleted with it, and it disappears from the public page.@if ($agent) {{ __('The agent key stops working') }}@php $ticked = $agent->containers->whereNotNull('component_id')->count(); @endphp @if ($ticked), {{ __('and its :count container components go too', ['count' => $ticked]) }}@endif.@endif This cannot be undone."
+                        data-confirm-title="{{ __('Delete :name?', ['name' => $component->name]) }}"
+                        @php $ticked = $agent ? $agent->containers->whereNotNull('component_id')->count() : 0; @endphp
+                        data-confirm="{{ __('Its <strong>:uptime uptime history</strong> is deleted with it, and it disappears from the public page.', ['uptime' => \App\Services\Uptime::format($uptime[$component->id])]) }} @if ($agent){{ __('The agent key stops working.') }} @endif @if ($ticked){{ trans_choice('Its container component goes too.|Its :count container components go too.', $ticked) }} @endif{{ __('This cannot be undone.') }}"
                         data-confirm-action="{{ __('Delete component') }}">
                     @csrf @method('DELETE')
                     <button type="submit">{{ __('Delete') }}</button>

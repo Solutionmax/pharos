@@ -38,7 +38,9 @@ class PublicationController extends Controller
         $width = $left + $right;
         $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="'.$width.'" height="28" role="img" aria-label="'.$escape($label.': '.$state).'">'
             .'<title>'.$escape($label.': '.$state).'</title><a href="'.$escape(PageUrls::route('status')).'" target="_blank">'
-            .'<rect width="'.$width.'" height="28" rx="4" fill="#334155"/><rect x="'.$left.'" width="'.$right.'" height="28" fill="'.$color.'"/>'
+            // One rounded clip over both halves: the state block has square corners of its own.
+            .'<clipPath id="r"><rect width="'.$width.'" height="28" rx="4"/></clipPath>'
+            .'<g clip-path="url(#r)"><rect width="'.$width.'" height="28" fill="#334155"/><rect x="'.$left.'" width="'.$right.'" height="28" fill="'.$color.'"/></g>'
             .'<g fill="#fff" font-family="Verdana,sans-serif" font-size="12" text-anchor="middle"><text x="'.($left / 2).'" y="19">'.$escape($label).'</text>'
             .'<text x="'.($left + $right / 2).'" y="19">'.$escape($state).'</text></g></a></svg>';
 

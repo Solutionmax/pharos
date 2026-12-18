@@ -391,7 +391,7 @@ class StatusPageTest extends TestCase
         $this->assertTrue(app(License::class)->store($key));
         Setting::put('brand.credit_hidden', '1');
 
-        $this->get('/')->assertDontSee('This page runs on Pharos.')->assertDontSee('href="https://pharos.solutionmax.net"', false);
+        $this->get('/')->assertDontSee('This page runs on Pharos.')->assertDontSee('href="https://pharosstatus.app"', false);
     }
 
     /**
@@ -404,7 +404,7 @@ class StatusPageTest extends TestCase
 
         $this->get('/')
             ->assertOk()
-            ->assertSee('href="https://pharos.solutionmax.net"', escape: false)
+            ->assertSee('href="https://pharosstatus.app"', escape: false)
             ->assertSee('This page runs on Pharos.');
     }
 
@@ -583,7 +583,7 @@ class StatusPageTest extends TestCase
 
         $body = $this->get('/')->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#<footer>.*RSS feed.*This page runs on Pharos\. Status pages you host yourself\. <a href="https://pharos\.solutionmax\.net" rel="noopener">pharos\.solutionmax\.net</a>.*</footer>#s', $body);
+        $this->assertMatchesRegularExpression('#<footer>.*RSS feed.*This page runs on Pharos\. Status pages you host yourself\. <a href="https://pharosstatus\.app" rel="noopener">pharosstatus\.app</a>.*</footer>#s', $body);
         $this->assertStringNotContainsString('<div class="sign">', $body);
     }
 

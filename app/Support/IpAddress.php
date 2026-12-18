@@ -10,11 +10,13 @@ final class IpAddress
 {
     /**
      * Never reachable, whatever an allowlist says. Link local: 169.254.169.254
-     * hands out instance credentials on most cloud providers. Loopback and the
-     * null address: this very machine.
+     * hands out instance credentials on most cloud providers; the others are the
+     * same service elsewhere (Alibaba, Oracle, AWS over IPv6, the Azure wireserver).
+     * Loopback and the null address: this very machine.
      */
     public const NEVER = [
         '169.254.0.0/16', 'fe80::/10',
+        '100.100.100.200/32', '192.0.0.192/32', 'fd00:ec2::/64', '168.63.129.16/32',
         '127.0.0.0/8', '::1/128',
         '0.0.0.0/8', '::/128',
     ];

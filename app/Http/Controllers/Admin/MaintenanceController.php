@@ -59,7 +59,7 @@ class MaintenanceController extends Controller
         });
 
         return redirect()->to(PageUrls::route('admin.maintenance'))
-            ->with('status', "Maintenance \"{$maintenance->title}\" scheduled.");
+            ->with('status', __('Maintenance ":title" scheduled.', ['title' => $maintenance->title]));
     }
 
     public function update(Request $request, Maintenance $maintenance)
@@ -81,7 +81,7 @@ class MaintenanceController extends Controller
         });
 
         return redirect()->to(PageUrls::route('admin.maintenance'))
-            ->with('status', "Maintenance \"{$maintenance->title}\" saved.");
+            ->with('status', __('Maintenance ":title" saved.', ['title' => $maintenance->title]));
     }
 
     public function cancel(Maintenance $maintenance, MaintenanceScheduler $scheduler)
@@ -91,7 +91,7 @@ class MaintenanceController extends Controller
         }
 
         return redirect()->to(PageUrls::route('admin.maintenance'))
-            ->with('status', "Maintenance \"{$maintenance->title}\" cancelled. Affected components are back to how they were.");
+            ->with('status', __('Maintenance ":title" cancelled. Affected components are back to how they were.', ['title' => $maintenance->title]));
     }
 
     protected function form(Maintenance $maintenance)

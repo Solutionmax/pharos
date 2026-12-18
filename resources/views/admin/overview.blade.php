@@ -60,7 +60,8 @@
   @if ($readiness)
     <section class="ov-card ov-ready" aria-labelledby="ov-ready-title">
       <header><h3 id="ov-ready-title">{{ __('Get this page ready') }}</h3>
-        <span class="hint">{{ collect($readiness)->where('done', true)->count() }} {{ __('of') }} {{ count($readiness) }} {{ __('done') }}</span>
+        @php $registered = (int) (($registration['status'] ?? null) === 'registered'); @endphp
+        <span class="hint">{{ __($registration && ! $registered ? ':done of :total done, 1 optional' : ':done of :total done', ['done' => collect($readiness)->where('done', true)->count() + $registered, 'total' => count($readiness) + $registered]) }}</span>
         @push('deferred-forms')
           <form id="ov-ready-dismiss" method="POST" action="{{ route('admin.notes.dismiss', 'overview.ready.'.$page->id) }}" hidden>@csrf</form>
         @endpush
@@ -80,9 +81,12 @@
               @endif
             </li>
           @endforeach
+          @includeWhen($registration, 'partials.registration-step')
         </ol>
       </div>
     </section>
+  @elseif ($registration && $registration['status'] === 'none')
+    <x-note :id="App\Services\Registration::NOTE"><p><b>{{ __('Hear about security updates by email.') }}</b> {{ __('Register this install and we write to you when one is out. You can skip this: Pharos works the same without it. Close this note and it stays away.') }} <a href="{{ route('admin.settings', ['tab' => 'general']) }}#registration">{{ __('Register') }}</a></p></x-note>
   @endif
 
   <section class="ov-hero" style="--st:var(--{{ $tone }});--st-soft:var(--{{ $tone }}-soft);--st-ink:var(--{{ $tone }}-ink)" aria-labelledby="ov-state-title">
@@ -100,9 +104,8 @@
         @elseif ($worst === ComponentStatus::Operational)
           {{ __('Visitors see a green page.') }}
         @else
-          {{ $data['affected']->pluck('name')->take(4)->implode(', ') }}@if ($data['affected']->count() > 4) {{ __('and') }} {{ $data['affected']->count() - 4 }} {{ __('more') }} @endif
-          {{ $data['affected']->count() === 1 ? 'is' : 'are' }} {{ __('affected.') }}
-          {{ $data['operational'] }} {{ __('of') }} {{ $total }} {{ __('components are fully operational.') }}
+          {{ __('Affected: :names.', ['names' => $data['affected']->pluck('name')->take(4)->implode(', ').($data['affected']->count() > 4 ? ' '.__('and :count more', ['count' => $data['affected']->count() - 4]) : '')]) }}
+          {{ __(':up of :total components are fully operational.', ['up' => $data['operational'], 'total' => $total]) }}
         @endif
       </p>
       <div class="ov-meta">
@@ -119,7 +122,7 @@
     @if ($total > 0)
       <div class="ov-fleet">
         <span class="ov-fl-cap">{{ __('Components') }}
-          <b><span aria-hidden="true">{{ $data['operational'] }}/{{ $total }}</span><span class="sr-only">{{ $data['operational'] }} {{ __('of') }} {{ $total }} {{ __('operational') }}</span></b></span>
+          <b><span aria-hidden="true">{{ $data['operational'] }}/{{ $total }}</span><span class="sr-only">{{ __(':up of :total operational', ['up' => $data['operational'], 'total' => $total]) }}</span></b></span>
         <div class="ov-lamps{{ $total > $manyLamps ? ' many' : '' }}">
           @foreach ($data['services'] as $section)
             <span class="g" role="group" aria-label="{{ $section['name'] }}">
@@ -150,7 +153,7 @@
               </li>
             @endforeach
             @if ($unwell->count() > $namedUnwell)
-              <li class="more">{{ __('and') }} {{ $unwell->count() - $namedUnwell }} {{ __('more') }}</li>
+              <li class="more">{{ __('and :count more', ['count' => $unwell->count() - $namedUnwell]) }}</li>
             @endif
           </ul>
         @endif
@@ -173,7 +176,7 @@
       <span class="v" style="color:var(--{{ $open->isEmpty() ? 'green' : 'orange' }}-ink)">{{ $open->isEmpty() ? __('None') : $open->count() }}</span>
       <span class="n">
         @if ($incident)
-          {{ __($incident->status->label() ?? '') }}, {{ $incident->updates->count() }} {{ \App\Services\Localization::plural('update', $incident->updates->count()) }} {{ __('posted') }}
+          {{ trans_choice(':status, :count update posted|:status, :count updates posted', $incident->updates->count(), ['status' => __($incident->status->label() ?? '')]) }}
         @else
           {{ __('Nothing needs attention') }}
         @endif
@@ -226,7 +229,7 @@
                   @else
                     <strong>{{ $c->name }}</strong>
                   @endif
-                  <span class="ov-src">{{ $sourceChip($c) ? $sourceChip($c).__(', reported') : ($c->check?->type?->value ?? $c->source) }}</span>
+                  <span class="ov-src">{{ $sourceChip($c) ? __(':source, reported', ['source' => $sourceChip($c)]) : ($c->check?->type?->value ?? $c->source) }}</span>
                   @unless ($c->status === ComponentStatus::Operational)<span class="ov-lbl">{{ __($c->status->label() ?? '') }}</span>@endunless
                 </span>
                 <span class="ov-mini" aria-hidden="true">
@@ -253,7 +256,7 @@
             <div class="ov-inc">
               <div class="ov-pills">
                 <span class="ov-pill st">{{ __($incident->status->label() ?? '') }}</span>
-                @if ($incident->impact)<span class="ov-pill">{{ __($incident->impact->label() ?? '') }} {{ __('impact') }}</span>@endif
+                @if ($incident->impact)<span class="ov-pill">{{ __($incident->impact->label().' impact') }}</span>@endif
                 @foreach ($incident->components->take(4) as $affected)<span class="ov-pill">{{ $affected->name }}</span>@endforeach
               </div>
               <h4>
@@ -268,7 +271,7 @@
                 @endforeach
               </ol>
               @if ($open->count() > 1)
-                <p class="sub" style="margin-top:12px">{{ $open->count() - 1 }} {{ __('more open') }} {{ \App\Services\Localization::plural('incident', $open->count() - 1) }}.</p>
+                <p class="sub" style="margin-top:12px">{{ trans_choice(':count more open incident.|:count more open incidents.', $open->count() - 1) }}</p>
               @endif
             </div>
           @else
@@ -278,14 +281,14 @@
             <div class="ov-past">
               <span class="ov-dot s-ok" aria-hidden="true"></span>
               <span>{{ $data['lastResolved']->name }}</span>
-              <span class="ok">{{ __('Resolved') }} {{ $data['lastResolved']->resolved_at?->diffForHumans() }}</span>
+              <span class="ok">{{ __('Resolved :time', ['time' => $data['lastResolved']->resolved_at?->diffForHumans()]) }}</span>
             </div>
           @endif
         </div>
       </section>
 
       <section class="ov-card" aria-labelledby="ov-health">
-        <header><h3 id="ov-health">{{ __('Page health') }}</h3><span class="hint">{{ $good }} {{ __('of') }} {{ count($health) }} {{ __('in order') }}</span></header>
+        <header><h3 id="ov-health">{{ __('Page health') }}</h3><span class="hint">{{ __(':good of :total in order', ['good' => $good, 'total' => count($health)]) }}</span></header>
         <div class="bd">
           <ul class="ov-health">
             @foreach ($health as $check)

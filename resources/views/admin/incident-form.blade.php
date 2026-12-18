@@ -75,8 +75,8 @@
               @foreach ($members as $component)
                 @php $oldStatus = old("components.{$component->id}"); @endphp
                 <div class="op-affect">
-                  <span class="op-name"><strong>{{ $component->name }}</strong><span><i class="state-dot {{ $component->status->tone() }}" style="display:inline-block;margin-right:6px;vertical-align:1px"></i>{{ __('Now') }} {{ \Illuminate\Support\Str::lower(__($component->status->label())) }}</span></span>
-                  <label class="sr-only" for="component-{{ $component->id }}">{{ __('New status for') }} {{ $component->name }}</label>
+                  <span class="op-name"><strong>{{ $component->name }}</strong><span><i class="state-dot {{ $component->status->tone() }}" style="display:inline-block;margin-right:6px;vertical-align:1px"></i>{{ __('Now: :status', ['status' => __($component->status->label())]) }}</span></span>
+                  <label class="sr-only" for="component-{{ $component->id }}">{{ __('New status for :name', ['name' => $component->name]) }}</label>
                   <select id="component-{{ $component->id }}" name="components[{{ $component->id }}]" data-component="{{ $component->name }}">
                     <option value="" @selected(! $oldStatus)>{{ __('Leave unchanged') }}</option>
                     @foreach (\App\Enums\ComponentStatus::cases() as $case)
@@ -130,13 +130,13 @@
           </div>
         </div>
         <div class="ix-note warn pv-private" data-pv="private" style="display:none"><span aria-hidden="true">⚠</span><span>{{ __('Not public: customers do not see this incident and subscribers are not mailed.') }}</span></div>
-        <p class="pv-note"><span data-pv="impact">{{ __('Minor impact') }}</span>{{ __('. Impact is for your reports and notifications; the page does not show it.') }}</p>
+        <p class="pv-note"><span data-pv="impact">{{ __('Minor impact') }}</span>. {{ __('Impact is for your reports and notifications; the page does not show it.') }}</p>
       </div>
     </div>
   </aside>
 </form>
 
-<script @nonce defer src="{{ asset('assets/pharos-ops.js') }}?v=0.7.0"></script>
+<script @nonce defer src="{{ asset('assets/pharos-ops.js') }}?v={{ @filemtime(public_path('assets/pharos-ops.js')) ?: '0' }}"></script>
 <script @nonce>
   // Resolved: the end time and Log only appear, and with Log only the button says what happens.
   (function () {

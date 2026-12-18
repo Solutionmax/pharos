@@ -98,14 +98,14 @@ class SubscriberController extends Controller
         $subscriber->delete();
 
         return redirect()->to(PageUrls::route('admin.subscribers'))
-            ->with('status', "{$subscriber->label} removed, along with their notification history.");
+            ->with('status', __(':subscriber removed, along with their notification history.', ['subscriber' => $subscriber->label]));
     }
 
     public function resend(Subscriber $subscriber, WebhookSubscribers $webhooks)
     {
         if (! $subscriber->isPending()) {
             return redirect()->to(PageUrls::route('admin.subscribers'))
-                ->withErrors(['resend' => "{$subscriber->label} is already confirmed."]);
+                ->withErrors(['resend' => __(':subscriber is already confirmed.', ['subscriber' => $subscriber->label])]);
         }
 
         // A webhook proves itself again with a new test call, carrying a new code and a new secret.
@@ -127,7 +127,7 @@ class SubscriberController extends Controller
         Audit::record('subscriber.confirmation_resent', $subscriber);
 
         return redirect()->to(PageUrls::route('admin.subscribers'))
-            ->with('status', "Confirmation sent again to {$subscriber->email}.");
+            ->with('status', __('Confirmation sent again to :email.', ['email' => $subscriber->email]));
     }
 
     /** Lets a paused webhook receive again, counting its failures from nought. */
@@ -153,7 +153,9 @@ class SubscriberController extends Controller
     {
         $channel = $request->query('channel') === 'webhook' ? 'webhook' : 'email';
         $name = 'pharos-'.($channel === 'webhook' ? 'webhook-subscribers' : 'subscribers').'-'.Clock::now()->format('Ymd-Hi').'.csv';
-        $count = Subscriber::active()->where('channel', $channel)->count();
+        $count = $channel === 'webhook'
+            ? Subscriber::where('channel', 'webhook')->whereNotNull('verified_at')->whereNull('unsubscribed_at')->count()
+            : Subscriber::active()->where('channel', 'email')->count();
 
         Audit::record('subscribers.exported', null, ['active' => ['from' => '', 'to' => (string) $count]] + ($channel === 'webhook' ? ['channel' => ['from' => '', 'to' => 'webhook']] : []));
 
@@ -165,15 +167,36 @@ class SubscriberController extends Controller
         return response()->streamDownload(fn () => Clock::withZone($zone, function () use ($channel) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF"); // BOM: Excel then reads the arrows and dashes as UTF-8
-            fputcsv($out, [$channel === 'webhook' ? 'webhook_url' : 'email', 'subscribed_at'], ',', '"', '');
-
-            Subscriber::active()->where('channel', $channel)->chunkById(500, function ($rows) use ($out, $channel) {
-                foreach ($rows as $s) {
-                    fputcsv($out, [Csv::cell((string) ($channel === 'webhook' ? $s->webhook_url : $s->email)), $s->verified_at->toIso8601String()], ',', '"', '');
-                }
-            });
+            if ($channel === 'webhook') {
+                $this->writeWebhooks($out);
+            } else {
+                fputcsv($out, ['email', 'subscribed_at'], ',', '"', '');
+                Subscriber::active()->where('channel', 'email')->chunkById(500, function ($rows) use ($out) {
+                    foreach ($rows as $s) {
+                        fputcsv($out, [Csv::cell((string) $s->email), $s->verified_at->toIso8601String()], ',', '"', '');
+                    }
+                });
+            }
 
             fclose($out);
         }), $name, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /**
+     * Only the host of each webhook: the rest of the address can carry the receiver's token,
+     * and this file gets passed around. Paused ones are listed too, with the moment they stopped.
+     *
+     * @param  resource  $out
+     */
+    private function writeWebhooks($out): void
+    {
+        fputcsv($out, ['host', 'status', 'paused_at', 'subscribed_at'], ',', '"', '');
+        Subscriber::where('channel', 'webhook')->whereNotNull('verified_at')->whereNull('unsubscribed_at')
+            ->chunkById(500, function ($rows) use ($out) {
+                foreach ($rows as $s) {
+                    $status = $s->isPaused() ? 'paused' : ($s->webhook_failures > 0 ? 'failing' : 'active');
+                    fputcsv($out, [Csv::cell($s->label), $status, $s->paused_at?->toIso8601String() ?? '', $s->verified_at->toIso8601String()], ',', '"', '');
+                }
+            });
     }
 }

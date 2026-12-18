@@ -7,7 +7,6 @@ use App\Models\Component;
 use App\Models\ComponentGroup;
 use App\Models\Incident;
 use App\Models\Maintenance;
-use App\Services\Localization;
 use App\Services\StatusTimeline;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
@@ -58,7 +57,7 @@ final class CoreScene
             'tone' => $status->tone(),
             'status' => __($status->label()),
             'sub' => $troubled->isEmpty()
-                ? ($count === null ? null : $count.' '.Localization::plural('service', $count))
+                ? ($count === null ? null : trans_choice(':count service|:count services', $count))
                 : self::trouble($troubled, $open, $live, $now, $count !== null),
         ];
     }

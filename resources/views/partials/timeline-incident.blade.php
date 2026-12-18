@@ -38,7 +38,7 @@
         @endif
       </span>
       @if (($chrome ?? true) && auth()->check())
-        <a class="inc-update" href="{{ \App\Services\PageUrls::route('admin.incidents.update-form', $incident) }}" aria-label="Update {{ $incident->name }}">{{ __('Update') }}</a>
+        <a class="inc-update" href="{{ \App\Services\PageUrls::route('admin.incidents.update-form', $incident) }}" aria-label="{{ __('Update :name', ['name' => $incident->name]) }}">{{ __('Update') }}</a>
       @endif
     </header>
     @if ($incident->components->isNotEmpty())

@@ -42,7 +42,7 @@
                 @foreach ($group->components->take(8) as $component)
                   <span class="op-chip st-{{ $component->status->tone() }}" style="font-size:11px;padding:2px 8px"><i></i>{{ $component->name }}</span>
                 @endforeach
-                @if ($group->components->count() > 8)<span class="op-dim">{{ __('and') }} {{ $group->components->count() - 8 }} {{ __('more') }}</span>@endif
+                @if ($group->components->count() > 8)<span class="op-dim">{{ __('and :count more', ['count' => $group->components->count() - 8]) }}</span>@endif
               </div>
             @endif
           </td>
@@ -65,8 +65,8 @@
             <span class="rowacts">
               <a href="{{ \App\Services\PageUrls::route('admin.groups.edit', array_filter(['group' => $group->id, 'from' => $from])) }}">{{ __('Edit') }}</a>
               <form method="POST" action="{{ \App\Services\PageUrls::route('admin.groups.destroy', $group) }}"
-                    data-confirm-title="Delete {{ $group->name }}?"
-                    data-confirm="Its {{ $group->components_count }} {{ \App\Services\Localization::plural('component', $group->components_count) }} and their uptime history are <strong>kept</strong>: they move to the page without a heading. Only the grouping is lost."
+                    data-confirm-title="{{ __('Delete :name?', ['name' => $group->name]) }}"
+                    data-confirm="{{ $group->components_count === 0 ? __('It has no components, so only the heading goes.') : trans_choice('Its component and the uptime history are <strong>kept</strong>: it moves to the page without a heading. Only the grouping is lost.|Its :count components and their uptime history are <strong>kept</strong>: they move to the page without a heading. Only the grouping is lost.', $group->components_count) }}"
                     data-confirm-action="{{ __('Delete service') }}">
                 @csrf @method('DELETE')
                 <button type="submit">{{ __('Delete') }}</button>
@@ -81,5 +81,5 @@
   </div>
   @endif
 </section>
-<p class="op-dim" style="margin-top:12px">{{ __('Statuses are changed per component, on') }} <a class="integration-link" href="{{ \App\Services\PageUrls::route('admin.components') }}">{{ __('Components') }}</a>{{ __('. A service is as healthy as its worst enabled component.') }}</p>
+<p class="op-dim" style="margin-top:12px">{!! __('Statuses are changed per component, on :link. A service is as healthy as its worst enabled component.', ['link' => '<a class="integration-link" href="'.e(\App\Services\PageUrls::route('admin.components')).'">'.e(__('Components')).'</a>']) !!}</p>
 @endsection

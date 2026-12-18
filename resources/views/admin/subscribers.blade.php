@@ -14,7 +14,7 @@
 
 <div class="op-kpis">
   <div class="op-kpi good"><span class="k">{{ __('Active') }}</span><span class="v">{{ $summary['active'] }}</span><span class="n">@if ($summary['active_webhooks'] > 0){{ __(':email email · :webhook webhook', ['email' => $summary['active'] - $summary['active_webhooks'], 'webhook' => $summary['active_webhooks']]) }}@else{{ __('confirmed, receiving mail') }}@endif</span></div>
-  <div class="op-kpi {{ $summary['pending'] > 0 ? 'warn' : '' }}"><span class="k">{{ __('Pending confirmation') }}</span><span class="v">{{ $summary['pending'] }}</span><span class="n">{{ __('forgotten after') }} {{ \App\Models\Subscriber::PENDING_DAYS }} {{ __('days') }}</span></div>
+  <div class="op-kpi {{ $summary['pending'] > 0 ? 'warn' : '' }}"><span class="k">{{ __('Pending confirmation') }}</span><span class="v">{{ $summary['pending'] }}</span><span class="n">{{ __('forgotten after :days days', ['days' => \App\Models\Subscriber::PENDING_DAYS]) }}</span></div>
   <div class="op-kpi"><span class="k">{{ __('Unsubscribed') }}</span><span class="v">{{ $summary['unsubscribed'] }}</span><span class="n">{{ __('kept so they are not mailed again') }}</span></div>
 </div>
 
@@ -38,7 +38,7 @@
     @foreach ($channels as $channel => $on)
       <div class="switchrow" id="channel-{{ $channel }}">
         <span class="t" style="flex:1 1 300px">
-          <strong>{{ $channelCopy[$channel]['name'] }} <span class="ix-state {{ $on ? 'ok' : 'off' }}">{{ $on ? __('On for') : __('Off for') }} {{ $switchPage }}</span></strong>
+          <strong>{{ $channelCopy[$channel]['name'] }} <span class="ix-state {{ $on ? 'ok' : 'off' }}">{{ $on ? __('On for :page', ['page' => $switchPage]) : __('Off for :page', ['page' => $switchPage]) }}</span></strong>
           <span class="s">{{ $channelCopy[$channel][$on ? 'on' : 'off'] }}</span>
         </span>
         @if ($canEditPage)
@@ -123,7 +123,7 @@
                   </form>
                 @endif
                 <form method="POST" action="{{ \App\Services\PageUrls::route('admin.subscribers.destroy', $s) }}"
-                      data-confirm-title="Remove {{ $s->label }}?"
+                      data-confirm-title="{{ __('Remove :name?', ['name' => $s->label]) }}"
                       data-confirm="{{ __('The address and its notification history are <strong>deleted</strong>. This is how you honour a request to be forgotten.') }}"
                       data-confirm-action="{{ __('Remove address') }}">
                   @csrf @method('DELETE')
@@ -142,20 +142,15 @@
 
 @unless (app(\App\Services\MailConfig::class)->configured())
 <x-note id="subscribers.no-mail" warn style="margin-top:18px">
-  <b>{{ __('No mail transport yet.') }}</b> {{ __('The "Get notified" form stays off the public page, and nothing is
-  sent, until') }} <a href="{{ route('admin.settings', ['tab' => 'mail']) }}">{{ __('Settings → Mail') }}</a> {{ __('has an SMTP
-  host: a form that ends in an error helps nobody.') }}
+  <b>{{ __('No mail transport yet.') }}</b> {!! __('The "Get notified" form stays off the public page, and nothing is sent, until :link has an SMTP host: a form that ends in an error helps nobody.', ['link' => '<a href="'.e(route('admin.settings', ['tab' => 'mail'])).'">'.e(__('Settings → Central mail')).'</a>']) !!}
 </x-note>
 @endunless
 <x-note id="subscribers.how" style="margin-top:18px">
-  <p><b>{{ __('How it works.') }}</b> {{ __('A visitor enters an address, confirms it from the mail they get, and from
-  then on receives every update on a public incident and every maintenance announcement. Sending runs
-  from the same cron line as the checks (') }}<span class="mono">{{ __('pharos:notify') }}</span>{{ __('), so nothing waits on
-  an SMTP server while you post an update.') }}</p>
+  <p><b>{{ __('How it works.') }}</b> {!! __('A visitor enters an address, confirms it from the mail they get, and from then on receives every update on a public incident and every maintenance announcement. Sending runs from the same cron line as the checks (:command), so nothing waits on an SMTP server while you post an update.', ['command' => '<span class="mono">pharos:notify</span>']) !!}</p>
   <p>{{ __('The CSV holds active addresses only. Deleting a row removes the address and everything sent
   to it: use it for a "forget me" request.') }}</p>
   @if ($channels['webhook'] || $summary['active_webhooks'] > 0)
-    <p>{{ __('A webhook confirms by answering a signed test call with the code it carries. After :n failed calls in a row it is paused until you resume it. Its whole address is stored encrypted; this list shows only the host.', ['n' => \App\Services\WebhookSubscriberDelivery::PAUSE_AFTER]) }}</p>
+    <p>{{ __('A webhook confirms by answering a signed test call with the code it carries. After :n failed calls in a row it is paused until you resume it. Its whole address is stored encrypted; this list shows only the host.', ['n' => \App\Services\WebhookSubscriberDelivery::PAUSE_AFTER]) }} {{ __('The webhook CSV lists paused webhooks too, with only the host of each address.') }}</p>
   @endif
 </x-note>
 @endsection

@@ -150,7 +150,7 @@ class Uptime
 
     public static function format(?float $percentage): string
     {
-        return $percentage === null ? 'No data' : number_format($percentage, 2).'%';
+        return $percentage === null ? __('No data') : number_format($percentage, 2).'%';
     }
 
     /** Equal weight per component with observations; unknown components are excluded. */

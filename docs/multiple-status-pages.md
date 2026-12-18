@@ -74,7 +74,7 @@ for the whole installation; new pages start with Pharos defaults, not another cu
 An optional custom domain must point to this installation, have valid TLS, and be
 confirmed by an administrator before use (**Status pages → Edit**, **Custom domain** and
 **DNS and TLS verified**). Pharos does not provision DNS or certificates; see
-[Custom domain and HTTPS](https://pharos.solutionmax.net/docs/https/).
+[Custom domain and HTTPS](https://pharosstatus.app/docs/https/).
 Do not use the central installation host as a page's custom domain. Unknown public
 hosts return 404; administration and the API remain on the central `APP_URL` host.
 

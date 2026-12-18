@@ -34,7 +34,7 @@ class SsoController extends Controller
             report($e);
 
             return redirect()->route('admin.login')
-                ->withErrors(['email' => 'Could not reach '.$this->sso->providerName().'. Sign in with your password instead.']);
+                ->withErrors(['email' => __('Could not reach :provider. Sign in with your password instead.', ['provider' => $this->sso->providerName()])]);
         }
 
         // The three values that tie the answer to this request, and nothing else:
@@ -73,7 +73,7 @@ class SsoController extends Controller
         $user = User::where('email', $claims['email'])->first();
 
         if (! $user) {
-            return $this->refuse('no account here uses '.$claims['email']);
+            return $this->refuse(__('no account here uses :email', ['email' => $claims['email']]));
         }
 
         // Somebody who switched two-factor on keeps it, whatever door they came
@@ -158,7 +158,7 @@ class SsoController extends Controller
         Audit::recordAs($this->sso->providerName(), 'sso.rejected');
 
         return redirect()->route('admin.login')->withErrors([
-            'email' => 'Signing in through '.$this->sso->providerName().' did not work: '.$reason.'.',
+            'email' => __('Signing in through :provider did not work: :reason.', ['provider' => $this->sso->providerName(), 'reason' => $reason]),
         ]);
     }
 

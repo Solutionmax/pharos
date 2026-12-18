@@ -2,12 +2,37 @@
 
 All notable changes to Pharos. The format follows [Keep a Changelog](https://keepachangelog.com/);
 versions follow [SemVer](https://semver.org/). The signed manifest at
-`https://pharos.solutionmax.net/releases/latest.json` points at the newest published release.
+`https://pharosstatus.app/releases/latest.json` points at the newest published release.
 
 ## [Unreleased]
 
+### Security
+- **Guzzle 7.19.1**, the HTTP client Pharos uses for checks, webhooks and updates. It fixes one advisory (PKSA-m2sm-vwsc-j9wy): on PHP servers such as RoadRunner or Laravel Octane a visitor's `Proxy` header could choose the proxy for outgoing requests. Pharos runs under Apache, PHP-FPM, CGI or LiteSpeed and is not affected; the update keeps the audit clean.
+- Checks never reach the cloud metadata services outside the link local range either (Alibaba, Oracle, AWS over IPv6 and the Azure wireserver), not even from a check that may reach the local network.
+
+### Added
+- The **Updates** screen links to [pharosstatus.app/security](https://pharosstatus.app/security), where every advisory and what it means for Pharos is listed. `PHAROS_SECURITY_URL` changes or (empty) hides the link.
+- **Register an install to hear about security updates by email, if you want to.** The last step of the installer, the checklist on the **Overview** and **Settings › General** offer it, and all three show the same state. It sends the address of the status page, an email address and the version number to pharosstatus.app when an administrator presses **Register**, and counts once the link in the confirmation email was opened; your own mail server is not needed for it. We write about security updates and nothing else, every email has an unsubscribe link, and **Remove registration** deletes it from our side right away. Pharos works exactly the same without it. The daily heartbeat stays anonymous and is not linked to it. `PHAROS_REGISTER_URL=` (empty) takes it out of the admin.
+
 ### Changed
+- **HTTP checks follow redirects, up to five.** Before, any 3xx answer counted as up, so a site that only sent visitors elsewhere stayed green. Now the last answer counts and must be a 2xx; the check history shows where a redirect ended. Every address along the way passes the same safety check as the first one: no redirect reaches this machine, the cloud metadata address, or a private network from a public site. A loop or more than five redirects is down, and the whole chain shares the check's timeout. With an https address along the way, the certificate that expires first is the one Pharos warns about.
 - **The daily heartbeat says a little more, still nothing that tells installs apart.** Next to the version it now sends how Pharos was installed (Docker, zip, installer or Dokploy), its age since the first account (under a week, a month, three months, or longer) and its size (up to 5, up to 20, or more components). Each is one word from a short list and is counted on its own; no domain, no ID, no address. It stays off with the update check under **Settings › General**, and `PHAROS_HEARTBEAT_URL=` (empty) still turns off only the heartbeat. The installers and the Dokploy template name their type with `PHAROS_INSTALL_TYPE`.
+- **Pharos has its own address: [pharosstatus.app](https://pharosstatus.app).** The update check, the downloads, the docs and the buy links use it from this release on. The update moves those links in your `.env` when they still point at pharos.solutionmax.net; an address you set yourself stays. The old address keeps working for every release, so an install that does not update carries on as before.
+
+### Fixed
+- **A slow connection no longer breaks an update.** Pharos gave the download two minutes in all; now only standing still counts as a failure. A download that stalls or drops starts over, three times in all, the screen shows the megabytes, and when it still fails it says why and that nothing was installed. When a proxy in front of Pharos stops waiting, the screen keeps following the update instead of calling it failed.
+- **Texts that stayed English or read like loose words now read as sentences in all seven languages:** the questions before something is deleted, resolved or installed, the steps of an update, backup or rollback, the summary on the **Overview**, the licence term, the impact of an incident, the unsubscribe page your visitors see, and the rest of the admin: profile, settings, page mail, the audit log, the Updates screen, the test mail and the messages after saving. The screen that asks for a sign in code is in the language of its account.
+- The monthly report and the preferences of a subscriber list services in the order of the status page.
+- A service whose uptime is switched off on the status page no longer shows in the public monthly report or its downloads. The report in the admin still has it.
+- The question before a mail template is reset names the template on screen; it always named the last one in the list.
+- Importing from Cachet shows Services, Components, Incidents and Subscribers instead of raw field names.
+- Status badges are rounded on both sides.
+- The settings for mail are called **Central mail** everywhere.
+- On Docker, the warning that nothing is being checked points at the scheduler container and `docker compose ps` instead of a cron line.
+- **Docker: checks no longer pause for up to ten minutes after an update or a restart.** A scheduler stopped in the middle of a check left that check's lock behind, so the admin said nothing was being checked until the lock ran out. The scheduler container now clears old locks when it starts.
+- **The export of webhook subscribers names only the host of each address.** The rest of an address can carry the receiver's token, and an export gets passed around. The file now has the columns `host`, `status` (active, failing or paused), `paused_at` and `subscribed_at`, and lists paused webhooks too.
+- In the **Line** headline the label of now no longer runs into the label of planned work on a screen around 800 to 1000 pixels wide.
+- With the **Services list** switched off, the headline names no service either: **Core** gives way to the classic headline, and **Horizon** draws its line without the name of the service it measures.
 
 ## [1.5.4] — 2026-12-16
 

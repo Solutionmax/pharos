@@ -113,7 +113,7 @@ class PagesController extends Controller
             $this->recordPrivate($page, $access);
         });
 
-        return redirect()->route('admin.pages.index')->with('status', "{$data['name']} created.");
+        return redirect()->route('admin.pages.index')->with('status', __(':name created.', ['name' => $data['name']]));
     }
 
     public function edit(StatusPage $statusPage): View
@@ -163,7 +163,7 @@ class PagesController extends Controller
             app(FallbackCopy::class)->forget($statusPage);
         }
 
-        return redirect()->route('admin.pages.index')->with('status', "{$data['name']} saved.");
+        return redirect()->route('admin.pages.index')->with('status', __(':name saved.', ['name' => $data['name']]));
     }
 
     /** A new key for the feed, badges and widget of a private page; the old one stops working. */
@@ -187,7 +187,7 @@ class PagesController extends Controller
             'is_published' => false,
         ]);
 
-        return redirect()->route('admin.pages.index')->with('status', "{$statusPage->name} archived.");
+        return redirect()->route('admin.pages.index')->with('status', __(':name archived.', ['name' => $statusPage->name]));
     }
 
     public function destroy(StatusPage $statusPage, PageDeletion $deletion): RedirectResponse
@@ -196,7 +196,7 @@ class PagesController extends Controller
 
         $deletion->delete($statusPage);
 
-        return redirect()->route('admin.pages.index')->with('status', "{$statusPage->name} deleted.");
+        return redirect()->route('admin.pages.index')->with('status', __(':name deleted.', ['name' => $statusPage->name]));
     }
 
     /** @return array<string, mixed> */

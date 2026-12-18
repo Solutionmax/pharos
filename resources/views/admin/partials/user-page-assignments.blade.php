@@ -7,7 +7,7 @@
         <input type="checkbox" name="status_page_ids[]" value="{{ $page->id }}" @checked(in_array($page->id, old('status_page_ids', $selectedPageIds ?? [])))>
         <span>{{ $page->name }} @include('partials.page-tag', ['tagPage' => $page])</span>
       </label>
-      <select name="page_roles[{{ $page->id }}]" aria-label="Role for {{ $page->name }}">
+      <select name="page_roles[{{ $page->id }}]" aria-label="{{ __('Role on :name', ['name' => $page->name]) }}">
         @foreach (['viewer' => 'Read only', 'editor' => 'Editor', 'admin' => 'Page administrator'] as $value => $label)
           <option value="{{ $value }}" @selected(old('page_roles.'.$page->id, $selectedPageRoles[$page->id] ?? 'editor') === $value)>{{ __($label) }}</option>
         @endforeach

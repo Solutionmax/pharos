@@ -186,9 +186,9 @@
         <iframe id="preview" title="{{ __('Preview of the status page') }}" loading="lazy"></iframe>
       </div>
       <p class="hint-row">
-        {{ __('This is the real page, rendered from the values above.
-        Times are in') }} {{ \App\Services\Clock::installationTimezone() }}{{ __(', the zone customers see.
-        Nothing is saved until you press') }} <b>{{ __('Save status page') }}</b>.
+        {{ __('This is the real page, rendered from the values above.') }}
+        {{ __('Times are in :zone, the zone customers see.', ['zone' => \App\Services\Clock::installationTimezone()]) }}
+        {!! __('Nothing is saved until you press :button.', ['button' => '<b>'.e(__('Save status page')).'</b>']) !!}
       </p>
     </div>
   </div>

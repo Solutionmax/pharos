@@ -18,7 +18,7 @@
       <p class="pa-codes-label" id="pa-codes-label">{{ __('Six digit code') }}</p>
       <div class="pa-codes" role="group" aria-labelledby="pa-codes-label">
         @for ($i = 1; $i <= 6; $i++)
-          <input type="text" inputmode="numeric" pattern="[0-9]*" aria-label="Digit {{ $i }} of 6"
+          <input type="text" inputmode="numeric" pattern="[0-9]*" aria-label="{{ __('Digit :digit of 6', ['digit' => $i]) }}"
                  @if ($i === 1) autocomplete="one-time-code" @else autocomplete="off" @endif data-pa-digit>
         @endfor
       </div>

@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Support\Bytes;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -276,6 +278,12 @@ class SelfUpdater
     /** Files between two samples: often enough to move, rare enough to be free. */
     protected const TICK_EVERY = 25;
 
+    /** The outer limit of one download attempt, so it ends some day; a 30 MB archive needs 8 KB/s for it. */
+    protected const DOWNLOAD_SECONDS = 3600;
+
+    /** How long a transfer may stand still before it counts as stalled. */
+    protected const STALL_SECONDS = 30;
+
     /**
      * The last sample: running, done or failed — or idle when there is none.
      *
@@ -317,6 +325,35 @@ class SelfUpdater
         };
 
         return [$tick, $stage];
+    }
+
+    /**
+     * Fetches the release archive. A slow line is no error: what counts
+     * is standing still, far sooner than the time it takes. A transfer that stalls or drops
+     * starts over, three times in all. What arrives is held against the signed
+     * checksum afterwards, so another attempt cannot let anything else in.
+     *
+     * @param  array<string, mixed>  $sample
+     *
+     * @throws ConnectionException
+     */
+    protected function download(string $url, string $archive, array $sample): Response
+    {
+        $reported = 0;
+
+        return Http::connectTimeout(15)->timeout(self::DOWNLOAD_SECONDS)
+            ->retry(3, 2000, fn (\Throwable $e) => $e instanceof ConnectionException, throw: false)
+            ->withOptions([
+                'curl' => [CURLOPT_LOW_SPEED_LIMIT => 1024, CURLOPT_LOW_SPEED_TIME => static::STALL_SECONDS],
+                // Bytes instead of files here; once a second is enough for a bar.
+                'progress' => function ($total, $done) use (&$reported, $sample): void {
+                    if ($total > 0 && time() !== $reported) {
+                        $reported = time();
+                        $this->report([...$sample, 'done' => (int) $done, 'total' => (int) $total]);
+                    }
+                },
+            ])
+            ->sink($archive)->get($url);
     }
 
     /**
@@ -520,10 +557,14 @@ class SelfUpdater
         try {
             $archive = $work.'/release.zip';
 
-            $response = Http::timeout(120)->sink($archive)->get($manifest['url']);
+            try {
+                $response = $this->download($manifest['url'], $archive, $sample);
+            } catch (ConnectionException $e) {
+                return $refuse('Could not download the release: the connection kept stalling or dropping. Nothing was installed. Try again later, or update by hand. ('.$e->getMessage().')');
+            }
 
             if (! $response->successful() || ! is_file($archive)) {
-                return $refuse('Could not download the release.');
+                return $refuse('Could not download the release: the server answered HTTP '.$response->status().'. Nothing was installed.');
             }
 
             $sample['stage'] = 'verify';

@@ -72,7 +72,7 @@ class ReportController extends Controller
     private function remember(string $format, string $month, Closure $render): string
     {
         $page = app(PageContext::class)->page();
-        $visible = PublicComponents::query()->orderBy('position')->orderBy('id')->limit(501)->get(['id', 'name'])
+        $visible = PublicComponents::reported()->limit(501)->get(['id', 'name'])
             ->map(fn ($component) => [$component->id, $component->name])->all();
         // What the file shows besides the numbers: the services, the page name,
         // the accent colour, the release that drew it and, with the Brand pack,

@@ -141,7 +141,7 @@ class ComponentController extends Controller
         }
 
         return redirect()->to(PageUrls::route('admin.components'))
-            ->with('status', "Component {$component->name} added.");
+            ->with('status', __('Component :name added.', ['name' => $component->name]));
     }
 
     public function update(Request $request, Component $component)
@@ -168,7 +168,7 @@ class ComponentController extends Controller
         }
 
         return redirect()->to(PageUrls::route('admin.components'))
-            ->with('status', "Component {$component->name} saved.");
+            ->with('status', __('Component :name saved.', ['name' => $component->name]));
     }
 
     /** The status picked in the list: the one change people make most, without the whole form. */
@@ -178,8 +178,8 @@ class ComponentController extends Controller
         $component->update(['status' => ComponentStatus::from((int) $data['status'])]);
 
         return redirect()->back(fallback: PageUrls::route('admin.components'))
-            ->with('status', "{$component->name} is now ".mb_strtolower($component->status->label()).'.'
-                .($component->check?->enabled ? ' Its check can set it again on the next run.' : ''));
+            ->with('status', __(':name is now set to :status.', ['name' => $component->name, 'status' => __($component->status->label())])
+                .($component->check?->enabled ? ' '.__('Its check can set it again on the next run.') : ''));
     }
 
     public function destroy(Component $component)
@@ -192,7 +192,7 @@ class ComponentController extends Controller
         });
 
         return redirect()->to(PageUrls::route('admin.components'))
-            ->with('status', "Component {$name} deleted, along with its history.");
+            ->with('status', __('Component :name deleted, along with its history.', ['name' => $name]));
     }
 
     protected function validated(Request $request, ?Component $component = null): array

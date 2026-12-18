@@ -38,7 +38,7 @@ class TestMail extends Mailable
         return $this->inBrandContext(fn () => new Envelope(
             from: $this->brandedFrom(),
             replyTo: $this->brandedReplyTo(),
-            subject: 'Test email from '.$this->branding()->name(),
+            subject: __('Test email from :brand', ['brand' => $this->branding()->name()]),
         ));
     }
 
@@ -54,23 +54,24 @@ class TestMail extends Mailable
     }
 
     /**
-     * Where the test was sent from and the transport it took, as sentences.
+     * Where the test was sent from, as the name of a screen, and how it left, as a whole sentence.
      *
-     * @return array{source: string, transport: string}
+     * @return array{source: string, sent: string}
      */
     protected function describeOrigin(): array
     {
+        $central = __('It went out through the central mail transport, so subscriber notifications sent the same way will arrive too.');
         if ($this->origin === self::FROM_CENTRAL) {
-            return ['source' => 'Settings, Central mail', 'transport' => 'the central mail transport'];
+            return ['source' => __('Settings, Central mail'), 'sent' => $central];
         }
 
         $effective = app(MailConfig::class)->effectivePage();
 
         return [
-            'source' => 'Email, Delivery for '.app(PageContext::class)->page()->name,
-            'transport' => $effective['mode'] === 'custom'
-                ? 'this page’s own SMTP server ('.$effective['host'].')'
-                : 'the central mail transport',
+            'source' => __('Email, Delivery for :page', ['page' => app(PageContext::class)->page()->name]),
+            'sent' => $effective['mode'] === 'custom'
+                ? __('It went out through this page’s own SMTP server (:host), so subscriber notifications sent the same way will arrive too.', ['host' => $effective['host']])
+                : $central,
         ];
     }
 }

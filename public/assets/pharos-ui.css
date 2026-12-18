@@ -280,11 +280,13 @@ html.pui-locked{overflow:hidden}
 .ov-health a{font-size:12px;color:var(--brand);text-decoration:none;font-weight:600;white-space:nowrap}
 .ov-health a:hover{text-decoration:underline}
 .ov-ready{border-color:color-mix(in srgb,var(--brand) 40%,var(--line));background:linear-gradient(135deg,var(--brand-soft),var(--card) 60%)}
-.ov-steps{list-style:none;margin:0;padding:0;counter-reset:s;display:flex;flex-direction:column;gap:14px}
+.ov-steps{list-style:none;margin:0;padding:0 0 14px;counter-reset:s;display:flex;flex-direction:column;gap:14px}
 .ov-steps li{counter-increment:s;display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:14px;align-items:center}
 .ov-steps li::before{content:counter(s);width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--brand-soft);color:var(--brand);border:1px solid color-mix(in srgb,var(--brand) 30%,transparent)}
 .ov-steps li.done::before{content:"\2713";background:var(--green-soft);color:var(--green-ink);border-color:transparent}
 .ov-steps li.done h4{color:var(--ink-3);text-decoration:line-through}
+.ov-steps li.optional::before{background:none;border-style:dashed}
+.ov-steps li.wait::before{content:"\2709";background:var(--amber-soft);color:var(--amber-ink);border-color:transparent}
 .ov-steps h4{font-size:14px;margin:0 0 2px}
 .ov-steps p{font-size:12.5px;color:var(--ink-3);overflow-wrap:anywhere}
 @media(max-width:1100px){.ov-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ov-grid{grid-template-columns:minmax(0,1fr)}}
@@ -292,7 +294,17 @@ html.pui-locked{overflow:hidden}
   .ov-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ov-kpi{padding:14px}.ov-kpi .v{font-size:23px}
   .ov-row{grid-template-columns:minmax(0,1fr) 64px}.ov-mini{grid-column:1/-1;order:3}
   .ov-days{gap:1px;height:38px}.ov-days i{border-radius:2px}
-  .ov-steps li{grid-template-columns:30px minmax(0,1fr)}.ov-steps li>a,.ov-steps li>.sub{grid-column:2;justify-self:start}}
+  .ov-steps li{grid-template-columns:30px minmax(0,1fr)}.ov-steps li>a,.ov-steps li>form,.ov-steps li>.sub{grid-column:2;justify-self:start}}
+
+/* ---------- optional registration (Settings, Overview) ---------- */
+.opt{font-size:11px;font-weight:600;line-height:1;padding:4px 9px;border-radius:999px;background:var(--brand-soft);color:var(--brand);white-space:nowrap;display:inline-block}
+.ov-steps .opt{margin-left:6px}
+.reg-tag{margin-left:auto}
+.reg,.reg>form:first-of-type{display:flex;flex-direction:column;gap:16px}
+.reg p{margin:0;max-width:84ch;font-size:13.5px;line-height:1.6;color:var(--ink-2)}
+.reg p b{color:var(--ink)}
+.reg .help{max-width:84ch;font-size:12px;line-height:1.5;color:var(--ink-3)}
+.reg .reg-bad{color:var(--red-ink)}
 
 /* ---------- page status dots (page selector, Status pages) ---------- */
 .pdot{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block;margin-top:6px}

@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
 use Mockery\MockInterface;
 use Tests\TestCase;
@@ -424,6 +425,28 @@ class UpdateTest extends TestCase
             'url' => 'https://releases.example.net/pharos-1.1.0.zip',
             'sha256' => hash_file('sha256', $path),
         ]);
+    }
+
+    public function test_a_dropped_download_is_tried_again_and_then_explained(): void
+    {
+        Sleep::fake();
+        $manifest = ['purpose' => 'pharos-release', 'version' => '1.1.0', 'url' => 'https://releases.example.net/pharos-1.1.0.zip', 'sha256' => str_repeat('0', 64)];
+        $sequence = Http::sequence()->pushFailedConnection('stalled')->push('not the release')
+            ->pushFailedConnection('stalled')->pushFailedConnection('stalled')->pushFailedConnection('stalled')
+            ->pushStatus(404);
+        Http::fake(['releases.example.net/*' => $sequence]);
+
+        // The second attempt gets an answer, so this run ends at the checksum instead of at the download.
+        $this->assertStringContainsString('signed checksum', app(SelfUpdater::class)->apply($manifest)['message']);
+
+        // Three drops in a row: say what happened and that nothing changed.
+        $result = app(SelfUpdater::class)->apply($manifest);
+        $this->assertFalse($result['ok']);
+        $this->assertStringContainsString('kept stalling or dropping. Nothing was installed.', $result['message']);
+
+        // A missing file is an answer: no second attempt.
+        $this->assertStringContainsString('HTTP 404', app(SelfUpdater::class)->apply($manifest)['message']);
+        $this->assertTrue($sequence->isEmpty());
     }
 
     public function test_a_refused_archive_leaves_a_failed_progress_sample_at_its_stage(): void

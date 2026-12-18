@@ -2,8 +2,8 @@
 @section('title', __('Page access'))
 @section('content')
 @include('partials.pagehead', [
-  'title' => __('Page access for ').$member->name,
-  'sub' => $member->email.' · User',
+  'title' => __('Page access for :name', ['name' => $member->name]),
+  'sub' => $member->email.' · '.__('User'),
   'back' => ['url' => route('admin.users'), 'label' => __('Users')],
 ])
 <div class="panel"><div class="panel-bd">

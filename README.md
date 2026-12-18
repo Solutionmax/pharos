@@ -584,6 +584,14 @@ Besides the checks and notifications you set up yourself, Pharos contacts us in 
   `php artisan pharos:update`.
   `PHAROS_HEARTBEAT_URL=` (empty) switches off only the heartbeat.
 
+**Registering an install** (since 1.5.5) is optional; Pharos works exactly the same without it. The last
+step of the installer, the **Overview** and **Settings → General** offer it. When an administrator presses
+**Register**, three things go to `pharosstatus.app`: the address of the status page, an email address and
+the Pharos version. It emails a link to confirm, so your own mail server is not needed. After that you get
+an email when a security update is out and nothing else, with an unsubscribe link in every one.
+**Remove registration** deletes it from our side right away. It is not linked to the daily heartbeat.
+`PHAROS_REGISTER_URL=` (empty) takes it out of the admin.
+
 The **Feedback** button in the admin sends nothing until an admin presses Send. It shows what goes
 along (the message, the reply address and, if ticked, version, plan and address of the installation)
 and reaches Pharos support as a ticket. `PHAROS_FEEDBACK_URL=` (empty) removes the button.

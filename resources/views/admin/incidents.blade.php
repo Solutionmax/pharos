@@ -17,12 +17,12 @@
   <div class="op-kpi {{ $summary['open'] > 0 ? 'warn' : 'good' }}">
     <span class="k">{{ __('Open now') }}</span>
     <span class="v">{{ $summary['open'] ?: __('None') }}</span>
-    <span class="n">{{ $summary['total'] }} {{ __('in the archive') }}</span>
+    <span class="n">{{ __(':count in the archive', ['count' => $summary['total']]) }}</span>
   </div>
   <div class="op-kpi">
     <span class="k">{{ __('Last 30 days') }}</span>
     <span class="v">{{ $summary['month'] }}</span>
-    <span class="n">{{ $summary['automatic'] }} {{ __('opened by a check') }}</span>
+    <span class="n">{{ __(':count opened by a check', ['count' => $summary['automatic']]) }}</span>
   </div>
   <div class="op-kpi">
     <span class="k">{{ __('Typical time to resolve') }}</span>
@@ -67,16 +67,16 @@
         <div class="op-inc-title">
           <div class="op-pills">
             <span class="op-pill st-{{ ['1' => 'b', '2' => 'p', '3' => 'm', '4' => 'ok'][$incident->status->value] }} op-live">{{ __($incident->status->label() ?? '') }}</span>
-            <span class="op-pill">{{ __($incident->impact->label() ?? '') }} {{ __('impact') }}</span>
+            <span class="op-pill">{{ __($incident->impact->label().' impact') }}</span>
             @if ($incident->visibility !== 'public')<span class="op-pill">{{ $incident->visibility === 'internal' ? __('Internal') : __('Signed in only') }}</span>@endif
             @if ($incident->source !== 'manual')<span class="op-pill">{{ $incident->source === 'check' ? __('Opened by a check') : __('From the API') }}</span>@endif
             @if ($lonely)<span class="op-pill st-w">{{ __('Awaiting an update') }}</span>@endif
-            @if ($incident->grouping_key && ($repeats[$incident->grouping_key] ?? 0) > 1)<span class="op-pill st-b">{{ $repeats[$incident->grouping_key] }} {{ __('occurrences in 30 days') }}</span>@endif
+            @if ($incident->grouping_key && ($repeats[$incident->grouping_key] ?? 0) > 1)<span class="op-pill st-b">{{ __(':count occurrences in 30 days', ['count' => $repeats[$incident->grouping_key]]) }}</span>@endif
           </div>
           <h3>@if ($canEditPage)<a href="{{ \App\Services\PageUrls::route('admin.incidents.update-form', $incident) }}">{{ $incident->name }}</a>@else{{ $incident->name }}@endif</h3>
           <p class="op-when">
-            <span>{{ __('Started') }} <time datetime="{{ $incident->occurred_at->toIso8601String() }}">{{ $incident->occurred_at->translatedFormat('j M H:i') }}</time> ({{ $incident->occurred_at->diffForHumans() }})</span>
-            @if ($latest)<span class="op-dim">{{ __('· last update') }} {{ $latest->created_at->diffForHumans() }}</span>@endif
+            <span>{!! __('Started :time (:ago)', ['time' => '<time datetime="'.e($incident->occurred_at->toIso8601String()).'">'.e($incident->occurred_at->translatedFormat('j M H:i')).'</time>', 'ago' => e($incident->occurred_at->diffForHumans())]) !!}</span>
+            @if ($latest)<span class="op-dim">· {{ __('last update :time', ['time' => $latest->created_at->diffForHumans()]) }}</span>@endif
           </p>
         </div>
       </header>
@@ -84,10 +84,10 @@
         <div class="op-inc-msg">
           <ol class="op-tl">
             @foreach ($updates->take(3) as $update)
-              <li><span class="t"><b>{{ __($update->status->label() ?? '') }}</b>{{ $update->created_at->translatedFormat('j M H:i') }}@if ($update->automatic) {{ __('· automatic') }} @endif</span><div class="md">{!! $update->messageHtml() !!}</div></li>
+              <li><span class="t"><b>{{ __($update->status->label() ?? '') }}</b>{{ $update->created_at->translatedFormat('j M H:i') }}@if ($update->automatic) · {{ __('automatic') }} @endif</span><div class="md">{!! $update->messageHtml() !!}</div></li>
             @endforeach
           </ol>
-          @if ($updates->count() > 3)<p class="op-dim" style="margin-top:8px">{{ $updates->count() - 3 }} {{ __('earlier') }} {{ \App\Services\Localization::plural('update', $updates->count() - 3) }} {{ __('in the full timeline.') }}</p>@endif
+          @if ($updates->count() > 3)<p class="op-dim" style="margin-top:8px">{{ trans_choice(':count earlier update in the full timeline.|:count earlier updates in the full timeline.', $updates->count() - 3) }}</p>@endif
         </div>
       @endif
       <footer class="op-inc-ft">
@@ -105,8 +105,8 @@
         <div class="op-quick-row op-quick">
           <label class="btn op-sm" for="quick-{{ $incident->id }}">{{ __('Post update') }}</label>
           <form method="POST" action="{{ \App\Services\PageUrls::route('admin.incidents.resolve', $incident) }}"
-                data-confirm-title="Resolve {{ $incident->name }}?"
-                data-confirm="Posts a closing update, puts {{ $incident->components->count() ? __('its ').$incident->components->count().' '.\App\Services\Localization::plural('component', $incident->components->count()) : 'nothing' }} back to operational{{ $incident->components->count() ? ' unless another open incident still affects them,' : '' }} and tells subscribers and destinations."
+                data-confirm-title="{{ __('Resolve :name?', ['name' => $incident->name]) }}"
+                data-confirm="{{ $incident->components->count() ? trans_choice('Posts a closing update, puts its component back to operational unless another open incident still affects it, and tells subscribers and destinations.|Posts a closing update, puts its :count components back to operational unless another open incident still affects them, and tells subscribers and destinations.', $incident->components->count()) : __('Posts a closing update and tells subscribers and destinations.') }}"
                 data-confirm-action="{{ __('Resolve') }}">
             @csrf
             <button class="btn ghost op-sm" type="submit" style="color:var(--green-ink)">{{ __('✓ Resolve') }}</button>
@@ -118,8 +118,8 @@
           </form>
           <span class="spacer"></span>
           <form method="POST" action="{{ \App\Services\PageUrls::route('admin.incidents.destroy', $incident) }}"
-                data-confirm-title="Delete {{ $incident->name }}?"
-                data-confirm="It disappears from the public page along with its {{ $updates->count() }} {{ \App\Services\Localization::plural('update', $updates->count()) }}. Delete a false alarm; <strong>resolve</strong> a real one instead, so customers keep the record."
+                data-confirm-title="{{ __('Delete :name?', ['name' => $incident->name]) }}"
+                data-confirm="{{ trans_choice('It disappears from the public page along with its :count update.|It disappears from the public page along with its :count updates.', $updates->count()) }} {{ __('Delete a false alarm; <strong>resolve</strong> a real one instead, so customers keep the record.') }}"
                 data-confirm-action="{{ __('Delete incident') }}">
             @csrf @method('DELETE')
             <button class="btn ghost op-sm" type="submit">{{ __('Delete') }}</button>
@@ -166,7 +166,7 @@
             @if ($incident->visibility !== 'public')<span class="op-pill">{{ $incident->visibility === 'internal' ? __('Internal') : __('Signed in only') }}</span>@endif
             @if ($incident->source === 'check')<span class="op-pill">{{ __('By a check') }}</span>@endif
             @if ($incident->pinned)<span class="op-pill">{{ __('Pinned on the status page') }}</span>@endif
-            @if ($incident->grouping_key && ($repeats[$incident->grouping_key] ?? 0) > 1)<span class="op-pill st-b">{{ $repeats[$incident->grouping_key] }} {{ __('occurrences in 30 days') }}</span>@endif
+            @if ($incident->grouping_key && ($repeats[$incident->grouping_key] ?? 0) > 1)<span class="op-pill st-b">{{ __(':count occurrences in 30 days', ['count' => $repeats[$incident->grouping_key]]) }}</span>@endif
           </div>
         </td>
         <td class="num">{{ $incident->occurred_at->translatedFormat('j M Y H:i') }}</td>
@@ -180,8 +180,8 @@
             </form>
             <a href="{{ \App\Services\PageUrls::route('admin.incidents.update-form', $incident) }}">{{ __('Timeline') }}</a>
             <form method="POST" action="{{ \App\Services\PageUrls::route('admin.incidents.destroy', $incident) }}"
-                  data-confirm-title="Delete {{ $incident->name }}?"
-                  data-confirm="It disappears from the public page along with its {{ $incident->updates->count() }} {{ \App\Services\Localization::plural('update', $incident->updates->count()) }}. Delete a false alarm only; customers keep the record of a real one."
+                  data-confirm-title="{{ __('Delete :name?', ['name' => $incident->name]) }}"
+                  data-confirm="{{ trans_choice('It disappears from the public page along with its :count update.|It disappears from the public page along with its :count updates.', $incident->updates->count()) }} {{ __('Delete a false alarm only; customers keep the record of a real one.') }}"
                   data-confirm-action="{{ __('Delete incident') }}">
               @csrf @method('DELETE')
               <button type="submit">{{ __('Delete') }}</button>

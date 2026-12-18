@@ -20,7 +20,7 @@
 @endphp
 
 <section class="ix-card" id="delivery-history" aria-labelledby="log-title">
-  <h2 id="log-title" class="sr-only">{{ __('Delivery history ·') }} {{ $deliveries->total() }} {{ __('records') }}</h2>
+  <h2 id="log-title" class="sr-only">{{ __('Delivery history · :count records', ['count' => $deliveries->total()]) }}</h2>
   <div class="ix-filters">
     @foreach (['' => ['All', null], 'delivered' => ['Delivered', 'var(--green)'], 'pending' => ['Waiting', 'var(--amber)'], 'failed' => ['Failed', 'var(--red)']] as $value => [$label, $dot])
       <a class="ix-chip" href="{{ \App\Services\PageUrls::route('admin.integrations.log', array_filter($keep + ['delivery_status' => $value])) }}" @if ($status === $value) aria-current="page" @endif>@if ($dot)<i style="background:{{ $dot }}"></i>@endif{{ __($label) }}</a>

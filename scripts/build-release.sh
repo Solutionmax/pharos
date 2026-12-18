@@ -13,7 +13,7 @@
 #   pharos-<v>.zip          the app with vendor/, no dev packages, no .env, no data
 #   pharos-<v>.zip.sha256   checksum
 #   latest.json             signed manifest (payload.signature), what the app's Updates tab reads
-# and uploads them to https://pharos.solutionmax.net/releases/ (Caddy handle_path → /var/www/pharos-releases).
+# and uploads them to https://pharosstatus.app/releases/ (Caddy handle_path → /var/www/pharos-releases).
 set -euo pipefail
 
 VERSION="${1:?usage: build-release.sh <version> [--notes ...] [--security file.json] [--no-upload] [--no-tag] [--no-gates]}"; shift
@@ -32,7 +32,7 @@ done
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 SECRET="${PHAROS_LICENSE_SECRET_FILE:-/root/secrets/pharos-license-secret.hex}"
 REMOTE="contabo:/var/www/pharos-releases"
-BASE_URL="https://pharos.solutionmax.net/releases"
+BASE_URL="https://pharosstatus.app/releases"
 INSTALLER="${PHAROS_INSTALLER:-$REPO/../pharos-site/pharos-install.php}"   # the web installer lives in the site repo
 STAGE="$(mktemp -d)/pharos-${VERSION}"
 DIST="${REPO}/dist"

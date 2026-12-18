@@ -53,7 +53,7 @@
       <p class="pa-passkey-status" data-passkey-status role="status"></p>
     </div>
     @if ($sso->enabled())
-      <a class="pa-ghost" href="{{ route('admin.sso.redirect') }}" aria-label="{{ __('Sign in with') }} {{ $sso->providerName() }}">
+      <a class="pa-ghost" href="{{ route('admin.sso.redirect') }}" aria-label="{{ __('Sign in with :provider', ['provider' => $sso->providerName()]) }}">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 9.2-9.2M17 6l3 3M14 9l2 2"/></svg>
         {{ $sso->providerName() }}
       </a>

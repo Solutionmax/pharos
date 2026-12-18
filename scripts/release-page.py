@@ -45,6 +45,8 @@ def inline(s):
     s = html.escape(s)
     s = re.sub(r"`([^`]+)`", r"<code>\1</code>", s)
     s = re.sub(r"\*\*([^*]+)\*\*", r"<b>\1</b>", s)
+    # only http(s) targets become links; anything else stays visible text
+    s = re.sub(r"\[([^\]]+)\]\((https?://[^)\s\"]+)\)", r'<a href="\2" rel="noopener">\1</a>', s)
     return s
 
 
@@ -144,7 +146,7 @@ HEADER = r"""<header class="nav">
 FOOTER = r"""<footer class="footer">
   <div class="wrap">
     <p class="footer-ask">A question? It lands with the person who wrote the code.</p>
-    <p class="footer-mail">Normally answered within a working day: <a href="mailto:mail@solutionmax.net">mail@solutionmax.net</a></p>
+    <p class="footer-mail">Normally answered within a working day: <a href="mailto:support@solutionmax.net">support@solutionmax.net</a></p>
     <div class="footer-grid">
       <div>
         <img class="footer-logo" src="/assets/img/pharos-logo-white.svg" alt="Pharos" width="79" height="24" loading="lazy" decoding="async">

@@ -24,13 +24,13 @@ return [
 
     'update' => [
         // Where the signed manifest lives. Empty switches update checking off.
-        'manifest_url' => env('PHAROS_UPDATE_URL', 'https://pharos.solutionmax.net/releases/latest.json'),
+        'manifest_url' => env('PHAROS_UPDATE_URL', 'https://pharosstatus.app/releases/latest.json'),
         // Settings → General overrides this and the two below once saved (InstallSettings).
         'check_enabled' => env('PHAROS_UPDATE_CHECK', true),
         // Once a day, and only while the update check is on: the version plus how the install was
         // made, its age and its size in broad bands (App\Services\Heartbeat), nothing that tells
         // installs apart. Empty switches it off.
-        'heartbeat_url' => env('PHAROS_HEARTBEAT_URL', 'https://pharos.solutionmax.net/webhooks/heartbeat'),
+        'heartbeat_url' => env('PHAROS_HEARTBEAT_URL', 'https://pharosstatus.app/webhooks/heartbeat'),
         // How this install was made, for the heartbeat: the installers write installer, the Dokploy
         // template dokploy. Unset, Docker is told by its entrypoint and anything else is a zip.
         'install_type' => env('PHAROS_INSTALL_TYPE'),
@@ -75,15 +75,20 @@ return [
     // Vendor side only: where the Ed25519 secret lives for pharos:license:sign / release:sign.
     'license_secret_file' => env('PHAROS_LICENSE_SECRET_FILE'),
 
-    'buy_url' => env('PHAROS_BUY_URL', 'https://pharos.solutionmax.net/#pricing'),
+    'buy_url' => env('PHAROS_BUY_URL', 'https://pharosstatus.app/#pricing'),
     // Portal checkout per plan: {portal_buy_url}/brand-pack, /supported.
     // Prices live in the shop, never in the app.
-    'portal_buy_url' => env('PHAROS_PORTAL_BUY_URL', 'https://pharos.solutionmax.net/account/buy'),
+    'portal_buy_url' => env('PHAROS_PORTAL_BUY_URL', 'https://pharosstatus.app/account/buy'),
     // Ordering from Admin → Branding: {portal_order_url}/quote, /start and /claim. Empty turns it off.
-    'portal_order_url' => env('PHAROS_PORTAL_ORDER_URL', 'https://pharos.solutionmax.net/account/order'),
+    'portal_order_url' => env('PHAROS_PORTAL_ORDER_URL', 'https://pharosstatus.app/account/order'),
+    // Where an administrator can register this install for security updates (App\Services\Registration).
+    // Only called after someone pressed Register. Empty takes it out of the admin.
+    'register_url' => env('PHAROS_REGISTER_URL', 'https://pharosstatus.app/account/register'),
     // The commercial licence is quoted individually (see legal.html), not sold at checkout.
-    'quote_url' => env('PHAROS_QUOTE_URL', 'mailto:mail@solutionmax.net?subject=Pharos%20commercial%20licence'),
-    'docs_url' => env('PHAROS_DOCS_URL', 'https://pharos.solutionmax.net/docs'),
+    'quote_url' => env('PHAROS_QUOTE_URL', 'mailto:support@solutionmax.net?subject=Pharos%20commercial%20licence'),
+    'docs_url' => env('PHAROS_DOCS_URL', 'https://pharosstatus.app/docs'),
+    // Every advisory and what it means for Pharos; the Updates screen links here. Empty hides the link.
+    'security_url' => env('PHAROS_SECURITY_URL', 'https://pharosstatus.app/security'),
 
     // The Feedback button in the admin posts here, and Pharos support turns it into a
     // ticket. Sent only when an admin presses Send. Empty hides the button.

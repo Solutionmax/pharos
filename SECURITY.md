@@ -4,7 +4,7 @@ Pharos is a status page: it holds the names of your services, the addresses it c
 
 ## Reporting a vulnerability
 
-E-mail **mail@solutionmax.net** with a description, the version (Updates screen or `config/pharos.php`) and, if you can, steps to reproduce. Please do not open a public issue for security problems.
+E-mail **support@solutionmax.net** with a description, the version (Updates screen or `config/pharos.php`) and, if you can, steps to reproduce. Please do not open a public issue for security problems.
 
 You will get an answer within 3 working days. Fixes ship as a signed release; installs pick it up on the Updates screen.
 

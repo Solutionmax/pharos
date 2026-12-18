@@ -19,6 +19,6 @@ if (app(Probe::class)->run($check)->ok) {
 }$check->target = $target.'/redirect';
 $check->expected_keyword = null;
 $redirect = app(Probe::class)->run($check);
-if (! $redirect->ok) {
-    throw new RuntimeException('Redirect followed or not accepted');
-}echo "Missing keyword fails; redirect remains at vetted target\n";
+if ($redirect->ok || $redirect->message !== 'Redirect refused: target is never allowed') {
+    throw new RuntimeException('Metadata redirect was not refused: '.$redirect->message);
+}echo "Missing keyword fails; metadata redirect refused before any request\n";

@@ -9,7 +9,7 @@
             <h4><a href="{{ \App\Services\PageUrls::route('public.incident', $incident) }}">{{ $incident->name }}</a></h4>
             <span class="pill {{ $tone }}">{{ __($incident->status->label() ?? '') }}</span>
             @if (($chrome ?? true) && auth()->check())
-              <a class="inc-update" href="{{ \App\Services\PageUrls::route('admin.incidents.update-form', $incident) }}" aria-label="Update {{ $incident->name }}">
+              <a class="inc-update" href="{{ \App\Services\PageUrls::route('admin.incidents.update-form', $incident) }}" aria-label="{{ __('Update :name', ['name' => $incident->name]) }}">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 5 5M4 16 16.5 3.5a3.5 3.5 0 0 1 5 5L9 21H4v-5Z"/></svg>
                 <span>{{ __('Update') }}</span>
               </a>

@@ -129,13 +129,13 @@
             </div>
             <details class="ix-more">
               <summary>{{ __('How delivery works') }}</summary>
-              <div><p>{{ __('Messages go out within a minute, from the scheduler. If your tool is down, Pharos retries up to six times with growing pauses; every attempt is in the') }} <a href="{{ \App\Services\PageUrls::route('admin.integrations.log') }}">{{ __('delivery log') }}</a>{{ __('. Send test makes one immediate attempt.') }}</p></div>
+              <div><p>{!! __('Messages go out within a minute, from the scheduler. If your tool is down, Pharos retries up to six times with growing pauses; every attempt is in the :link. Send test makes one immediate attempt.', ['link' => '<a href="'.e(\App\Services\PageUrls::route('admin.integrations.log')).'">'.e(__('delivery log')).'</a>']) !!}</p></div>
             </details>
             <details class="ix-more" id="generic-signature-help">
               <summary>{{ __('Generic JSON: payload and signature') }}</summary>
               <div>
-                <p>{{ __('Every Generic JSON request carries') }} <code>X-Pharos-Signature</code>{{ __(', an HMAC SHA256 of the raw body with this page\'s signing secret. Check it before acting on an event. Slack, Teams and the chat apps are not signed: their URL is the credential.') }}</p>
-                <p>{{ __('It also carries') }} <code>X-Pharos-Timestamp</code> {{ __('(Unix seconds) and') }} <code>X-Pharos-Signature-V2</code>{{ __(', an HMAC SHA256 of the timestamp, a dot and the raw body. Check that one and refuse a timestamp more than five minutes old, so a request that is sent again is refused too.') }}</p>
+                <p>{!! __('Every Generic JSON request carries :header, an HMAC SHA256 of the raw body with this page\'s signing secret. Check it before acting on an event. Slack, Teams and the chat apps are not signed: their URL is the credential.', ['header' => '<code>X-Pharos-Signature</code>']) !!}</p>
+                <p>{!! __('It also carries :timestamp (Unix seconds) and :signature, an HMAC SHA256 of the timestamp, a dot and the raw body. Check that one and refuse a timestamp more than five minutes old, so a request that is sent again is refused too.', ['timestamp' => '<code>X-Pharos-Timestamp</code>', 'signature' => '<code>X-Pharos-Signature-V2</code>']) !!}</p>
                 <div class="ix-code"><pre id="payload-example">{"event": "incident.updated", "incident": {"id": 42, "name": "Mail delayed", "status": "Watching", "impact": "minor", "resolved_at": null, "components": ["Outbound queue"]}}</pre><button type="button" class="ix-copy" data-copy-target="payload-example">{{ __('Copy') }}</button></div>
                 <p>{{ __('Maintenance arrives as') }} <code>maintenance.scheduled</code>, <code>maintenance.started</code>, <code>maintenance.completed</code> {{ __('or') }} <code>maintenance.cancelled</code> {{ __('with a') }} <code>maintenance</code> {{ __('object.') }}</p>
               </div>
@@ -153,7 +153,7 @@
 
   <div class="ix-side">
     <section class="ix-card" id="destinations" aria-labelledby="destinations-title">
-      <header><h3 id="destinations-title">{{ __('Your destinations') }}</h3><span class="hint">{{ $endpointCount }} {{ __('on this page') }}</span></header>
+      <header><h3 id="destinations-title">{{ __('Your destinations') }}</h3><span class="hint">{{ __(':count on this page', ['count' => $endpointCount]) }}</span></header>
       <div class="bd">
         @if ($endpoints->total() === 0)
           <p class="op-dim">{{ __('No destinations yet. Add one to send incident events to a chat or workflow.') }}</p>
@@ -195,7 +195,7 @@
                         <button type="submit">{{ __('Send test') }}</button>
                       </form>
                       <form method="POST" action="{{ \App\Services\PageUrls::route('admin.integrations.endpoints.destroy', $endpoint) }}"
-                            data-confirm-title="Stop notifying {{ $endpoint->label }}?"
+                            data-confirm-title="{{ __('Stop notifying :name?', ['name' => $endpoint->label]) }}"
                             data-confirm="{{ __('Incidents keep appearing on the status page. <strong>Nobody is told about them</strong> through this channel any more.') }}"
                             data-confirm-action="{{ __('Remove') }}">
                         @csrf @method('DELETE')
@@ -238,7 +238,7 @@
 
     <section class="ix-card">
       <header><h3>{{ __('Looking for subscriber emails?') }}</h3></header>
-      <div class="bd"><p style="font-size:13px;color:var(--ink-2)">{{ __('Emails to subscribers are set up under') }} <a class="integration-link" href="{{ \App\Services\PageUrls::route('admin.subscribers') }}">{{ __('Subscribers') }}</a> {{ __('and') }} <a class="integration-link" href="{{ \App\Services\PageUrls::route('admin.mail.edit') }}">{{ __('Page email') }}</a>{{ __('. This screen is for your own team.') }}</p></div>
+      <div class="bd"><p style="font-size:13px;color:var(--ink-2)">{!! __('Emails to subscribers are set up under :subscribers and :mail. This screen is for your own team.', ['subscribers' => '<a class="integration-link" href="'.e(\App\Services\PageUrls::route('admin.subscribers')).'">'.e(__('Subscribers')).'</a>', 'mail' => '<a class="integration-link" href="'.e(\App\Services\PageUrls::route('admin.mail.edit')).'">'.e(__('Page email')).'</a>']) !!}</p></div>
     </section>
   </div>
 </div>

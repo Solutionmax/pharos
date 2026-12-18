@@ -3,7 +3,7 @@
 
 @section('content')
 <div class="pi-kicker pi-kicker-ok">{{ __('Installed') }}</div>
-<h1>{{ $site }} {{ __('is live.') }}</h1>
+<h1>{{ __(':site is live.', ['site' => $site]) }}</h1>
 <p class="pi-lede">{{ __('Pharos is installed and you are signed in. Add your first service next; the overview walks you through it.') }}</p>
 
 {{-- Decoration only: a wall of uptime cells turning green, column by column. --}}
@@ -21,7 +21,10 @@
 @endunless
 <div class="pi-note pi-note-warn"><b aria-hidden="true">!</b><span>{{ __('Keep your installation key somewhere safe. You need it only if you ever reinstall on this hosting.') }}</span></div>
 
+@includeWhen($registration, 'partials.registration-install')
+
 <div class="pi-actions">
-  <a class="pi-btn" href="{{ route('admin.overview') }}">{{ __('Open Pharos') }}</a>
+  @php $skipping = $registration && $registration['status'] === 'none'; @endphp
+  <a @class(['pi-btn', 'ghost' => $skipping]) href="{{ route('admin.overview') }}">{{ $skipping ? __('Skip and open Pharos') : __('Open Pharos') }}</a>
 </div>
 @endsection

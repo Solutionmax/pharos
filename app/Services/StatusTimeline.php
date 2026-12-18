@@ -156,6 +156,19 @@ class StatusTimeline
         };
     }
 
+    /** "Web: major outage for 40 min": one sentence per tone, so each language keeps its own word order and case. */
+    private static function toneFor(string $tone, string $names, string $duration): string
+    {
+        $words = ['names' => $names, 'duration' => $duration];
+
+        return match ($tone) {
+            'w' => $names === '' ? __('Degraded performance for :duration', $words) : __(':names: degraded performance for :duration', $words),
+            'b' => $names === '' ? __('Major outage for :duration', $words) : __(':names: major outage for :duration', $words),
+            'm' => $names === '' ? __('Under maintenance for :duration', $words) : __(':names: under maintenance for :duration', $words),
+            default => $names === '' ? __('Partial outage for :duration', $words) : __(':names: partial outage for :duration', $words),
+        };
+    }
+
     public static function minutes(CarbonInterface $from, CarbonInterface $to): int
     {
         return max(1, (int) round($from->diffInMinutes($to, true)));
@@ -388,9 +401,7 @@ class StatusTimeline
 
             $text = match (true) {
                 $hits->isNotEmpty() => $hits->map(function (Incident $i) use ($now) {
-                    $what = __(self::toneLabel(self::tone($i))).' '.__('for :duration', ['duration' => self::duration(self::incidentMinutes($i, $now))]);
-
-                    return $i->components->isEmpty() ? $what : $i->components->pluck('name')->join(', ').': '.mb_strtolower($what);
+                    return self::toneFor(self::tone($i), $i->components->pluck('name')->join(', '), self::duration(self::incidentMinutes($i, $now)));
                 })->join(' · ').'.',
                 ! $day['known'] => __('No measurements this day.'),
                 $day['tone'] === 'ok' => __('No problems.'),

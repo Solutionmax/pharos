@@ -77,6 +77,24 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font
 .pi-facts dd{margin:2px 0 0;font-size:14px;font-weight:700;overflow-wrap:anywhere}
 .pi-facts dd.pi-wait{color:var(--amber-ink)}
 
+/* the optional registration on the last step */
+.rg{margin-top:22px}
+.rg .pi-bd{padding:22px}
+.rg-hd{display:flex;align-items:center;gap:12px;margin:0 0 8px;flex-wrap:wrap}
+.rg-hd h2{margin:0;font-size:19px;letter-spacing:-.02em;font-weight:800}
+.rg .opt{font-size:12px;font-weight:600;line-height:1;padding:5px 10px;border-radius:999px;background:var(--brand-soft);color:var(--brand);white-space:nowrap}
+.rg p{margin:0 0 6px;color:var(--ink-2);font-size:14px;line-height:1.6}
+.rg p b{color:var(--ink)}
+.rg p.pi-err{color:var(--red-ink)}
+.rg .pi-grid{margin-top:18px}
+.rg-ft{display:flex;gap:24px;align-items:flex-start;margin-top:18px}
+.rg-ft .pi-help{flex:1;max-width:62ch}
+.rg .rg-btn{font-size:14px;padding:12px 22px;flex:none;margin-left:auto;background:var(--brand);color:var(--brand-ink)}
+.rg-ok{border-color:color-mix(in oklab,var(--green) 45%,var(--line))}
+.rg-ok p{margin:0}
+.pi-btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+@media (max-width:600px){.rg-ft{flex-direction:column}.rg .rg-btn{width:100%;justify-content:center}}
+
 @media (max-width:900px){
   .pi{grid-template-columns:minmax(0,1fr)}
   .pi-rail{position:static;height:auto;padding:18px 16px;border-right:0;border-bottom:1px solid var(--line);overflow:visible}

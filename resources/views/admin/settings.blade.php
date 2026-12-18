@@ -34,7 +34,7 @@
         <div class="field wide">
           <label for="timezone">{{ __('Time zone') }}</label>
           @include('partials.timezone-select', ['selected' => $timezone])
-          <span class="help"><b>{{ $timezone }}, {{ $offset }} {{ __('now.') }}</b>
+          <span class="help"><b>{{ __(':zone, :offset now.', ['zone' => $timezone, 'offset' => $offset]) }}</b>
             {{ __('Times on the status page, in emails, in notifications and in the admin are shown in this zone.
             Everything is stored in UTC, so you can change it any time.
             Each user can pick a zone of their own for the admin screens under Profile, Preferences; everything customers see stays in this one.') }}</span>
@@ -62,7 +62,7 @@
       <h4 class="grouphd">{{ __('Updates') }}</h4>
       <div class="switchrow">
         <span class="t"><strong>{{ __('Check for updates automatically') }}</strong>
-          <span class="s">{{ __('Once an hour, from') }} {{ $manifestHost ?? __('the release server') }}{{ __('. Off means the Updates screen only checks when you press Check again.') }} {{ __('While on, Pharos also sends one signal a day with its version and, in broad bands, how it was installed, its age and its size, so we can count installs per version and per country. Nothing in it tells one install from another.') }}</span></span>
+          <span class="s">{{ __('Once an hour, from :host. Off means the Updates screen only checks when you press Check again.', ['host' => $manifestHost ?? __('the release server')]) }} {{ __('While on, Pharos also sends one signal a day with its version and, in broad bands, how it was installed, its age and its size, so we can count installs per version and per country. Nothing in it tells one install from another.') }}</span></span>
         <label class="check"><input type="checkbox" name="update_check" value="1" @checked(old('update_check', $general['update_check']))> {{ __('On') }}</label>
       </div>
 
@@ -101,7 +101,7 @@
         <div class="field wide">
           <label for="fallback_destination">{{ __('Where') }}</label>
           @if ($destinations->isEmpty())
-            <span class="help">{{ __('Add an S3 or SFTP destination under') }} <a href="{{ route('admin.system-monitoring') }}">{{ __('Scheduler and backups') }}</a> {{ __('first.') }}</span>
+            <span class="help">{!! __('Add an S3 or SFTP destination under :link first.', ['link' => '<a href="'.e(route('admin.system-monitoring')).'">'.e(__('Scheduler and backups')).'</a>']) !!}</span>
           @else
             <select id="fallback_destination" name="fallback_destination">
               <option value="">{{ __('Choose a destination') }}</option>
@@ -133,6 +133,7 @@
     </form>
   </div>
 </div>
+@includeWhen($registration, 'partials.registration-panel')
 @endif
 
 @if ($tab === 'mail')
@@ -142,9 +143,7 @@
     <span class="hint">{{ __('For the whole installation') }}</span>
   </div>
   <div class="panel-bd">
-    <p class="sub" style="margin-bottom:20px">{{ __('This is the shared mail server for account recovery and all status pages using central transport.
-      Pages with custom SMTP keep their own server. To change one page’s sender or SMTP, select that page and open') }} <strong>{{ __('Email, Delivery') }}</strong>{{ __('.
-      Changing these central settings affects every page that inherits them.') }}</p>
+    <p class="sub" style="margin-bottom:20px">{!! __('This is the shared mail server for account recovery and all status pages using central transport. Pages with custom SMTP keep their own server. To change one page’s sender or SMTP, select that page and open :screen. Changing these central settings affects every page that inherits them.', ['screen' => '<strong>'.e(__('Email, Delivery')).'</strong>']) !!}</p>
     <form method="POST" action="{{ route('admin.settings.mail') }}" style="display:flex;flex-direction:column;gap:16px">
       @csrf @method('PUT')
       <input type="hidden" name="_tab" value="mail">
@@ -156,7 +155,7 @@
               <option value="{{ $value }}" @selected(old('mailer', $mailForm['mailer'] ?: $mail['mailer']) === $value)>{{ __($label) }}</option>
             @endforeach
           </select>
-          <span class="help">{{ __('"Write to the log" puts every mail in') }} <span class="mono">{{ __('storage/logs') }}</span> {{ __('instead of sending it. Handy while you set things up.') }}</span>
+          <span class="help">{!! __('"Write to the log" puts every mail in :folder instead of sending it. Handy while you set things up.', ['folder' => '<span class="mono">storage/logs</span>']) !!}</span>
         </div>
         <div class="field">
           <label for="encryption">{{ __('Encryption') }}</label>
@@ -201,7 +200,7 @@
         <div class="field">
           <label for="from_name">{{ __('From name') }}</label>
           <input id="from_name" name="from_name" type="text" value="{{ old('from_name', $mailForm['from_name']) }}" placeholder="{{ $brandName }}">
-          <span class="help">{{ __('Empty signs mail with the brand name,') }} {{ $brandName }}.</span>
+          <span class="help">{{ __('Empty signs mail with the brand name, :brand.', ['brand' => $brandName]) }}</span>
         </div>
       </div>
       <div class="actions">
@@ -213,23 +212,21 @@
     {{-- What a mail would go out with right now: the database wins, .env fills the gaps. --}}
     <div class="field" style="margin-top:16px">
       <label>{{ __('Effective') }}</label>
-      @php $where = $mail['host'] !== '' ? ' via '.$mail['host'].($mail['port'] !== '' ? ':'.$mail['port'] : '') : ''; @endphp
-      <span class="mono" style="font-size:13px">{{ $mail['mailer'].$where }} {{ __('as') }} {{ $mail['from_name'] }} {{ __('<') }}{{ $mail['from'] }}{{ __('>') }}</span>
+      @include('admin.partials.mail-effective', ['effective' => $mail])
     </div>
 
     <form method="POST" action="{{ route('admin.settings.mail-test') }}" style="margin-top:12px">
       @csrf
       <div class="actions">
         <button class="btn" type="submit">{{ __('Send test email') }}</button>
-        <span class="help" style="align-self:center">{{ __('Goes to') }} {{ auth()->user()->email }}{{ __(', with the settings as saved above.') }}</span>
+        <span class="help" style="align-self:center">{{ __('Goes to :email, with the settings as saved above.', ['email' => auth()->user()->email]) }}</span>
       </div>
       @error('mail')<span class="help" style="color:var(--red-ink);display:block;margin-top:8px">{{ __($message) }}</span>@enderror
     </form>
 
     <x-note id="settings.mail-env" style="margin-top:16px">
-      <b>{{ __('What is saved here wins;') }}</b> {{ __('anything left empty falls back to the') }}
-      <span class="mono">{{ __('MAIL_*') }}</span> {{ __('lines in') }} <span class="mono">{{ __('.env') }}</span>{{ __('. Save, then press the
-      button above to prove it works.') }}
+      <b>{{ __('What is saved here wins.') }}</b>
+      {!! __('Anything left empty falls back to the :variables lines in :file. Save, then press the button above to prove it works.', ['variables' => '<span class="mono">MAIL_*</span>', 'file' => '<span class="mono">.env</span>']) !!}
     </x-note>
 
     {{-- Not an x-note: a state line must not be dismissable. --}}
@@ -241,7 +238,7 @@
         @else
           <b>{{ __('Subscriptions are off.') }}</b> {{ __('No button on the status page and no new mail; existing addresses are kept.') }}
         @endif
-        {{ __('The switch is on the') }} <a href="{{ \App\Services\PageUrls::route('admin.subscribers') }}">{{ __('Subscribers') }}</a> {{ __('screen.') }}
+        {!! __('The switch is on the :link screen.', ['link' => '<a href="'.e(\App\Services\PageUrls::route('admin.subscribers')).'">'.e(__('Subscribers')).'</a>']) !!}
       </span>
     </div>
   </div>
@@ -252,7 +249,7 @@
 <div class="panel" id="sso">
   <div class="panel-hd">
     <h3>{{ __('Single sign on') }}</h3>
-    <span class="hint">{{ $sso->enabled() ? __('On · ').$sso->providerName() : __('Off') }} {{ __('· OpenID Connect') }}</span>
+    <span class="hint">{{ $sso->enabled() ? __('On · :provider · OpenID Connect', ['provider' => $sso->providerName()]) : __('Off · OpenID Connect') }}</span>
   </div>
   <div class="panel-bd">
     @include('admin.partials.sso-form')
