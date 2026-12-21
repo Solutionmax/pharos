@@ -6,6 +6,7 @@ use App\Models\Check;
 use App\Models\Setting;
 use App\Models\StatusPage;
 use App\Services\CheckRunner;
+use App\Services\OutsideWatch;
 use App\Services\PageContext;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
@@ -23,7 +24,7 @@ class RunChecks extends Command
      */
     public const SCHEDULER_MARKER = 'framework/pharos-scheduler-last-run';
 
-    public function handle(CheckRunner $runner): int
+    public function handle(CheckRunner $runner, OutsideWatch $watch): int
     {
         // Two runners at once open two incidents for one outage, and fire two
         // Slack messages. The scheduler guards itself, but a hand-run
@@ -52,14 +53,18 @@ class RunChecks extends Command
             Setting::put('checks.php_version', PHP_VERSION);
             Setting::put('checks.php_binary', PHP_BINARY);
             Setting::put('checks.last_error', null);
-
-            return $result;
         } catch (\Throwable $e) {
             Setting::put('checks.last_error', 'Check run failed. See the server log.');
             throw $e;
         } finally {
             $lock->release();
         }
+
+        // Once per run, for all pages together, and only for a run that finished: silence is
+        // the alarm. After the lock and with a time limit, so a slow receiver holds up nothing for long.
+        $watch->checkIn();
+
+        return $result;
     }
 
     public static function stampSchedulerRun(): void

@@ -24,6 +24,8 @@ foreach (['admin' => 'admin.', 'admin/pages/{statusPage}' => 'page.admin.'] as $
 Route::prefix('admin')->name('admin.')->middleware(['auth', AuthenticateSession::class, NoStore::class, EnsureAdmin::class])->group(function () {
     Route::get('system-monitoring', [MonitoringSystemController::class, 'index'])->name('system-monitoring');
     Route::put('system-monitoring/cron', [MonitoringSystemController::class, 'cron'])->name('system-monitoring.cron');
+    Route::put('system-monitoring/outside-watch', [MonitoringSystemController::class, 'outsideWatch'])->name('system-monitoring.outside-watch');
+    Route::post('system-monitoring/outside-watch/check-in', [MonitoringSystemController::class, 'checkIn'])->middleware('throttle:6,1,pharos-outside-watch:')->name('system-monitoring.outside-watch.check-in');
     Route::post('backup-destinations', [MonitoringSystemController::class, 'store'])->name('backup-destinations.store');
     Route::post('backup-destinations/{destination}/run', [MonitoringSystemController::class, 'run'])->middleware('throttle:2,1,pharos-backup-run:')->name('backup-destinations.run');
     Route::post('backup-destinations/{destination}/test', [MonitoringSystemController::class, 'test'])->middleware('throttle:6,1,pharos-backup-test:')->name('backup-destinations.test');

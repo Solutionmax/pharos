@@ -4,6 +4,48 @@
 @include('partials.pagehead', ['crumbs' => ['Scheduler and backups'], 'crumbScope' => 'installation', 'title' => __('Scheduler and backups')])
 <div class="op-cols">
   <div class="op-side">
+    <section class="op-card" aria-labelledby="outside-watch-title">
+      <header><h3 id="outside-watch-title">{{ __('Outside watch') }}</h3><span class="op-pill {{ ['ok' => 'st-ok', 'failed' => 'st-b', 'stale' => 'st-w', 'waiting' => 'st-m', 'off' => 'st-off'][$watch['state']] }}">{{ match ($watch['state']) {
+        'ok' => __('Checking in'),
+        'failed' => __('Check in failed'),
+        'stale' => __('No recent run'),
+        'waiting' => __('Waiting for the next run'),
+        'off' => __('Off'),
+      } }}</span></header>
+      <div class="bd beta-form">
+        <p class="op-dim">{{ __('Pharos cannot tell anyone when this server or its scheduler stops: from the inside everything just looks quiet. Give it an outside address and the scheduler checks in there after every run. When the check ins stop, the outside watch alerts you.') }}</p>
+        <form method="post" class="beta-form" action="{{ route('admin.system-monitoring.outside-watch') }}">
+          @csrf @method('PUT')
+          <div class="field"><label for="outside-watch-address">{{ __('Check in address') }}</label><input id="outside-watch-address" name="address" type="url" maxlength="2000" value="{{ $watchAddress }}" placeholder="https://" autocomplete="off" spellcheck="false" aria-describedby="outside-watch-help">
+            @error('address')<p class="errors">{{ $message }}</p>@enderror</div>
+          @if ($watch['at'])
+            @php
+              $watchFacts = [
+                'time' => $watch['at']->isSameDay(\App\Services\Clock::now()) ? $watch['at']->format('H:i:s') : $watch['at']->translatedFormat('j M H:i:s'),
+                'status' => $watch['code'], 'ms' => $watch['ms'],
+              ];
+              $watchNote = match ($watch['reason']) {
+                'refused' => __('The address does not resolve or is not on the public internet.'),
+                'unreadable' => __('The saved address cannot be read. Set it again.'),
+                'no_answer' => __('No answer within :seconds seconds, the connection failed, or the answer was too large.', ['seconds' => \App\Services\OutsideWatch::TIMEOUT_SECONDS]),
+                default => $watch['state'] === 'stale' ? __('The scheduler has not finished a run in the last :minutes minutes. Look there first.', ['minutes' => \App\Services\OutsideWatch::RECENT_MINUTES]) : null,
+              };
+            @endphp
+            <div class="scheduler-addresses">
+              <code>{{ match (true) {
+                $watch['reason'] !== null => __('Check in failed :time', $watchFacts),
+                $watch['state'] === 'failed' => __('Check in failed :time · answered :status in :ms ms', $watchFacts),
+                default => __('Last check in :time · answered :status in :ms ms', $watchFacts),
+              } }}</code>
+              <code>{{ $watchNote ?? __('Next one after the next run, about every minute') }}</code>
+            </div>
+          @endif
+          <p class="op-dim" id="outside-watch-help">{{ __('One GET request to this address, nothing else: no names, checks or data leave this server. Any heartbeat service works here. Leave the field empty to turn this off.') }}</p>
+          <div class="op-acts"><button class="btn">{{ __('Save') }}</button>@if ($watch['state'] !== 'off')<button class="btn op-sm" form="outside-watch-check-in">{{ __('Check in now') }}</button>@endif</div>
+        </form>
+        @if ($watch['state'] !== 'off')<form method="post" id="outside-watch-check-in" action="{{ route('admin.system-monitoring.outside-watch.check-in') }}" hidden>@csrf</form>@endif
+      </div>
+    </section>
     <section class="op-card">
       <header><h3>{{ __('Remote backups') }}</h3><span class="hint">{{ $destinations->count() }}</span></header>
       <div class="bd beta-form">

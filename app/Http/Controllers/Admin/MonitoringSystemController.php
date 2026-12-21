@@ -7,6 +7,7 @@ use App\Models\BackupDestination;
 use App\Models\Setting;
 use App\Services\BackupPassphrase;
 use App\Services\FallbackCopy;
+use App\Services\OutsideWatch;
 use App\Services\RemoteBackup;
 use App\Services\SafeHttp;
 use App\Services\SftpFingerprint;
@@ -14,9 +15,47 @@ use Illuminate\Http\Request;
 
 class MonitoringSystemController extends Controller
 {
-    public function index()
+    public function index(OutsideWatch $watch)
     {
-        return view('admin.monitoring-system', ['destinations' => BackupDestination::orderBy('name')->get(), 'webEnabled' => Setting::get('cron.web_enabled') === '1', 'cronConfigured' => strlen((string) config('monitoring.web_cron_token')) >= 32, 'passphraseSet' => BackupPassphrase::isSet(), 'fallbackId' => FallbackCopy::destination()?->getKey()]);
+        return view('admin.monitoring-system', ['destinations' => BackupDestination::orderBy('name')->get(), 'webEnabled' => Setting::get('cron.web_enabled') === '1', 'cronConfigured' => strlen((string) config('monitoring.web_cron_token')) >= 32, 'passphraseSet' => BackupPassphrase::isSet(), 'fallbackId' => FallbackCopy::destination()?->getKey(), 'watchAddress' => $watch->address(), 'watch' => $watch->status()]);
+    }
+
+    /**
+     * Where the scheduler checks in after every run; empty turns it off. Validated
+     * by hand, like the passphrase: a refused address is never flashed into the session.
+     */
+    public function outsideWatch(Request $r, OutsideWatch $watch)
+    {
+        $validator = validator($r->only('address'), [
+            'address' => ['bail', 'nullable', 'string', 'max:2000', 'url:https', function (string $attribute, mixed $value, \Closure $fail) use ($watch) {
+                $parts = parse_url($value) ?: [];
+                if (isset($parts['user']) || isset($parts['pass'])) {
+                    $fail(__('Use an address without a user name or password in it.'));
+                } elseif ($parts === [] || ! $watch->mayReach($value)) {
+                    $fail(__('The address does not resolve or is not on the public internet.'));
+                }
+            }],
+        ], ['address.url' => __('Use an HTTPS address, starting with https://.')]);
+        if ($validator->fails()) {
+            return back()->withErrors($validator);
+        }
+        $watch->save($validator->validated()['address'] ?? null);
+
+        return back()->with('status', $watch->isSet()
+            ? __('Outside watch saved. The scheduler checks in after its next run.')
+            : __('Outside watch is off. Nothing checks in from here.'));
+    }
+
+    public function checkIn(OutsideWatch $watch)
+    {
+        if (! $watch->isSet()) {
+            return back()->withErrors(['address' => __('Save a check in address first.')]);
+        }
+
+        // Not a status: that shows as a green "Saved".
+        return $watch->checkIn()
+            ? back()->with('status', __('Checked in.'))
+            : back()->withErrors(['check_in' => __('Check in failed. The reason is under Outside watch.')]);
     }
 
     /**

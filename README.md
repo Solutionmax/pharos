@@ -314,6 +314,10 @@ runs as `www-data`; see [Docker](#docker) for commands you run yourself. A sched
 as root leaves files in `bootstrap/cache` and `storage` that the website cannot replace, and
 the next update stops on them.
 
+A scheduler that stops cannot say so itself. Give it an outside address under **Scheduler and
+backups → Outside watch** and it checks in there after every run, so a heartbeat service of your
+choice can alert you when it goes quiet; see [monitoring](docs/monitoring.md#outside-watch).
+
 #### A specific version
 
 Both installers take the newest release unless you pin one: `--version 1.5.6` on the command,
