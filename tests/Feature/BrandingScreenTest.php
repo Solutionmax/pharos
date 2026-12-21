@@ -57,6 +57,25 @@ class BrandingScreenTest extends TestCase
             ->assertSee('name="accent"', false);
     }
 
+    /** The mark has been a P since 0.5.6, no longer a lighthouse. */
+    public function test_the_screen_names_the_mark_as_it_is(): void
+    {
+        $this->actingAs($this->admin)->get('/admin/branding')->assertOk()
+            ->assertSee('Put your own icon in the browser tab instead of the Pharos icon.')
+            ->assertDontSee('lighthouse');
+
+        $this->license([License::FEATURE_BRAND_PACK]);
+        $this->actingAs($this->admin)->get('/admin/branding')->assertOk()
+            ->assertSee('Replaces the Pharos mark and the name.')
+            ->assertSee('Square works best. Without one the Pharos icon is used.')
+            ->assertDontSee('lighthouse');
+
+        $this->admin->forceFill(['locale' => 'nl'])->save();
+        $this->actingAs($this->admin->fresh())->get('/admin/branding')->assertOk()
+            ->assertSee('Logo voor het lichte thema')
+            ->assertSee('Vervangt het Pharos merkteken en de naam.');
+    }
+
     public function test_the_upload_hints_come_from_the_validation_rules(): void
     {
         $this->license([License::FEATURE_BRAND_PACK]);
@@ -273,6 +292,19 @@ class BrandingScreenTest extends TestCase
 
         $this->actingAs($this->admin)->get('/admin/branding')->assertOk()
             ->assertSee('A logo is saved for this page. It shows again as soon as a key with the Brand pack is active.');
+    }
+
+    public function test_what_is_saved_but_hidden_is_said_in_the_language_of_the_administrator(): void
+    {
+        app(PageContext::class)->run(StatusPage::defaultId(), function () {
+            Setting::put('brand.logo_path', 'brand/left.png');
+            Setting::put('brand.favicon_path', 'brand/left.ico');
+        });
+        $this->admin->forceFill(['locale' => 'nl'])->save();
+
+        $this->actingAs($this->admin)->get('/admin/branding')->assertOk()
+            ->assertSee('Voor deze pagina is een logo opgeslagen.')
+            ->assertSee('Voor deze pagina is een favicon opgeslagen.');
     }
 
     protected function ico(): UploadedFile

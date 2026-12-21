@@ -55,7 +55,7 @@
     each('[data-pv="favicon"]', function (el) { el.src = favicon || d.favicon; });
 
     // Mirrors partials/logo.blade.php: a custom logo wins, then the wordmark
-    // for "Pharos", else the lighthouse mark next to the name.
+    // for "Pharos", else the Pharos mark next to the name.
     var light = custom ? (logo || logoDark) : (wordmark ? d.logo : d.mark);
     var dark = custom ? (logoDark || logo) : (wordmark ? d.logo_white : d.mark_white);
     each('[data-pv="logo-light"]', function (el) { el.src = light; });

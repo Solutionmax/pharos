@@ -9,6 +9,13 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 ### Added
 - **The end of security support is in the admin.** Updates says how long Pharos receives security fixes (until at least December 2032). Once that date has passed, every admin screen says so in an amber notice that each person can hide. The date comes with the signed release information Pharos already fetches every hour, so nothing new is sent or asked.
 
+### Changed
+- **Scheduler and backups has its own icon** in the menu. It shared the gear with Settings.
+
+### Fixed
+- **Appearance, Layout: the live preview no longer covers the settings.** Since 1.5.5 the headline styles were too wide for their column, so Line and Core disappeared under the preview.
+- **Branding calls the mark by its name.** Three texts still spoke of the lighthouse Pharos had before 1.0, and seven texts on that screen were always in English.
+
 ## [1.5.6] — 2026-12-21
 
 ### Security

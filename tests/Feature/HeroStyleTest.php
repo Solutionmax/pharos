@@ -300,6 +300,14 @@ class HeroStyleTest extends TestCase
         }
     }
 
+    /** The style cards share the admin with every other screen: a loose .opt there kept them on one line, under the preview. */
+    public function test_no_admin_stylesheet_reaches_the_style_cards(): void
+    {
+        foreach (glob(public_path('assets/pharos-*.css')) ?: [] as $file) {
+            $this->assertDoesNotMatchRegularExpression('/(?:^|[{},])\s*\.opts?\s*[{,:]/m', (string) file_get_contents($file), basename($file));
+        }
+    }
+
     /** The live region as pharos-v06.js compares it: without the parts marked .when. */
     private function withoutClock(string $html): string
     {

@@ -8,6 +8,7 @@ use App\Models\Component;
 use App\Models\StatusPage;
 use App\Models\User;
 use App\Services\PageContext;
+use App\Support\AdminMenu;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -156,5 +157,13 @@ class AdminMenuTest extends TestCase
         $this->assertStringContainsString('Harbor Page Major outage, published', $text);
         $this->assertStringContainsString('Operational, published', $text);
         $this->assertStringContainsString('class="pdot s-b"', $dom->saveHTML($menu));
+    }
+
+    public function test_settings_and_the_scheduler_have_their_own_icon(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $icons = collect(AdminMenu::build($admin, request())['installation'])->pluck('icon', 'label');
+
+        $this->assertSame($icons->count(), $icons->unique()->count(), $icons->toJson());
     }
 }

@@ -265,7 +265,7 @@
         <div class="panel-bd">
           @if ($licensed)
             <div class="bx-drops">
-              @foreach (['logo' => ['Logo for the light theme', 'light', 'Replaces the lighthouse and the name.'], 'logo_dark' => ['Logo for the dark theme', 'dark', 'Optional. Without it the light logo is used on both themes.']] as $field => [$label, $tone, $say])
+              @foreach (['logo' => ['Logo for the light theme', 'light', 'Replaces the Pharos mark and the name.'], 'logo_dark' => ['Logo for the dark theme', 'dark', 'Optional. Without it the light logo is used on both themes.']] as $field => [$label, $tone, $say])
                 @include('admin.partials.branding-drop', [
                   'field' => $field, 'label' => $label, 'tone' => $tone, 'say' => $say,
                   'current' => $brand[$field], 'remove' => 'remove_'.$field,
@@ -288,13 +288,13 @@
         <div class="panel-bd">
           @if ($licensed)
             @include('admin.partials.branding-drop', [
-              'field' => 'favicon', 'label' => __('Icon in the browser tab'), 'tone' => 'icon', 'say' => 'Square works best. Without one the Pharos lighthouse is used.',
+              'field' => 'favicon', 'label' => __('Icon in the browser tab'), 'tone' => 'icon', 'say' => 'Square works best. Without one the Pharos icon is used.',
               'current' => $brand['favicon_custom'] ? $brand['favicon'] : null, 'remove' => 'remove_favicon', 'fallback' => $defaults['favicon'],
               'hint' => $hint($uploads['favicon']), 'accept' => $accept($uploads['favicon']),
             ])
           @else
             @include('admin.partials.branding-lock', [
-              'what' => 'Put your own icon in the browser tab instead of the Pharos lighthouse.',
+              'what' => 'Put your own icon in the browser tab instead of the Pharos icon.',
               'saved' => $saved['favicon'] ? 'A favicon is saved for this page. It shows again as soon as a key with the Brand pack is active.' : null,
             ])
           @endif

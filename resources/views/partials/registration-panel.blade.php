@@ -7,7 +7,7 @@
   <div class="panel-hd"><h3>{{ __('Registration') }}</h3>
     @if ($status === 'registered')<span class="pill ok reg-tag">{{ __('Registered') }}</span>
     @elseif ($status === 'waiting')<span class="pill w reg-tag">{{ __('Confirm your email') }}</span>
-    @else<span class="opt reg-tag">{{ __('Optional') }}</span>@endif
+    @else<span class="reg-opt reg-tag">{{ __('Optional') }}</span>@endif
   </div>
   <div class="panel-bd reg">
     @error('registration')<p class="reg-bad" role="alert">{{ __($message) }}</p>@enderror

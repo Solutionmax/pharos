@@ -104,7 +104,7 @@ class AdminMenu
             self::link('Status pages', route('admin.pages.index'), Str::is('admin.pages.*', $current), 'pages'),
             self::link('Users', route('admin.users'), Str::is(['admin.users', 'admin.users.*'], $current), 'users'),
             self::group('settings', 'Settings', 'settings', $settings),
-            Route::has('admin.system-monitoring') ? self::link('Scheduler and backups', route('admin.system-monitoring'), Str::is('admin.system-monitoring*', $current), 'settings') : null,
+            Route::has('admin.system-monitoring') ? self::link('Scheduler and backups', route('admin.system-monitoring'), Str::is('admin.system-monitoring*', $current), 'recent') : null,
             self::link('Audit log', route('admin.audit'), Str::is('admin.audit*', $current), 'audit'),
             self::link('Updates', route('admin.updates'), Str::is('admin.updates*', $current), 'update',
                 dot: $notice['label'] ?? null, dotLevel: $notice['level'] ?? null),

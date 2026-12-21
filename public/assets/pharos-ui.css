@@ -297,8 +297,8 @@ html.pui-locked{overflow:hidden}
   .ov-steps li{grid-template-columns:30px minmax(0,1fr)}.ov-steps li>a,.ov-steps li>form,.ov-steps li>.sub{grid-column:2;justify-self:start}}
 
 /* ---------- optional registration (Settings, Overview) ---------- */
-.opt{font-size:11px;font-weight:600;line-height:1;padding:4px 9px;border-radius:999px;background:var(--brand-soft);color:var(--brand);white-space:nowrap;display:inline-block}
-.ov-steps .opt{margin-left:6px}
+.reg-opt{font-size:11px;font-weight:600;line-height:1;padding:4px 9px;border-radius:999px;background:var(--brand-soft);color:var(--brand);white-space:nowrap;display:inline-block}
+.ov-steps .reg-opt{margin-left:6px}
 .reg-tag{margin-left:auto}
 .reg,.reg>form:first-of-type{display:flex;flex-direction:column;gap:16px}
 .reg p{margin:0;max-width:84ch;font-size:13.5px;line-height:1.6;color:var(--ink-2)}

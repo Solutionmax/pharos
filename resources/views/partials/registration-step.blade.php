@@ -14,7 +14,7 @@
   </li>
 @else
   <li class="optional">
-    <div><h4>{{ __('Register this install') }} <span class="opt">{{ __('Optional') }}</span></h4>
+    <div><h4>{{ __('Register this install') }} <span class="reg-opt">{{ __('Optional') }}</span></h4>
       <p>{{ __('We email you when a security update is out. You can skip this: Pharos works the same without it.') }}</p></div>
     <a class="btn ghost" href="{{ $settings }}">{{ __('Register') }}</a>
   </li>
