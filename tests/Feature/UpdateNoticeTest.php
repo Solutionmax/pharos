@@ -10,6 +10,7 @@ use App\Services\ReleaseSecurity;
 use App\Services\SelfUpdater;
 use App\Services\UpdateNotice;
 use App\Services\Updater;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -886,5 +887,116 @@ class UpdateNoticeTest extends TestCase
 
         $this->assertSame(1, $sign('missing.json'));
         $this->assertStringContainsString('Cannot read', Artisan::output());
+    }
+
+    // ---------- the support period (CRA art. 13(19)) ----------
+
+    public function test_a_well_formed_support_month_is_kept_and_named_on_updates(): void
+    {
+        $this->publish(['support_until' => '2032-12']);
+
+        $this->assertSame('2032-12', app(Updater::class)->latest()['support_until']);
+        $this->assertSame(['until' => '2032-12', 'month' => 'December 2032', 'ended' => false], app(UpdateNotice::class)->support());
+        $this->assertStringContainsString('Security fixes until at least December 2032.', $this->page($this->admin, '/admin/updates'));
+    }
+
+    public function test_a_malformed_support_month_is_dropped_and_the_manifest_stays_valid(): void
+    {
+        foreach (['2032-13', '2032-1', 'December 2032', '1999-12', "2032-12\n", ' 2032-12', 2032, ['2032-12'], null] as $bad) {
+            $this->publish(['support_until' => $bad]);
+
+            $latest = app(Updater::class)->latest();
+            $this->assertSame('1.4.3', $latest['version'] ?? null, 'a bad month must not hide the update: '.json_encode($bad));
+            $this->assertArrayNotHasKey('support_until', $latest);
+            $this->assertNull(app(UpdateNotice::class)->support());
+        }
+
+        $this->assertStringNotContainsString('Security fixes until', $this->page($this->admin, '/admin/updates'));
+    }
+
+    public function test_no_support_notice_while_support_lasts(): void
+    {
+        config(['pharos.version' => '1.4.3']);
+        $this->publish(['support_until' => '2032-12']);
+
+        $this->assertNull(app(UpdateNotice::class)->supportBanner($this->admin, request()));
+        $this->assertNull($this->banner($this->page($this->admin)));
+    }
+
+    public function test_once_support_ended_every_admin_screen_says_so_until_hidden(): void
+    {
+        config(['pharos.version' => '1.4.3']);
+        $this->publish(['support_until' => '2032-12']);
+        $this->travelTo(CarbonImmutable::parse('2033-01-01T00:00:01Z'));
+
+        $html = $this->page($this->admin);
+        $banner = $this->banner($html);
+        $xpath = new \DOMXPath($banner->ownerDocument);
+
+        $this->assertSame('upd amber', $banner->getAttribute('class'));
+        $this->assertSame('support-ended', $banner->getAttribute('data-upd'));
+        $this->assertSame('Security support ended', $this->text($xpath->query('.//*[@class="upd-k"]', $banner)->item(0)));
+        $this->assertSame('Pharos no longer receives security fixes', $this->text($xpath->query('.//*[@class="upd-t"]', $banner)->item(0)));
+        $this->assertSame('Security support for Pharos ended in December 2032. You are running 1.4.3.', $this->text($xpath->query('.//*[@class="upd-s"]', $banner)->item(0)));
+        $this->assertSame('update.support-ended.2032-12', $banner->getAttribute('data-note'));
+
+        // Not on Updates itself, which says it in its own words.
+        $updates = $this->page($this->admin, '/admin/updates');
+        $this->assertNull($this->banner($updates));
+        $this->assertStringContainsString('Security support for Pharos ended in December 2032.', $updates);
+
+        // Hidden per person, like the other notices.
+        $second = $this->secondAdmin();
+        $this->actingAs($this->admin)->postJson('/admin/notes/update.support-ended.2032-12/dismiss')->assertNoContent();
+        $this->assertNull($this->banner($this->page($this->admin)));
+        // AuthenticateSession would treat the second person as a hijack of the first's session.
+        $this->flushSession();
+        $this->assertSame('support-ended', $this->banner($this->page($second))->getAttribute('data-upd'));
+    }
+
+    public function test_the_last_day_of_the_support_month_still_counts(): void
+    {
+        config(['pharos.version' => '1.4.3']);
+        $this->publish(['support_until' => '2032-12']);
+        $this->travelTo(CarbonImmutable::parse('2032-12-31T23:59:59Z'));
+
+        $this->assertFalse(app(UpdateNotice::class)->support()['ended']);
+        $this->assertNull($this->banner($this->page($this->admin)));
+    }
+
+    public function test_an_update_notice_wins_over_the_support_notice(): void
+    {
+        $this->publish(['support_until' => '2032-12']);
+        $this->travelTo(CarbonImmutable::parse('2033-02-01T00:00:00Z'));
+
+        $this->assertSame('available', $this->banner($this->page($this->admin))->getAttribute('data-upd'));
+    }
+
+    public function test_the_support_month_is_in_the_language_of_the_admin(): void
+    {
+        $this->admin->forceFill(['locale' => 'nl'])->save();
+        $this->publish(['support_until' => '2032-12']);
+
+        $this->assertStringContainsString('december 2032', $this->page($this->admin, '/admin/updates'));
+    }
+
+    public function test_the_signing_command_adds_the_support_month(): void
+    {
+        File::ensureDirectoryExists($this->dir);
+        File::put($this->dir.'/key.hex', sodium_bin2hex($this->secret));
+        File::put($this->dir.'/pharos-1.4.3.zip', 'release');
+        $sign = fn (array $extra = []) => Artisan::call('pharos:release:sign', [
+            'version' => '1.4.3', 'url' => 'https://releases.example.net/pharos-1.4.3.zip',
+            'archive' => $this->dir.'/pharos-1.4.3.zip', '--key' => $this->dir.'/key.hex',
+        ] + $extra);
+
+        $this->assertSame(0, $sign(['--support-until' => '2032-12']));
+        $this->assertSame('2032-12', app(Updater::class)->verify(trim(Artisan::output()))['support_until']);
+
+        $this->assertSame(1, $sign(['--support-until' => 'December 2032']));
+        $this->assertStringContainsString('--support-until', Artisan::output());
+
+        $this->assertSame(0, $sign());
+        $this->assertArrayNotHasKey('support_until', app(Updater::class)->verify(trim(Artisan::output())));
     }
 }

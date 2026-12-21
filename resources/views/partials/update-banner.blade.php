@@ -37,3 +37,22 @@
     @endif
   </div>
 @endif
+@if (! $updateBanner)
+  {{-- Once security support has ended (CRA art. 13(19)): amber, and it can be hidden. The month comes
+       from the signed manifest (App\Services\UpdateNotice::support). --}}
+  @php $supportBanner = app(\App\Services\UpdateNotice::class)->supportBanner(auth()->user(), request()); @endphp
+  @if ($supportBanner)
+    <div class="upd amber" role="status" data-upd="support-ended" data-note="{{ $supportBanner['dismiss_id'] }}">
+      <span class="upd-ic" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.4-7 10-4-1.6-7-5.5-7-10V6l7-3z"/><path d="M12 8v4"/><path d="M12 15.5v.01"/></svg></span>
+      <div class="upd-b">
+        <span class="upd-k">{{ __('Security support ended') }}</span>
+        <strong class="upd-t">{{ __('Pharos no longer receives security fixes') }}</strong>
+        <p class="upd-s">{{ __('Security support for Pharos ended in :month.', ['month' => $supportBanner['month']]) }} {{ __('You are running :current.', ['current' => $supportBanner['current']]) }}</p>
+      </div>
+      @push('deferred-forms')
+        <form id="note-dismiss-{{ $supportBanner['dismiss_id'] }}" method="POST" action="{{ route('admin.notes.dismiss', $supportBanner['dismiss_id']) }}" hidden>@csrf</form>
+      @endpush
+      <button type="submit" form="note-dismiss-{{ $supportBanner['dismiss_id'] }}" class="callout-x" aria-label="{{ __('Hide') }}" title="{{ __('Hide') }}">×</button>
+    </div>
+  @endif
+@endif

@@ -6,6 +6,9 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 
 ## [Unreleased]
 
+### Added
+- **The end of security support is in the admin.** Updates says how long Pharos receives security fixes (until at least December 2032). Once that date has passed, every admin screen says so in an amber notice that each person can hide. The date comes with the signed release information Pharos already fetches every hour, so nothing new is sent or asked.
+
 ## [1.5.6] — 2026-12-21
 
 ### Security

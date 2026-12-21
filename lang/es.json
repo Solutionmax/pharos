@@ -2920,5 +2920,9 @@
     "Status page, dark theme": "Página de estado, tema oscuro",
     "Not signed in": "Sin iniciar sesión",
     "Today :time": "Hoy :time",
-    "The webhook CSV lists paused webhooks too, with only the host of each address.": "El CSV de webhooks también incluye los webhooks en pausa, con solo el host de cada dirección."
+    "The webhook CSV lists paused webhooks too, with only the host of each address.": "El CSV de webhooks también incluye los webhooks en pausa, con solo el host de cada dirección.",
+    "Security fixes until at least :month.": "Correcciones de seguridad hasta al menos :month.",
+    "Security support for Pharos ended in :month.": "El soporte de seguridad de Pharos terminó en :month.",
+    "Security support ended": "Soporte de seguridad terminado",
+    "Pharos no longer receives security fixes": "Pharos ya no recibe correcciones de seguridad"
 }

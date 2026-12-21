@@ -2920,5 +2920,9 @@
     "Status page, dark theme": "Statuspagina, donker thema",
     "Not signed in": "Niet ingelogd",
     "Today :time": "Vandaag :time",
-    "The webhook CSV lists paused webhooks too, with only the host of each address.": "De webhook CSV bevat ook gepauzeerde webhooks, met van elk adres alleen de host."
+    "The webhook CSV lists paused webhooks too, with only the host of each address.": "De webhook CSV bevat ook gepauzeerde webhooks, met van elk adres alleen de host.",
+    "Security fixes until at least :month.": "Beveiligingsupdates tot minstens :month.",
+    "Security support for Pharos ended in :month.": "De beveiligingsondersteuning voor Pharos is in :month geëindigd.",
+    "Security support ended": "Beveiligingsondersteuning beëindigd",
+    "Pharos no longer receives security fixes": "Pharos krijgt geen beveiligingsupdates meer"
 }

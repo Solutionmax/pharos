@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Services\ReleaseSecurity;
+use App\Services\Updater;
 use Illuminate\Console\Command;
 
 /**
@@ -30,7 +31,8 @@ class SignRelease extends Command
         {--notes= : One line for the operator}
         {--key= : Ed25519 secret key (hex), defaults to PHAROS_LICENSE_SECRET_FILE}
         {--released-at= : UTC moment to sign (Y-m-d\\TH:i:s\\Z), e.g. the one of latest.json for a test manifest}
-        {--security= : JSON file with the security block (fixed_in, level, summary, advisories)}';
+        {--security= : JSON file with the security block (fixed_in, level, summary, advisories)}
+        {--support-until= : Last month of security support, YYYY-MM (shown in the admin, CRA art. 13(19))}';
 
     protected $description = 'Sign a release manifest (vendor side)';
 
@@ -73,6 +75,14 @@ class SignRelease extends Command
             }
         }
 
+        $supportUntil = $this->option('support-until');
+
+        if ($supportUntil !== null && Updater::supportUntil($supportUntil) === null) {
+            $this->error('--support-until must look like 2032-12 (year and month).');
+
+            return self::FAILURE;
+        }
+
         $payload = json_encode([
             'purpose' => 'pharos-release',
             'version' => $version,
@@ -86,6 +96,8 @@ class SignRelease extends Command
             'released_at' => $releasedAt,
             // Only when asked for: a manifest without it is an ordinary release.
             ...($security !== null ? ['security' => $security] : []),
+            // The end of security support, shown on Updates and, once passed, above every admin screen.
+            ...($supportUntil !== null ? ['support_until' => $supportUntil] : []),
         ], JSON_UNESCAPED_SLASHES);
 
         $signature = sodium_crypto_sign_detached($payload, sodium_hex2bin(trim(file_get_contents($path))));

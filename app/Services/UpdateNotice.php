@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -129,6 +130,60 @@ class UpdateNotice
             'self_update' => (! $managed && $this->selfUpdater->canWrite()) || $hostReady,
             'managed' => $managed && ! $hostReady,
         ];
+    }
+
+    /**
+     * The end of security support the newest manifest names (CRA art. 13(19)), or
+     * null when it names none. Read again rather than trusted from the cache.
+     * Support lasts to the end of that month, UTC.
+     *
+     * @return array{until:string,month:string,ended:bool}|null
+     */
+    public function support(): ?array
+    {
+        $until = Updater::supportUntil($this->updater->latest()['support_until'] ?? null);
+
+        if ($until === null) {
+            return null;
+        }
+
+        // Never a 500 on every admin screen over one field of a manifest.
+        try {
+            $end = CarbonImmutable::createFromFormat('!Y-m', $until, 'UTC')->endOfMonth();
+        } catch (\Throwable) {
+            return null;
+        }
+
+        return [
+            'until' => $until,
+            'month' => $end->locale(app()->getLocale())->translatedFormat('F Y'),
+            'ended' => now()->greaterThan($end),
+        ];
+    }
+
+    /**
+     * The notice once security support has ended, on the screens where the update
+     * banner would be. It gives way to an update banner (never more than one), and
+     * can be hidden per person. ponytail: one date for every version, from the newest
+     * manifest; a date per release line when an older line ends before the newest.
+     *
+     * @return array{until:string,month:string,ended:bool,current:string,dismiss_id:string}|null
+     */
+    public function supportBanner(?User $user, Request $request): ?array
+    {
+        if ($user === null || ! $user->isAdmin() || self::onUpdatesScreen($request)) {
+            return null;
+        }
+
+        $support = $this->support();
+
+        if ($support === null || ! $support['ended']) {
+            return null;
+        }
+
+        $dismissId = 'update.support-ended.'.$support['until'];
+
+        return $user->hasDismissed($dismissId) ? null : $support + ['current' => $this->updater->current(), 'dismiss_id' => $dismissId];
     }
 
     /**

@@ -103,7 +103,7 @@ class Updater
         return is_file((string) config('pharos.update.status_file'));
     }
 
-    /** @return array{version:string,notes:string,url:string,sha256:string,released_at:string,security?:array<string, mixed>}|null */
+    /** @return array{version:string,notes:string,url:string,sha256:string,released_at:string,security?:array<string, mixed>,support_until?:string}|null */
     public function latest(bool $fresh = false): ?array
     {
         return $this->lastCheck($fresh)['manifest'];
@@ -328,7 +328,19 @@ class Updater
             }
         }
 
+        // Optional too: the last month of security support (CRA art. 13(19)).
+        // A value we cannot read is dropped, like a bad security block.
+        if (array_key_exists('support_until', $data) && self::supportUntil($data['support_until']) === null) {
+            unset($data['support_until']);
+        }
+
         return $data;
+    }
+
+    /** The last month of security support as YYYY-MM, or null when the value is anything else. */
+    public static function supportUntil(mixed $value): ?string
+    {
+        return is_string($value) && preg_match('/^20\d\d-(0[1-9]|1[0-2])\z/', $value) ? $value : null;
     }
 
     public function updateAvailable(): bool

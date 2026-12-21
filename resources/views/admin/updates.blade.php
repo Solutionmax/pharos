@@ -36,6 +36,8 @@
   };
   // A security fix this installation does not have yet (App\Services\UpdateNotice): required or recommended.
   $security = $notice['security'] ?? null;
+  // The end of security support from the signed manifest (CRA art. 13(19)), or null.
+  $support = app(\App\Services\UpdateNotice::class)->support();
   $required = $security !== null && $security['level'] === \App\Services\UpdateNotice::REQUIRED;
   // Where every advisory is explained; config so a move of the site stays a .env edit, empty hides it.
   $securityUrl = (string) config('pharos.security_url');
@@ -75,6 +77,7 @@
   @else
     {{ __('Never checked yet') }}
   @endif
+  @if ($support)<br>{{ $support['ended'] ? __('Security support for Pharos ended in :month.', ['month' => $support['month']]) : __('Security fixes until at least :month.', ['month' => $support['month']]) }}@endif
   @if (! $security && $securityLink !== '')<br>{!! $securityLink !!}@endif
 </p>
 

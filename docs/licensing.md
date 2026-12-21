@@ -159,6 +159,16 @@ refuses a block that breaks a rule above. An installation that receives one anyw
 whole block and treats the release as an ordinary update; the manifest itself stays valid.
 Installations on 1.4.2 and older do not know the field and show only the dot in the menu.
 
+### The end of security support
+
+`--support-until 2032-12` (build script) or `--support-until=2032-12` (signing command) puts
+`support_until` in the signed payload: the last month of security support (CRA art. 13(19)).
+Updates shows "Security fixes until at least December 2032". Once that month is over, every admin
+screen shows an amber notice that security support has ended, which each person can hide. The
+signing command refuses a value that is not `YYYY-MM`; an installation that receives one anyway
+ignores the field and the manifest stays valid. Keep the month equal to the support period on
+pharosstatus.app/security.
+
 ## Issuing a key by hand
 
 For a commercial licence, or a customer who paid by invoice:

@@ -2,12 +2,15 @@
 # Build, sign and publish a Pharos release. Maintainer side only: needs the Ed25519
 # signing secret (PHAROS_LICENSE_SECRET_FILE) and SSH access to the release server.
 #
-#   scripts/build-release.sh 0.5.0 [--notes "One line for the operator"] [--security security.json] [--no-upload] [--no-tag]
+#   scripts/build-release.sh 0.5.0 [--notes "One line for the operator"] [--security security.json] [--support-until 2032-12] [--no-upload] [--no-tag]
 #
 # --security takes a JSON file with the manifest's optional "security" block (fixed_in, level,
 # summary, advisories; see pharos:release:sign and docs/licensing.md). It makes the update notice
 # in the admin amber or red for every install below fixed_in. Pass the same file again on a later
 # ordinary release for as long as those installs should keep the notice.
+#
+# --support-until YYYY-MM is the last month of security support. Updates shows it, and once that month
+# is over every admin screen says so (CRA art. 13(19)).
 #
 # Produces in dist/:
 #   pharos-<v>.zip          the app with vendor/, no dev packages, no .env, no data
@@ -16,12 +19,13 @@
 # and uploads them to https://pharosstatus.app/releases/ (Caddy handle_path → /var/www/pharos-releases).
 set -euo pipefail
 
-VERSION="${1:?usage: build-release.sh <version> [--notes ...] [--security file.json] [--no-upload] [--no-tag] [--no-gates]}"; shift
-NOTES="Pharos ${VERSION}"; UPLOAD=1; TAG=1; GATES=1; SECURITY=""
+VERSION="${1:?usage: build-release.sh <version> [--notes ...] [--security file.json] [--support-until YYYY-MM] [--no-upload] [--no-tag] [--no-gates]}"; shift
+NOTES="Pharos ${VERSION}"; UPLOAD=1; TAG=1; GATES=1; SECURITY=""; SUPPORT_UNTIL=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --notes) NOTES="$2"; shift 2 ;;
     --security) SECURITY="$(realpath "$2")"; shift 2 ;;
+    --support-until) SUPPORT_UNTIL="$2"; shift 2 ;;
     --no-upload) UPLOAD=0; shift ;;
     --no-tag) TAG=0; shift ;;
     --no-gates) GATES=0; shift ;;  # rebuilding an old tag whose tree predates a gate
@@ -102,7 +106,7 @@ SIZE=$(du -h "$DIST/pharos-${VERSION}.zip" | cut -f1)
 
 echo "== 5/6 sign"
 php artisan pharos:release:sign "$VERSION" "${BASE_URL}/pharos-${VERSION}.zip" "$DIST/pharos-${VERSION}.zip" \
-  --notes="$NOTES" --key="$SECRET" ${SECURITY:+--security="$SECURITY"} ${RELEASED_AT:+--released-at="$RELEASED_AT"} | tail -1 > "$DIST/latest.json"
+  --notes="$NOTES" --key="$SECRET" ${SECURITY:+--security="$SECURITY"} ${SUPPORT_UNTIL:+--support-until="$SUPPORT_UNTIL"} ${RELEASED_AT:+--released-at="$RELEASED_AT"} | tail -1 > "$DIST/latest.json"
 [ -z "${SOURCE_DATE_EPOCH:-}" ] || touch -d "@${SOURCE_DATE_EPOCH}" "$DIST/pharos-${VERSION}.zip" "$DIST/pharos-${VERSION}.zip.sha256" "$DIST/latest.json"
 php artisan tinker --execute="\$m = app(\App\Services\Updater::class)->verify(file_get_contents('${DIST}/latest.json')); if (! \$m || \$m['version'] !== '${VERSION}' || \App\Services\Updater::releasedAt(\$m) === null) { fwrite(STDERR, \"manifest does not verify or has no released_at\n\"); exit(1); } echo 'manifest verifies: '.\$m['version'].' '.\$m['sha256'].' released '.\$m['released_at'].PHP_EOL;" -q
 
