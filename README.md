@@ -316,8 +316,8 @@ the next update stops on them.
 
 #### A specific version
 
-Both installers take the newest release unless you pin one: `--version 1.5.5` on the command,
-or `pharos-install.php?version=1.5.5` in the browser. Every release on
+Both installers take the newest release unless you pin one: `--version 1.5.6` on the command,
+or `pharos-install.php?version=1.5.6` in the browser. Every release on
 [the releases page](https://pharosstatus.app/releases/) also has a pre-pinned
 `pharos-install-<version>.php`. Pharos never downgrades by itself; use Roll back under Updates.
 
@@ -334,7 +334,7 @@ php artisan migrate --force
 
 ### Docker
 
-The image is `ghcr.io/solutionmax/pharos`: one tag per release (`:1.5.5`) plus `:latest`,
+The image is `ghcr.io/solutionmax/pharos`: one tag per release (`:1.5.6`) plus `:latest`,
 built for `linux/amd64` and `linux/arm64` by GitHub Actions on every release tag.
 
 ```bash
@@ -390,7 +390,7 @@ Caddy and nginx examples, and what a custom domain for a status page needs, are 
 [Custom domain and HTTPS](https://pharosstatus.app/docs/https/). Pharos does not set
 up DNS or certificates itself.
 
-Pin a release with `PHAROS_VERSION=1.5.5` in `.env`. To build the image from your own checkout
+Pin a release with `PHAROS_VERSION=1.5.6` in `.env`. To build the image from your own checkout
 instead of pulling it, `docker compose up -d --build`; the `build:` block in `compose.yaml` stamps
 the same version into the image.
 
@@ -575,7 +575,7 @@ Besides the checks and notifications you set up yourself, Pharos contacts us in 
   run which version. Since 1.5.5 it carries three more words, each from a short fixed list:
   how Pharos was installed (`docker`, `zip`, `installer`, `dokploy`), its age since the first
   account (`0-1w`, `1-4w`, `1-3m`, `3m+`) and its size in components (`0-5`, `6-20`, `21+`).
-  For example `{"version":"1.5.5","type":"docker","age":"1-4w","size":"6-20"}`.
+  For example `{"version":"1.5.6","type":"docker","age":"1-4w","size":"6-20"}`.
   No domain, no ID, no e-mail address, and the server keeps no IP address, only a count per day
   for each of these on its own and a count per day per country (the country Cloudflare names
   for the connection). No stored row holds two of them together. It follows the update check:

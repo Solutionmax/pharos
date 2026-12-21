@@ -6,6 +6,20 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 
 ## [Unreleased]
 
+## [1.5.6] — 2026-12-21
+
+### Security
+- **phpseclib 3.0.60**, the SSH library Pharos uses for SFTP backup destinations. It fixes 13 advisories; seven of them reach installs with an SFTP destination under **Remote backups** or with the fallback copy pointed at one, two of those rated high. Installs without an SFTP destination are not affected. Updating is recommended.
+  - The SFTP server, or someone on the network path, could present an oversized RSA or DSA host key that ties up the CPU for seconds to minutes before Pharos compares the pinned fingerprint (PKSA-n28x-2d63-y9w8, high).
+  - A hostile SFTP server could send data on an SSH agent channel that was never opened and abort the transfer with a PHP error, so the backup or copy was recorded as failed (PKSA-wjtf-vg87-7581, high). Pharos uses no SSH agent, so no keys were exposed.
+  - Packets that arrived before the key exchange could later be handled as if they came over the encrypted connection, such as a false login success, when the server does not use strict key exchange (PKSA-xyp7-8jsb-snn4).
+  - One small compressed packet could fill the memory of the backup, the copy run or the **Test** request (PKSA-tkst-59hc-x22x).
+  - A bad AES-GCM authentication tag could crash the backup (PKSA-s4gf-fjby-xh2x), and crafted data could stall it in a slow regular expression (PKSA-xks1-43v4-4r48).
+  - Ed25519 point addition could give the same result for two different points in the SSH handshake with a server that signs with an Ed25519 host key (PKSA-2s18-zh62-vrhg, low). Pharos checks its own licence and update signatures with PHP's sodium extension, not with phpseclib.
+
+  The other six concern parts of phpseclib that Pharos does not use: X.509 certificates, the ASN.1 decoder, SSH agent forwarding, Poly1305 outside ChaCha20 and `SFTP::get()` with a file name from the server. Every advisory and what it means for Pharos is on [pharosstatus.app/security](https://pharosstatus.app/security).
+- **Vite 8.3.7**, a development tool in the source repository. It fixes CVE-2026-140097 (critical) in the Vite development server, which only runs on a developer's machine; nothing of Vite ships in an install.
+
 ## [1.5.5] — 2026-12-18
 
 ### Security
