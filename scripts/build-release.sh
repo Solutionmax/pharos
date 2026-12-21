@@ -89,14 +89,21 @@ STRAY=$(cd "$STAGE" && find . -type f ! -path './vendor/*' ! -path './bootstrap/
 [ -z "$STRAY" ] || { echo "not in git but in the archive:" >&2; echo "$STRAY" >&2; exit 1; }
 
 echo "== 4/6 archive"
+# SOURCE_DATE_EPOCH (reproducible builds): one time for every file in the zip, for the zip and for the manifest
+RELEASED_AT=""
+if [ -n "${SOURCE_DATE_EPOCH:-}" ]; then
+  find "$STAGE" -exec touch -h -d "@${SOURCE_DATE_EPOCH}" {} +
+  RELEASED_AT=$(date -u -d "@${SOURCE_DATE_EPOCH}" +%Y-%m-%dT%H:%M:%SZ)
+fi
 mkdir -p "$DIST"; rm -f "$DIST/pharos-${VERSION}.zip"
-( cd "$(dirname "$STAGE")" && zip -qr "$DIST/pharos-${VERSION}.zip" "pharos-${VERSION}" -x '*.DS_Store' )
+( cd "$(dirname "$STAGE")" && TZ=Europe/Madrid zip -qr "$DIST/pharos-${VERSION}.zip" "pharos-${VERSION}" -x '*.DS_Store' )
 ( cd "$DIST" && sha256sum "pharos-${VERSION}.zip" > "pharos-${VERSION}.zip.sha256" )
 SIZE=$(du -h "$DIST/pharos-${VERSION}.zip" | cut -f1)
 
 echo "== 5/6 sign"
 php artisan pharos:release:sign "$VERSION" "${BASE_URL}/pharos-${VERSION}.zip" "$DIST/pharos-${VERSION}.zip" \
-  --notes="$NOTES" --key="$SECRET" ${SECURITY:+--security="$SECURITY"} | tail -1 > "$DIST/latest.json"
+  --notes="$NOTES" --key="$SECRET" ${SECURITY:+--security="$SECURITY"} ${RELEASED_AT:+--released-at="$RELEASED_AT"} | tail -1 > "$DIST/latest.json"
+[ -z "${SOURCE_DATE_EPOCH:-}" ] || touch -d "@${SOURCE_DATE_EPOCH}" "$DIST/pharos-${VERSION}.zip" "$DIST/pharos-${VERSION}.zip.sha256" "$DIST/latest.json"
 php artisan tinker --execute="\$m = app(\App\Services\Updater::class)->verify(file_get_contents('${DIST}/latest.json')); if (! \$m || \$m['version'] !== '${VERSION}' || \App\Services\Updater::releasedAt(\$m) === null) { fwrite(STDERR, \"manifest does not verify or has no released_at\n\"); exit(1); } echo 'manifest verifies: '.\$m['version'].' '.\$m['sha256'].' released '.\$m['released_at'].PHP_EOL;" -q
 
 if [ "$UPLOAD" = 1 ]; then
