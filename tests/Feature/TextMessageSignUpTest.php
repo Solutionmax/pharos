@@ -171,15 +171,28 @@ class TextMessageSignUpTest extends TestCase
     public function test_an_added_person_who_confirms_keeps_their_name_and_group(): void
     {
         // They answered STOP once; the code arriving shows that they came back.
-        $person = $this->person('+31612345678', 'Clinic', null, ['enabled' => false, 'stopped_at' => now()->subMonth()]);
+        $web = Component::create(['name' => 'Website', 'enabled' => true]);
+        $person = $this->person('+31612345678', 'Clinic', null, ['stopped_at' => now()->subMonth(), 'all_services' => false]);
+        $person->components()->sync([$web->id]);
         $this->ask();
         $this->confirm($this->sentCode());
 
         $person->refresh();
         $this->assertTrue($person->getsTexts());
+        $this->assertFalse($person->all_services);
+        $this->assertSame([$web->id], $person->components()->pluck('components.id')->all());
         $this->assertSame('Clinic', $person->name);
         $this->assertNotNull($person->text_group_id);
         $this->assertSame(1, TextRecipient::count());
+    }
+
+    public function test_whom_an_administrator_switched_off_cannot_switch_themselves_on(): void
+    {
+        $person = $this->person('+31612345678', 'Clinic', null, ['enabled' => false]);
+        $this->ask();
+        $this->confirm($this->sentCode())->assertSessionHasNoErrors();
+
+        $this->assertFalse($person->fresh()->enabled);
     }
 
     public function test_a_code_is_stored_hashed_and_the_number_encrypted(): void

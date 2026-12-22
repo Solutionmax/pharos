@@ -123,7 +123,7 @@ class TextSignUp
     }
 
     /**
-     * Someone an administrator added keeps their name and group: it is the same phone.
+     * Someone an administrator added stays as the administrator left them, switched off included.
      *
      * @param  array<string, mixed>  $preferences
      */
@@ -134,8 +134,8 @@ class TextSignUp
             // createOrFirst: two confirmations at once end up on one row.
             $person = TextRecipient::createOrFirst(['phone_key' => $columns['phone_key']], $columns);
             // The code came through, so a STOP of before is over.
-            $person->forceFill(['enabled' => true, 'stopped_at' => null]);
-            self::savePreferences($person, $preferences);
+            $person->forceFill(['stopped_at' => null]);
+            $person->isChosen() ? $person->save() : self::savePreferences($person->forceFill(['enabled' => true]), $preferences);
 
             return $person;
         });

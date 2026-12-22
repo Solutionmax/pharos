@@ -399,6 +399,18 @@ class TextMessageNotifierTest extends TestCase
         $this->assertNull(app(TextBudget::class)->take(false));
         $this->assertSame('2026-12', app(TextBudget::class)->take(true));
 
+        // The administrators hear it twice: when the sign ups stop, and when nobody gets a text any more.
+        User::factory()->create(['role' => UserRole::Admin]);
+        $this->notify();
+        Mail::assertSent(TextLimitMail::class, 1);
+        DB::table('text_usage')->update(['used' => 200]);
+        for ($i = 0; $i < 2; $i++) {
+            $this->assertNull(app(TextBudget::class)->take(true));
+            $this->notify();
+        }
+        Mail::assertSent(TextLimitMail::class, 2);
+        Mail::assertSent(TextLimitMail::class, fn (TextLimitMail $mail) => str_contains($mail->render(), 'No more texts go out until the 1st.'));
+
         // A small limit keeps half, so sign ups still work.
         $this->textsOn('all', 60);
         DB::table('text_usage')->update(['used' => 29]);

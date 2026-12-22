@@ -71,8 +71,9 @@ return new class extends Migration
             // A calendar month in UTC, as 2026-12.
             $table->string('month', 7);
             $table->unsignedInteger('used')->default(0);
-            // When the limit first left someone out, and when the administrators were told.
+            // When the limit first left someone out, when nothing was left for anyone, and when the administrators were told.
             $table->timestamp('reached_at')->nullable();
+            $table->timestamp('full_at')->nullable();
             $table->timestamp('mailed_at')->nullable();
             $table->unique(['status_page_id', 'month']);
         });

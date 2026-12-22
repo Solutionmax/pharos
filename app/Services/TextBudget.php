@@ -29,6 +29,10 @@ class TextBudget
             return $month;
         }
         $this->rows()->where('month', $month)->whereNull('reached_at')->update(['reached_at' => now()]);
+        if ($room === TextChannel::limit()) {
+            // Nothing is left for anyone: news of its own, also after the mail about the sign ups.
+            $this->rows()->where('month', $month)->whereNull('full_at')->update(['full_at' => now(), 'mailed_at' => null]);
+        }
 
         return null;
     }
@@ -53,10 +57,10 @@ class TextBudget
     /** Another limit is another moment to reach it, and to say so. */
     public function reopen(): void
     {
-        $this->rows()->where('month', $this->month())->update(['reached_at' => null, 'mailed_at' => null]);
+        $this->rows()->where('month', $this->month())->update(['reached_at' => null, 'full_at' => null, 'mailed_at' => null]);
     }
 
-    /** One email to the administrators of each page that reached its limit this month. */
+    /** An email to the administrators of each page that reached its limit this month, and one when the kept texts are gone too. */
     public function mailAdministrators(): void
     {
         $due = DB::table('text_usage')->where('month', $this->month())->whereNotNull('reached_at')->whereNull('mailed_at')->pluck('status_page_id', 'id');
@@ -74,10 +78,11 @@ class TextBudget
             return;
         }
 
+        $kept = (clone $row)->value('full_at') === null ? self::kept() : 0;
         $sent = 0;
         foreach (User::query()->where('role', UserRole::Admin)->orWhereHas('statusPages', fn ($q) => $q->whereKey($pageId)->where('status_page_user.role', 'admin'))->pluck('email') as $email) {
             try {
-                app(MailConfig::class)->sendTo($email, new TextLimitMail(TextChannel::limit(), self::kept()));
+                app(MailConfig::class)->sendTo($email, new TextLimitMail(TextChannel::limit(), $kept));
                 $sent++;
             } catch (\Throwable $e) {
                 Log::error('Text limit mail failed', ['page' => $pageId, 'error' => $e->getMessage()]);
