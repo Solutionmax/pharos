@@ -1791,7 +1791,6 @@
     "All services together": "Alle Dienste zusammen",
     "Months run on UTC. Uptime is the time a service was up as a share of the time it was measured; time that was not measured does not count as uptime.": "Monate laufen in UTC. Die Verfügbarkeit ist die Zeit, in der ein Dienst erreichbar war, als Anteil der gemessenen Zeit; nicht gemessene Zeit zählt nicht als Verfügbarkeit.",
     "Coverage is how much of the month was measured. Maintenance is the time inside recorded maintenance windows, which is left out of coverage. Not measured is the rest of the month without a measurement.": "Die Abdeckung zeigt, wie viel des Monats gemessen wurde. Wartung ist die Zeit innerhalb erfasster Wartungsfenster; sie zählt nicht zur Abdeckung. Nicht gemessen ist der Rest des Monats ohne Messung.",
-    "Per day has one cell for every day of the month, coloured by the time lost that day. Up, Down, Maintenance and Not measured are rounded to the minute: hover a figure for the exact seconds, or download the CSV.": "Pro Tag zeigt ein Feld für jeden Tag des Monats, gefärbt nach der an diesem Tag verlorenen Zeit. Die Zeiten sind auf die Minute gerundet: Fahren Sie mit der Maus über eine Zahl für die genauen Sekunden oder laden Sie die CSV-Datei herunter.",
     "Per day has one cell for every day of the month, coloured by the time lost that day. Up, Down, Maintenance and Not measured are rounded to the minute; the CSV has the exact seconds.": "Pro Tag zeigt ein Feld für jeden Tag des Monats, gefärbt nach der an diesem Tag verlorenen Zeit. Die Zeiten sind auf die Minute gerundet; die CSV-Datei enthält die genauen Sekunden.",
     "checked every :interval": "alle :interval geprüft",
     "Last 24 hours": "Letzte 24 Stunden",
@@ -2955,5 +2954,15 @@
     "Outside watch is off. Nothing checks in from here.": "Outside watch ist aus. Von hier meldet sich nichts.",
     "Save a check in address first.": "Speichere zuerst eine Meldeadresse.",
     "Checked in.": "Gemeldet.",
-    "Check in failed. The reason is under Outside watch.": "Meldung fehlgeschlagen. Der Grund steht unter Outside watch."
+    "Check in failed. The reason is under Outside watch.": "Meldung fehlgeschlagen. Der Grund steht unter Outside watch.",
+    "Day :day of :days": "Tag :day von :days",
+    "In :n of :total services": "Bei :n von :total Diensten",
+    "Measured": "Gemessen",
+    "Of :month so far": "Im :month bisher",
+    "Of :month": "Im :month",
+    ":count incident|:count incidents": ":count Vorfall|:count Vorfälle",
+    "Still to come": "Steht noch aus",
+    "Months run on UTC. Uptime counts only the time that was measured and leaves maintenance windows out. Times are rounded to the minute: hover a figure for the exact seconds, or download the CSV.": "Monate laufen in UTC. Die Verfügbarkeit zählt nur die gemessene Zeit und lässt Wartungsfenster außen vor. Zeiten sind auf die Minute gerundet: Zeigen Sie auf eine Zahl für die genauen Sekunden oder laden Sie die CSV herunter.",
+    "How this report is counted": "So zählt dieser Bericht",
+    "Measured is how much of the month has a measurement; the CSV calls it coverage. Maintenance is the time inside recorded maintenance windows, which is left out of it. Not measured is the rest of the month without a measurement.": "Gemessen ist der Teil des Monats, für den eine Messung vorliegt; die CSV nennt ihn Abdeckung (coverage). Wartung ist die Zeit innerhalb erfasster Wartungsfenster und zählt dabei nicht mit. Nicht gemessen ist der Rest des Monats ohne Messung."
 }

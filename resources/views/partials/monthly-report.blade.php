@@ -1,6 +1,7 @@
-{{-- The admin's monthly report: the month as a row of figures, then per service its
-     uptime, a strip with one cell per day and where the time went. Time is written as
-     time; the exact seconds are in the title of a figure and in the CSV and PDF.
+{{-- The admin's monthly report: the month as a row of figures, then the services under
+     their group, each with a strip of one cell per day, its uptime and where the time
+     went. Time is written as time; the exact seconds are in the title of a figure and in
+     the CSV and PDF.
      Visitors get their own, shorter page: public/report.blade.php. --}}
 @use('App\Services\PageUrls')
 @use('App\Services\StatusTimeline')
@@ -16,12 +17,37 @@
       default => ' · '.Uptime::format($day['pct']),
   };
   // The tones a measured day can have here; "slow" comes from incidents, which this strip does not read.
+  $running = $report['month'] === now('UTC')->format('Y-m');
+  $monthLink = fn (\Carbon\CarbonImmutable $month) => PageUrls::route('admin.reports', ['month' => $month->format('Y-m')]);
+  $previous = $start->subMonth();
+  $next = $start->addMonth();
+  // The figure takes the colour of the worst day in the strip beside it.
+  $upTone = function (array $row) use ($notes): string {
+      $tones = array_column($notes['days'][$row['id']] ?? [], 'tone');
+      return match (true) {
+          $row['uptime'] === null => 'quiet',
+          in_array('b', $tones, true) => 'bad',
+          $row['down_seconds'] > 0 => 'warn',
+          default => '',
+      };
+  };
   $legend = array_intersect_key(StatusTimeline::dayToneLabels(), array_flip(['t', 'p', 'b']));
 @endphp
 <div class="report report-admin">
-  <form method="GET" class="report-toolbar" aria-label="{{ __('Month') }}">
+  <form method="GET" class="report-toolbar" aria-label="{{ __('Month') }}" data-month-submit>
+    @if ($previous->year >= 2000)
+      <a class="rr-step" href="{{ $monthLink($previous) }}" aria-label="{{ $previous->translatedFormat('F Y') }}">@include('partials.chevron', ['to' => 'left'])</a>
+    @else
+      <span class="rr-step off" aria-hidden="true">@include('partials.chevron', ['to' => 'left'])</span>
+    @endif
     @include('partials.month-picker')
-    <button type="submit" class="btn">{{ __('Show report') }}</button>
+    @if ($running)
+      <span class="rr-step off" aria-hidden="true">@include('partials.chevron', ['to' => 'right'])</span>
+      <span class="rr-sofar">{{ __('Day :day of :days', ['day' => now('UTC')->day, 'days' => $start->daysInMonth]) }} · UTC</span>
+    @else
+      <a class="rr-step" href="{{ $monthLink($next) }}" aria-label="{{ $next->translatedFormat('F Y') }}">@include('partials.chevron', ['to' => 'right'])</a>
+    @endif
+    <noscript><button type="submit" class="btn">{{ __('Show report') }}</button></noscript>
     <div class="report-exports">
       <a class="btn ghost" href="{{ PageUrls::route('admin.reports.csv', ['month' => $report['month']]) }}">{{ __('Download CSV') }}</a>
       <a class="btn ghost" href="{{ PageUrls::route('admin.reports.pdf', ['month' => $report['month']]) }}">{{ __('Download PDF') }}</a>
@@ -31,70 +57,87 @@
   <div class="op-kpis">
     <div class="op-kpi {{ $notes['uptime'] === null ? '' : ($notes['down_seconds'] > 0 ? 'warn' : 'good') }}">
       <span class="k">{{ __('Uptime') }}</span>
-      <span class="v">{{ $notes['uptime'] === null ? __('No data') : Uptime::format($notes['uptime']) }}</span>
+      <span class="v">{{ Uptime::format($notes['uptime']) }}</span>
       <span class="n">{{ __('Of the time measured') }}</span>
     </div>
     <div class="op-kpi">
       <span class="k">{{ __('Downtime') }}</span>
       <span class="v" title="{{ $exact($notes['down_seconds']) }}">{{ Duration::human($notes['down_seconds']) }}</span>
-      <span class="n">{{ __('All services together') }}</span>
-    </div>
-    <div class="op-kpi">
-      <span class="k">{{ __('Services') }}</span>
-      <span class="v">{{ count($report['rows']) }}</span>
-      <span class="n">{{ __(':n with data', ['n' => $notes['with_data']]) }}</span>
+      <span class="n">{{ __('In :n of :total services', ['n' => $notes['with_downtime'], 'total' => count($report['rows'])]) }}</span>
     </div>
     <div class="op-kpi">
       <span class="k">{{ __('Incidents') }}</span>
       <span class="v">{{ $notes['incidents'] }}</span>
-      <span class="n">{{ __('Started in :month', ['month' => $period]) }}</span>
+      <span class="n">{{ __('Started in :month', ['month' => $start->translatedFormat('F')]) }}</span>
+    </div>
+    <div class="op-kpi {{ $notes['measured'] === 100.0 ? 'good' : '' }}">
+      <span class="k">{{ __('Measured') }}</span>
+      <span class="v">{{ $notes['measured'] === null ? __('No data') : $notes['measured'].'%' }}</span>
+      <span class="n">{{ $running ? __('Of :month so far', ['month' => $start->translatedFormat('F')]) : __('Of :month', ['month' => $start->translatedFormat('F')]) }}</span>
     </div>
   </div>
 
   <section class="ov-card report-section" aria-labelledby="report-services">
     <header><h3 id="report-services">{{ __('Services') }}</h3><span class="hint">{{ $period }} · UTC</span></header>
     <div class="bd">
-      <div class="report-scroll" tabindex="0" role="region" aria-label="{{ __('Monthly uptime report') }}">
-        <table class="report-rows">
-          <thead><tr><th scope="col">{{ __('Service') }}</th><th scope="col">{{ __('Uptime') }}</th><th scope="col">{{ __('Per day') }}</th><th scope="col">{{ __('Coverage') }}</th><th scope="col">{{ __('Up') }}</th><th scope="col">{{ __('Down') }}</th><th scope="col">{{ __('Maintenance') }}</th><th scope="col">{{ __('Not measured') }}</th></tr></thead>
-          <tbody>
-            @forelse ($report['rows'] as $row)
-              <tr>
-                <td>@if ($canEdit)<a href="{{ PageUrls::route('admin.components.edit', $row['id']) }}">{{ $row['name'] }}</a>@else{{ $row['name'] }}@endif</td>
-                <td @class(['quiet' => $row['uptime'] === null, 'warn' => $row['down_seconds'] > 0])>{{ $row['uptime'] === null ? __('No data') : Uptime::format($row['uptime']) }}</td>
-                <td>
+      {{-- The rows are laid out as a grid, which takes the table meaning away in some browsers: the roles give it back. --}}
+      <table class="rr-list" role="table" aria-labelledby="report-services">
+        <thead role="rowgroup">
+          <tr class="rr-head" role="row">
+            <th scope="col" role="columnheader">{{ __('Service') }}</th>
+            <th scope="col" role="columnheader"><span class="sr-only">{{ __('Per day') }}</span><span class="rr-ticks" aria-hidden="true">@for ($day = 1; $day <= $start->daysInMonth; $day++)<span>{{ $day % 7 === 1 ? $day : '' }}</span>@endfor</span></th>
+            <th scope="col" role="columnheader" class="rr-v">{{ __('Uptime') }}</th>
+            <th scope="col" role="columnheader" class="rr-v">{{ __('Down') }}</th>
+            <th scope="col" role="columnheader" class="rr-v">{{ __('Maintenance') }}</th>
+            <th scope="col" role="columnheader" class="rr-v">{{ __('Not measured') }}</th>
+          </tr>
+        </thead>
+        @forelse (collect($report['rows'])->groupBy('group_id') as $rows)
+          <tbody role="rowgroup">
+            @if ($rows[0]['group'] !== null)
+              <tr class="rr-group" role="row"><th scope="rowgroup" role="rowheader" aria-colspan="6">{{ $rows[0]['group'] }} <span>{{ trans_choice(':count service|:count services', count($rows)) }}</span></th></tr>
+            @endif
+            @foreach ($rows as $row)
+              <tr class="rr-row" role="row">
+                <td role="cell" class="rr-name">
+                  @if ($canEdit)<a href="{{ PageUrls::route('admin.components.edit', $row['id']) }}">{{ $row['name'] }}</a>@else<b>{{ $row['name'] }}</b>@endif
+                  @if ($count = $notes['service_incidents'][$row['id']] ?? 0)<small>{{ trans_choice(':count incident|:count incidents', $count) }}</small>@endif
+                </td>
+                <td role="cell">
                   {{-- Decoration beside the numbers of the row, like the day strips on Overview; the title of a cell names its day. --}}
                   <span class="report-days" aria-hidden="true">
                     @foreach ($notes['days'][$row['id']] ?? [] as $day)<i class="{{ $day['tone'] === 'ahead' ? 'ahead' : 's-'.$day['tone'] }}" title="{{ $dayTitle($day) }}"></i>@endforeach
                   </span>
                 </td>
-                <td @class(['quiet' => $row['coverage'] === null])>{{ $row['coverage'] === null ? __('No data') : Uptime::format($row['coverage']) }}</td>
-                @foreach (['up_seconds', 'down_seconds', 'excluded_seconds', 'unobserved_seconds'] as $column)
-                  <td @class(['quiet' => $row[$column] === 0]) title="{{ $exact($row[$column]) }}">{{ Duration::human($row[$column]) }}</td>
+                <td role="cell" class="{{ trim('rr-v rr-up '.$upTone($row)) }}">{{ Uptime::format($row['uptime']) }}</td>
+                @foreach (['down_seconds' => __('Down'), 'excluded_seconds' => __('Maintenance'), 'unobserved_seconds' => __('Not measured')] as $column => $label)
+                  <td role="cell" @class(['rr-v', 'zero' => $row[$column] === 0]) data-label="{{ $label }}"><span title="{{ $exact($row[$column]) }}">{{ Duration::human($row[$column]) }}</span></td>
                 @endforeach
+                @if ($canEdit)<td role="presentation" class="rr-go" aria-hidden="true">@include('partials.chevron', ['to' => 'right', 'class' => 'rr-chev'])</td>@endif
               </tr>
-            @empty
-              <tr><td colspan="8">{{ __('No services') }}</td></tr>
-            @endforelse
+            @endforeach
           </tbody>
-        </table>
-      </div>
+        @empty
+          <tbody role="rowgroup"><tr role="row"><td role="cell">{{ __('No services') }}</td></tr></tbody>
+        @endforelse
+      </table>
       <div class="ov-legend" aria-hidden="true">
         <span><i class="s-ok"></i>{{ __('Fully up') }}</span>
         @foreach ($legend as $legendTone => $legendLabel)<span><i class="s-{{ $legendTone }}"></i>{{ $legendLabel }}</span>@endforeach
         <span><i class="s-n"></i>{{ __('Not measured') }}</span>
+        @if ($running)<span><i class="ahead"></i>{{ __('Still to come') }}</span>@endif
+      </div>
+      <div class="rr-foot">
+        <p>{{ __('Months run on UTC. Uptime counts only the time that was measured and leaves maintenance windows out. Times are rounded to the minute: hover a figure for the exact seconds, or download the CSV.') }}</p>
+        <details>
+          <summary>{{ __('How this report is counted') }}</summary>
+          <p>{{ __('Measured is how much of the month has a measurement; the CSV calls it coverage. Maintenance is the time inside recorded maintenance windows, which is left out of it. Not measured is the rest of the month without a measurement.') }}</p>
+          <p>{{ __('Historical daily totals may include maintenance observations. They are preserved and are not reconstructed.') }}</p>
+        </details>
       </div>
     </div>
   </section>
-
-  <section class="ov-card report-section report-note" aria-labelledby="report-how">
-    <header><h3 id="report-how">{{ __('How to read this report') }}</h3></header>
-    <div class="bd">
-      <p>{{ __('Months run on UTC. Uptime is the time a service was up as a share of the time it was measured; time that was not measured does not count as uptime.') }}</p>
-      <p>{{ __('Coverage is how much of the month was measured. Maintenance is the time inside recorded maintenance windows, which is left out of coverage. Not measured is the rest of the month without a measurement.') }}</p>
-      <p>{{ __('Per day has one cell for every day of the month, coloured by the time lost that day. Up, Down, Maintenance and Not measured are rounded to the minute: hover a figure for the exact seconds, or download the CSV.') }}</p>
-      <p>{{ __('Historical daily totals may include maintenance observations. They are preserved and are not reconstructed.') }}</p>
-    </div>
-  </section>
 </div>
+{{-- The strip and the figures lie above the link of their row, for their titles; a click there opens the service too. --}}
+<script @nonce>document.querySelectorAll('.rr-row').forEach(function (row) { row.addEventListener('click', function (event) { const link = row.querySelector('.rr-name a'); if (!link || event.target.closest('a') || String(getSelection())) return; if (event.ctrlKey || event.metaKey || event.shiftKey) window.open(link.href, '_blank', 'noopener'); else link.click(); }); });</script>
 <script @nonce defer src="{{ asset('assets/pharos-month-picker.js') }}?v={{ filemtime(public_path('assets/pharos-month-picker.js')) }}"></script>

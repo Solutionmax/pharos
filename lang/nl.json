@@ -1791,7 +1791,6 @@
     "All services together": "Alle diensten samen",
     "Months run on UTC. Uptime is the time a service was up as a share of the time it was measured; time that was not measured does not count as uptime.": "Maanden lopen in UTC. Beschikbaarheid is de tijd dat een dienst werkte als deel van de tijd dat hij gemeten is; tijd die niet gemeten is telt niet als beschikbaarheid.",
     "Coverage is how much of the month was measured. Maintenance is the time inside recorded maintenance windows, which is left out of coverage. Not measured is the rest of the month without a measurement.": "Dekking is hoeveel van de maand gemeten is. Onderhoud is de tijd binnen vastgelegde onderhoudsvensters; die telt niet mee in de dekking. Niet gemeten is de rest van de maand zonder meting.",
-    "Per day has one cell for every day of the month, coloured by the time lost that day. Up, Down, Maintenance and Not measured are rounded to the minute: hover a figure for the exact seconds, or download the CSV.": "Per dag heeft één vakje voor elke dag van de maand, gekleurd naar de tijd die die dag verloren ging. Beschikbaar, Niet beschikbaar, Onderhoud en Niet gemeten zijn afgerond op de minuut: houd de muis op een cijfer voor de exacte seconden, of download de CSV.",
     "Per day has one cell for every day of the month, coloured by the time lost that day. Up, Down, Maintenance and Not measured are rounded to the minute; the CSV has the exact seconds.": "Per dag heeft één vakje voor elke dag van de maand, gekleurd naar de tijd die die dag verloren ging. Beschikbaar, Niet beschikbaar, Onderhoud en Niet gemeten zijn afgerond op de minuut; de CSV heeft de exacte seconden.",
     "checked every :interval": "elke :interval gecontroleerd",
     "Last 24 hours": "Laatste 24 uur",
@@ -2955,5 +2954,15 @@
     "Outside watch is off. Nothing checks in from here.": "Outside watch staat uit. Vanaf hier meldt zich niets.",
     "Save a check in address first.": "Sla eerst een meldadres op.",
     "Checked in.": "Gemeld.",
-    "Check in failed. The reason is under Outside watch.": "Melding mislukt. De reden staat onder Outside watch."
+    "Check in failed. The reason is under Outside watch.": "Melding mislukt. De reden staat onder Outside watch.",
+    "Day :day of :days": "Dag :day van :days",
+    "In :n of :total services": "Bij :n van de :total diensten",
+    "Measured": "Gemeten",
+    "Of :month so far": "Van :month tot nu toe",
+    "Of :month": "Van :month",
+    ":count incident|:count incidents": ":count incident|:count incidenten",
+    "Still to come": "Nog te komen",
+    "Months run on UTC. Uptime counts only the time that was measured and leaves maintenance windows out. Times are rounded to the minute: hover a figure for the exact seconds, or download the CSV.": "Maanden lopen in UTC. Beschikbaarheid telt alleen de gemeten tijd en laat onderhoudsvensters buiten beschouwing. Tijden zijn afgerond op de minuut: beweeg over een getal voor de exacte seconden, of download de CSV.",
+    "How this report is counted": "Hoe dit rapport telt",
+    "Measured is how much of the month has a measurement; the CSV calls it coverage. Maintenance is the time inside recorded maintenance windows, which is left out of it. Not measured is the rest of the month without a measurement.": "Gemeten is het deel van de maand waarvoor een meting is; de CSV noemt dat dekking (coverage). Onderhoud is de tijd binnen vastgelegde onderhoudsvensters en telt daar niet in mee. Niet gemeten is de rest van de maand zonder meting."
 }

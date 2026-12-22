@@ -80,7 +80,13 @@ Since 1.2.2 the public `/reports` page uses the style of the status page and sho
 four columns: **Service**, **Uptime**, **Downtime** and **Incidents** (public incidents
 that started in that month). Under the table it links the postmortems of that month's
 incidents, when there are any. The technical columns (coverage, up, down, excluded
-maintenance and unobserved seconds) stay in the CSV and in the report in the admin.
+maintenance and unobserved seconds) stay in the CSV.
+
+The report in the admin lists the services under their group: a strip with one cell per
+day, the uptime, and the time that was down, in maintenance or not measured. Under a
+name stands how many incidents began in that month. The arrows beside the month go one
+month back or forth, and a row opens the service for anyone who may edit it. The figure
+**Measured** above the list is the coverage of all services together.
 
 Reports use **UTC calendar months** because daily rollups cannot establish exact
 local intraday boundaries. Do not interpret them as a local-time SLA. Percentages

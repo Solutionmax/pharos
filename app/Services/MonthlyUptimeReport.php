@@ -29,7 +29,7 @@ class MonthlyUptimeReport
         $start = CarbonImmutable::createFromFormat('!Y-m', $month, 'UTC');
         $end = $start->addMonth()->min(CarbonImmutable::now('UTC'));
         $query = $public ? PublicComponents::reported() : PublicComponents::inPageOrder(Component::query());
-        $components = $query->limit(501)->get();
+        $components = $query->with('group:id,name')->limit(501)->get();
         if ($components->count() > 500) {
             throw ValidationException::withMessages(['month' => __('Reports support up to 500 components per page. Split this page to report all components.')]);
         }
@@ -47,7 +47,7 @@ class MonthlyUptimeReport
             $excluded = MaintenanceIntervals::excluded($windows, $component->id, $start, $end);
             $eligible = max(0, $elapsed - $excluded);
             $measured = $up + $down;
-            $rows[] = ['id' => $component->id, 'name' => $component->name, 'up_seconds' => $up, 'down_seconds' => $down,
+            $rows[] = ['id' => $component->id, 'name' => $component->name, 'group_id' => $component->component_group_id, 'group' => $component->group?->name, 'up_seconds' => $up, 'down_seconds' => $down,
                 'uptime' => $measured > 0 ? round($up / $measured * 100, 2) : null,
                 'coverage' => $eligible > 0 ? round(min(100, $measured / $eligible * 100), 2) : null,
                 'excluded_seconds' => $excluded, 'unobserved_seconds' => max(0, $eligible - $measured)];
@@ -76,9 +76,7 @@ class MonthlyUptimeReport
             'measured' => $since !== null,
             'since' => $whole ? null : $since,
             'maintenance' => array_sum(array_column($report['rows'], 'excluded_seconds')) > 0,
-            'incidents' => Component::whereKey($ids)
-                ->withCount(['incidents' => fn ($q) => $q->public()->where('occurred_at', '>=', $start)->where('occurred_at', '<', $start->addMonth())])
-                ->pluck('incidents_count', 'id')->all(),
+            'incidents' => $this->incidentsPerService($ids, $start, publicOnly: true),
             // Incidents of this month whose postmortem is out, for the links under the table.
             'postmortems' => Incident::public()->whereNotNull('postmortem_published_at')
                 ->where('occurred_at', '>=', $start)->where('occurred_at', '<', $start->addMonth())
@@ -87,26 +85,52 @@ class MonthlyUptimeReport
     }
 
     /**
-     * What the admin reads around the rows: the month as one figure (the measured
-     * seconds of every service together, the rule each row uses), the incidents
-     * that began in it, and per service one entry per day of the month. The PDF
-     * shows the same; a visitor's copy counts only the public incidents.
+     * The incidents that began in the month, per service; a service without any counts 0.
      *
-     * @return array{uptime: ?float, down_seconds: int, with_data: int, incidents: int, days: array<int, list<array{day: string, tone: string, pct: ?float}>>}
+     * @param  list<int>  $ids
+     * @return array<int, int> keyed by component id
+     */
+    private function incidentsPerService(array $ids, CarbonImmutable $start, bool $publicOnly): array
+    {
+        return Component::whereKey($ids)->orderBy('id')
+            ->withCount(['incidents' => fn ($query) => $query->when($publicOnly, fn ($query) => $query->public())
+                ->where('occurred_at', '>=', $start)->where('occurred_at', '<', $start->addMonth())])
+            ->pluck('incidents_count', 'id')->all();
+    }
+
+    /**
+     * What the admin reads around the rows: the month as one figure (the measured
+     * seconds of every service together, the rule each row uses), the share of the
+     * month that was measured, the incidents that began in it, and per service one
+     * entry per day of the month. The PDF shows the same; a visitor's copy counts
+     * only the public incidents.
+     *
+     * @return array{uptime: ?float, down_seconds: int, with_data: int, with_downtime: int, measured: ?float, incidents: int, service_incidents: array<int, int>, days: array<int, list<array{day: string, tone: string, pct: ?float}>>}
      */
     public function adminNotes(array $report, bool $publicIncidents = false): array
     {
         $start = CarbonImmutable::createFromFormat('!Y-m', $report['month'], 'UTC');
         $up = (int) array_sum(array_column($report['rows'], 'up_seconds'));
         $down = (int) array_sum(array_column($report['rows'], 'down_seconds'));
+        // Per row, so a service measured twice in an hour cannot hide one that was not measured at all.
+        $eligible = $measured = 0;
+        foreach ($report['rows'] as $row) {
+            $wanted = max(0, $report['elapsed_seconds'] - $row['excluded_seconds']);
+            $eligible += $wanted;
+            $measured += min($wanted, $row['up_seconds'] + $row['down_seconds']);
+        }
 
         return [
             'uptime' => $up + $down > 0 ? round($up / ($up + $down) * 100, 2) : null,
             'down_seconds' => $down,
             'with_data' => count(array_filter($report['rows'], fn (array $row) => $row['uptime'] !== null)),
+            'with_downtime' => count(array_filter($report['rows'], fn (array $row) => $row['down_seconds'] > 0)),
+            // Cut off, not rounded: 100% is said only when nothing is missing.
+            'measured' => $eligible > 0 ? (float) (intdiv($measured * 1000, $eligible) / 10) : null,
             // Every incident of this page, internal ones too, unless a visitor reads it.
             'incidents' => Incident::query()->when($publicIncidents, fn ($query) => $query->public())
                 ->where('occurred_at', '>=', $start)->where('occurred_at', '<', $start->addMonth())->count(),
+            'service_incidents' => $this->incidentsPerService(array_column($report['rows'], 'id'), $start, $publicIncidents),
             'days' => $this->days($report),
         ];
     }

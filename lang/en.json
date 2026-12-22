@@ -1791,7 +1791,6 @@
     "All services together": "All services together",
     "Months run on UTC. Uptime is the time a service was up as a share of the time it was measured; time that was not measured does not count as uptime.": "Months run on UTC. Uptime is the time a service was up as a share of the time it was measured; time that was not measured does not count as uptime.",
     "Coverage is how much of the month was measured. Maintenance is the time inside recorded maintenance windows, which is left out of coverage. Not measured is the rest of the month without a measurement.": "Coverage is how much of the month was measured. Maintenance is the time inside recorded maintenance windows, which is left out of coverage. Not measured is the rest of the month without a measurement.",
-    "Per day has one cell for every day of the month, coloured by the time lost that day. Up, Down, Maintenance and Not measured are rounded to the minute: hover a figure for the exact seconds, or download the CSV.": "Per day has one cell for every day of the month, coloured by the time lost that day. Up, Down, Maintenance and Not measured are rounded to the minute: hover a figure for the exact seconds, or download the CSV.",
     "Per day has one cell for every day of the month, coloured by the time lost that day. Up, Down, Maintenance and Not measured are rounded to the minute; the CSV has the exact seconds.": "Per day has one cell for every day of the month, coloured by the time lost that day. Up, Down, Maintenance and Not measured are rounded to the minute; the CSV has the exact seconds.",
     "checked every :interval": "checked every :interval",
     "Last 24 hours": "Last 24 hours",
@@ -2955,5 +2954,15 @@
     "Outside watch is off. Nothing checks in from here.": "Outside watch is off. Nothing checks in from here.",
     "Save a check in address first.": "Save a check in address first.",
     "Checked in.": "Checked in.",
-    "Check in failed. The reason is under Outside watch.": "Check in failed. The reason is under Outside watch."
+    "Check in failed. The reason is under Outside watch.": "Check in failed. The reason is under Outside watch.",
+    "Day :day of :days": "Day :day of :days",
+    "In :n of :total services": "In :n of :total services",
+    "Measured": "Measured",
+    "Of :month so far": "Of :month so far",
+    "Of :month": "Of :month",
+    ":count incident|:count incidents": ":count incident|:count incidents",
+    "Still to come": "Still to come",
+    "Months run on UTC. Uptime counts only the time that was measured and leaves maintenance windows out. Times are rounded to the minute: hover a figure for the exact seconds, or download the CSV.": "Months run on UTC. Uptime counts only the time that was measured and leaves maintenance windows out. Times are rounded to the minute: hover a figure for the exact seconds, or download the CSV.",
+    "How this report is counted": "How this report is counted",
+    "Measured is how much of the month has a measurement; the CSV calls it coverage. Maintenance is the time inside recorded maintenance windows, which is left out of it. Not measured is the rest of the month without a measurement.": "Measured is how much of the month has a measurement; the CSV calls it coverage. Maintenance is the time inside recorded maintenance windows, which is left out of it. Not measured is the rest of the month without a measurement."
 }

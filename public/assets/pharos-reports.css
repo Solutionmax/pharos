@@ -58,31 +58,81 @@
 .report-postmortems span{font-family:var(--mono);font-size:11.5px;color:var(--ink-3);white-space:nowrap}
 
 /* The admin's report, in the calm style of the other admin screens: no cards, the month
-   picker as a quiet row, the month as a hairline row of figures (.op-kpis) and the table
-   under a section head (.ov-card), on the page's own left edge. pharos-calm.css takes the
-   padding off the first and last cell of every admin table, so a table must not sit in a
-   box of its own here. */
+   as a quiet row with an arrow on each side, the month in figures (.op-kpis), then one
+   line per service under its group. */
 .report-admin{gap:0}
-.report-admin .report-toolbar{padding:0 0 20px}
 .report-admin .btn{box-shadow:none}
 .report-admin .btn:hover{transform:none}
-.report-admin .report-section{margin-top:26px}
-.report-admin .report-scroll{border-radius:0}
-.report-rows{min-width:880px;font-size:13px}
-.report-rows th{position:static}
-.report-rows td{font-variant-numeric:tabular-nums;white-space:nowrap}
-.report-rows th:nth-child(2),.report-rows td:nth-child(2),.report-rows th:nth-child(n+4),.report-rows td:nth-child(n+4){text-align:right}
-.report-rows td:first-child{min-width:150px;white-space:normal;overflow-wrap:anywhere;font-weight:600}
-.report-rows td:first-child a{color:inherit;text-decoration:none}
-.report-rows td:first-child a:hover{color:var(--brand);text-decoration:underline}
-.report-rows td:nth-child(2){font-weight:650}
-.report-rows td.quiet{color:var(--ink-3);font-weight:400}
-.report-rows td.warn{color:var(--amber-ink)}
-.report-rows td[title]{cursor:default}
-/* One cell per day of the month, in the colours of the day strips on Overview (.s-ok and
-   the rest, pharos-ui.css). A day that has yet to come is an outline. */
-.report-days{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px;width:248px;height:18px}
+.report-admin .report-toolbar{align-items:center;gap:8px;padding:0 0 20px}
+.report-admin .report-field>label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.report-admin .month-picker{min-width:210px}
+.report-admin .op-kpis{margin-bottom:0}
+.report-admin .report-section{margin-top:30px}
+.rr-step{width:40px;height:43px;display:grid;place-items:center;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink-2)}
+a.rr-step:hover{border-color:var(--ink-3);color:var(--ink)}
+.rr-step.off{color:var(--ink-3);opacity:.45}
+.rr-sofar{margin-left:10px;font-size:12.5px;color:var(--ink-3)}
+/* pharos-calm.css and the layout style every admin table; these rows are a grid of their own. */
+.rr-list,.rr-list thead,.rr-list tbody{display:block}
+.report-admin .rr-list th,.report-admin .rr-list td{display:block;position:static;padding:0;border:0;background:none}
+.rr-head,.rr-row{display:grid;grid-template-columns:minmax(150px,1fr) minmax(250px,1.9fr) 108px 108px 104px 104px 18px;align-items:center;column-gap:22px;border-bottom:1px solid var(--line)}
+.rr-head{padding:16px 0 10px}
+/* A long word in another language grows to the left, into the gap, and keeps its right edge. */
+.report-admin .rr-list .rr-head .rr-v{display:flex;justify-content:flex-end}
+.rr-ticks,.report-days{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px}
+.rr-ticks{font-size:10px;letter-spacing:0}
+.report-admin .rr-list tr.rr-head:hover,.report-admin .rr-list tr.rr-group:hover,.report-admin .rr-list tr.rr-row:hover{background:none}
+.rr-group{display:block;border-bottom:1px solid var(--line)}
+.report-admin .rr-list .rr-group th{padding:20px 0 9px;white-space:normal;overflow-wrap:anywhere;line-height:1.5}
+.rr-group span{margin-left:8px;font:400 12.5px/1 var(--sans);letter-spacing:0;text-transform:none}
+.rr-row{position:relative;isolation:isolate;min-height:50px;font-size:13.5px}
+.report-admin .rr-list .rr-row>td{padding:7px 0}
+.rr-row:has(.rr-go)::before{content:"";position:absolute;inset:0 -12px;border-radius:9px;background:var(--bg-tint);opacity:0;z-index:-1;transition:opacity .12s var(--ease)}
+.rr-row:hover::before,.rr-row:focus-within::before{opacity:1}
+.rr-name{min-width:0;overflow-wrap:anywhere}
+.rr-name a,.rr-name b{font-weight:600;color:inherit;text-decoration:none}
+.rr-name small{display:block;margin-top:2px;font-size:12px;color:var(--ink-3)}
+/* The whole row opens the service; the strip and the figures stay on top for their titles. */
+.rr-name a::after{content:"";position:absolute;inset:0 -12px;border-radius:9px}
+.report .rr-name a:focus-visible{outline:0}
+.rr-name a:focus-visible::after{outline:2px solid var(--brand);outline-offset:-1px}
+.rr-row:hover .rr-name a,.rr-row:hover .rr-chev{color:var(--brand)}
+.rr-row:has(.rr-go){cursor:pointer}
+.rr-row [title]{position:relative}
+.report-days{height:20px}
 .report-days i{display:block;border-radius:2px}
-.report-days i.ahead{box-shadow:inset 0 0 0 1px var(--line)}
-.report-note p{margin:0 0 8px;max-width:86ch;font-size:13px;line-height:1.65;color:var(--ink-3)}
-.report-note p:last-child{margin-bottom:0}
+.report-days i.ahead,.ov-legend i.ahead{box-shadow:inset 0 0 0 1px var(--line)}
+.report-admin .rr-v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rr-v.zero,.rr-v.quiet{color:var(--ink-3)}
+.rr-up{font-weight:650}
+.rr-up.quiet{font-weight:400}
+.rr-up.warn{color:var(--amber-ink)}
+.rr-up.bad{color:var(--red-ink)}
+.rr-chev{display:block;color:var(--ink-3)}
+.report-admin .ov-legend{margin-top:14px}
+.rr-foot{margin-top:10px;max-width:92ch;font-size:12.5px;line-height:1.6;color:var(--ink-3)}
+.rr-foot p{margin:0 0 6px}
+.rr-foot summary{width:max-content;max-width:100%;color:var(--link);font-weight:600;cursor:pointer}
+.rr-foot details[open] summary{margin-bottom:6px}
+/* Nothing scrolls sideways: without room for the columns (the menu may be on the left or on
+   top, so the list itself is measured) a row becomes the name and its uptime, the strip,
+   and then only the figures that are not zero. */
+.report-admin .report-section>.bd{container-type:inline-size}
+@container(max-width:974px){
+  /* Out of sight, still read out: a screen reader names each figure by its column. */
+  .report-admin .rr-head{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)}
+  .rr-row{display:flex;flex-wrap:wrap;gap:9px 12px;padding:13px 0}
+  .report-admin .rr-list .rr-row>td{padding:0}
+  .rr-row>.rr-name{flex:1 1 0}.rr-name{order:1}.rr-up{order:2}.rr-go{order:3}
+  .rr-row>td:nth-child(2){order:4;flex:1 0 100%}
+  .rr-row>td[data-label]{order:5;font-size:12.5px}
+  .report-admin .rr-row>td[data-label]::before{content:attr(data-label) " ";color:var(--ink-3)}
+  .report-admin .rr-list .rr-row>td.zero{display:none}
+}
+@media(max-width:650px){
+  .rr-sofar{display:none}
+  .report-admin .report-toolbar{padding:0 0 18px}
+  .report-admin .report-field{flex:1;width:auto}
+  .report-admin .month-picker{min-width:0}
+  .rr-name a::after,.rr-row:has(.rr-go)::before{inset:0 -8px}
+}

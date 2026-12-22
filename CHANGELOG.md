@@ -11,6 +11,7 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 - **Outside watch.** Pharos cannot tell anyone that its own server or scheduler stopped. Under **Scheduler and backups** an installation administrator can now give the scheduler an outside address: after every check run Pharos sends it one GET request, and a heartbeat service there can alert you when the requests stop. Any heartbeat service works. The request holds no version, domain or ID, the address must be public and use HTTPS, and it is stored encrypted. The card shows the last check in and has a **Check in now** button. Off until an address is saved.
 
 ### Changed
+- **The monthly report in the admin is easier to read.** Services stand under their group, a service says how many incidents began that month, and a click on its row opens it. Two arrows step through the months and a picked month opens by itself. A new figure, **Measured**, says how much of the month was measured. The columns Up and Coverage left the page; they are still in the CSV.
 - **Scheduler and backups has its own icon** in the menu. It shared the gear with Settings.
 
 ### Fixed

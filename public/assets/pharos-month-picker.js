@@ -47,6 +47,8 @@ document.querySelectorAll('[data-month-field]').forEach(function (field) {
   });
   document.addEventListener('click', function (event) { if (!field.contains(event.target)) close(); });
   field.addEventListener('focusout', function (event) { if (!field.contains(event.relatedTarget)) close(); });
+  // A page without a button of its own opens the month as soon as it is picked.
+  if (input.form.hasAttribute('data-month-submit')) input.addEventListener('change', function () { input.form.requestSubmit(); });
   field.querySelector('label').htmlFor = '';
   field.querySelector('label').addEventListener('click', function () { summary.focus(); picker.open = true; });
   paint();
