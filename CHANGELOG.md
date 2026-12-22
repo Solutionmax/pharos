@@ -6,6 +6,11 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 
 ## [Unreleased]
 
+## [1.5.7] — 2026-12-22
+
+### Security
+- **league/commonmark 2.11.1**, the library that turns the Markdown of incident messages, postmortems and email templates into HTML. It fixes one advisory (PKSA-pfdn-kcbw-n4m7, medium): the limit on filled in table cells counted per table instead of per text, so a short text with many small tables could use up the memory PHP is allowed to use, and the status page or incident page that shows it failed with a memory error. It concerns installs where other people have an Editor or Page admin account, or a write API token. Visitors cannot send Markdown to Pharos, and the flaw does not expose data or run code. Updating is recommended.
+
 ### Added
 - **The end of security support is in the admin.** Updates says how long Pharos receives security fixes (until at least December 2032). Once that date has passed, every admin screen says so in an amber notice that each person can hide. The date comes with the signed release information Pharos already fetches every hour, so nothing new is sent or asked.
 - **Outside watch.** Pharos cannot tell anyone that its own server or scheduler stopped. Under **Scheduler and backups** an installation administrator can now give the scheduler an outside address: after every check run Pharos sends it one GET request, and a heartbeat service there can alert you when the requests stop. Any heartbeat service works. The request holds no version, domain or ID, the address must be public and use HTTPS, and it is stored encrypted. The card shows the last check in and has a **Check in now** button. Off until an address is saved.
