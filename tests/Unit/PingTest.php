@@ -8,6 +8,7 @@ use App\Services\Ping;
 use App\Services\Probe;
 use App\Services\ProbeResult;
 use App\Services\SafeHttp;
+use Symfony\Component\Process\Process;
 use Tests\TestCase;
 
 /** The system's ping program: what it is given, and what its answers mean. */
@@ -121,6 +122,15 @@ class PingTest extends TestCase
         }
         $this->assertFalse((new Ping($this->folder.'/not-there'))->isAvailable());
         $this->assertTrue($this->program($this->stats(1))->isAvailable());
+    }
+
+    public function test_hosting_that_may_not_start_programs_cannot_ping_and_does_not_break(): void
+    {
+        $code = 'require "vendor/autoload.php"; $ping = new App\\Services\\Ping; echo json_encode([$ping->isAvailable(), $ping->run("203.0.113.12", 1)->message]);';
+        $process = new Process([PHP_BINARY, '-d', 'disable_functions=proc_open', '-r', $code], base_path());
+        $process->run();
+
+        $this->assertSame(json_encode([false, Ping::UNAVAILABLE]), $process->getOutput());
     }
 
     public function test_nothing_but_an_address_ever_reaches_the_program(): void

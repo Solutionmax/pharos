@@ -34,9 +34,10 @@ class Ping
         if (filter_var($ip, FILTER_VALIDATE_IP) === false) {
             throw new \InvalidArgumentException('Ping takes an IP address only.');
         }
-        // -n: no reverse lookup for each answer. -W: how long to wait after the last ping.
-        $process = new Process([$this->program, '-n', '-c', (string) $count, '-i', (string) self::INTERVAL, '-W', (string) max(1, $timeout - 1), $ip], null, ['LC_ALL' => 'C'], null, $timeout + 1);
         try {
+            // Starting it can already fail: a lot of shared hosting has proc_open switched off.
+            // -n: no reverse lookup for each answer. -W: how long to wait after the last ping.
+            $process = new Process([$this->program, '-n', '-c', (string) $count, '-i', (string) self::INTERVAL, '-W', (string) max(1, $timeout - 1), $ip], null, ['LC_ALL' => 'C'], null, $timeout + 1);
             $process->run();
         } catch (ProcessTimedOutException) {
             return new ProbeResult(false, null, 'Timed out');

@@ -6,12 +6,14 @@ use App\Enums\UserRole;
 use App\Models\AuditEntry;
 use App\Models\Check;
 use App\Models\Component;
+use App\Models\ServerAgent;
 use App\Models\Setting;
 use App\Models\StatusPage;
 use App\Models\User;
 use App\Services\InstallSettings;
 use App\Services\Probe;
 use App\Services\SafeHttp;
+use App\Services\ServerAgents;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -235,6 +237,12 @@ class RequestOptionsFormTest extends TestCase
         $this->assertNull($check->request_headers);
         $this->assertNull($check->request_method);
         $this->assertNull($check->accepted_codes);
+
+        // Its row stays when the component becomes a server with the agent.
+        $this->edit($component, ['header_names' => ['Authorization'], 'header_values' => [self::HIDDEN]])->assertSessionHasNoErrors();
+        $this->assertTrue($component->check()->firstOrFail()->hasRequestOptions());
+        app(ServerAgents::class)->syncCheck($component, new ServerAgent(['silent_minutes' => 5]));
+        $this->assertFalse($component->check()->firstOrFail()->hasRequestOptions());
     }
 
     /** What an installation administrator approved on a private address is that request, not any request there. */

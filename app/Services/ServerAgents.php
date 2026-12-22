@@ -100,7 +100,7 @@ class ServerAgents
             'retries' => 1,
             'slow_ms' => null,
             'enabled' => true,
-        ]);
+        ] + CheckRequest::none());
     }
 
     /** A container that was ticked: a check that reads what the agent last said about it. */
