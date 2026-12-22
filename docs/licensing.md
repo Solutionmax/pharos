@@ -36,12 +36,14 @@ longer running your build.
 - **Brand pack**: own logo (light and dark), favicon, logo in email and on the monthly
   report PDF, editable mail templates, footer credit removed. Keeps working forever.
 - **Supported**: the Brand pack included and kept, email support, and up to 5 status pages, each with its own components, subscribers, branding, email,
-  integrations and user roles per page.
+  integrations and user roles per page. [Private pages](private-pages.md) and
+  [text messages](text-messages.md) for subscribers.
 - **Commercial licence**: everything in Supported, unlimited status pages, and the AGPL
   publication duty lifted (that part is the written agreement, not the key).
 
 When a yearly key lapses, `brand_pack` stays (it is in `License::PERPETUAL`) and existing
-pages keep running, but creating or reactivating pages beyond 1 is blocked.
+pages keep running, but creating or reactivating pages beyond 1 is blocked. A private page stays
+private and texts keep going out; once switched off, neither can be switched on again without a plan.
 
 Signing a Supported key by hand:
 

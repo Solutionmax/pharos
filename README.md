@@ -525,7 +525,8 @@ curl -X POST https://status.example.com/api/v1/incidents \
 - **Anything else**: a token and a POST is the whole contract
 - **Your visitors**: a *Get notified* button on the status page; confirmed addresses get an
   e-mail per incident update, with one-click unsubscribe, and their own systems can subscribe as a
-  signed webhook. See [docs/subscribers.md](docs/subscribers.md)
+  signed webhook. The people who have to know at once can get a text. See
+  [docs/subscribers.md](docs/subscribers.md) and [docs/text-messages.md](docs/text-messages.md)
 
 Checks, probe locations, web cron, remote backups and passkeys are covered in
 [docs/monitoring.md](docs/monitoring.md); badges, the feed, the widget, reports, the API and the

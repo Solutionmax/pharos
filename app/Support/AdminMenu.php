@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Services\PageContext;
 use App\Services\PageUrls;
 use App\Services\Subscriptions;
+use App\Services\TextChannel;
 use App\Services\UpdateNotice;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -71,7 +72,7 @@ class AdminMenu
             ]),
             self::pageLink('Reports', 'admin.reports', $current, ['admin.reports*'], 'audit'),
             self::pageLink('Subscribers', 'admin.subscribers', $current, ['admin.subscribers*'], 'subscribers',
-                Subscriptions::anyOn() ? null : 'off'),
+                Subscriptions::anyOn() || TextChannel::on() ? null : 'off'),
             self::group('appearance', 'Appearance', 'sliders', [
                 $edit ? self::pageLink('Layout', 'admin.status-page', $current, ['admin.status-page*']) : null,
                 $administer ? self::pageLink('Branding', 'admin.branding', $current, ['admin.branding*']) : null,

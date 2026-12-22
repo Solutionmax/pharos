@@ -10,6 +10,7 @@ use App\Services\PublicComponents;
 use App\Services\SubscribeLimits;
 use App\Services\SubscriberPreferences;
 use App\Services\Subscriptions;
+use App\Services\TextChannel;
 use App\Services\WebhookSubscribers;
 use App\Support\EqualTime;
 use Illuminate\Http\JsonResponse;
@@ -36,7 +37,7 @@ class SubscribeController extends Controller
      */
     public function token(Request $request): JsonResponse
     {
-        abort_unless(Subscriptions::anyOn(), 404);
+        abort_unless(Subscriptions::anyOn() || TextChannel::open(), 404);
 
         return response()->json(['token' => $request->session()->token()]);
     }
@@ -185,7 +186,7 @@ class SubscribeController extends Controller
     {
         $this->guardToken($request, $subscriber);
 
-        return view('public.preferences', ['subscriber' => $subscriber, 'components' => PublicComponents::inPageOrder(PublicComponents::query())->get(), 'action' => $request->getRequestUri()]);
+        return view('public.preferences', ['subscriber' => $subscriber, 'title' => $subscriber->isWebhook() ? __('Preferences') : __('Email preferences'), 'label' => $subscriber->label, 'leave' => $subscriber->unsubscribeUrl(), 'components' => PublicComponents::inPageOrder(PublicComponents::query())->get(), 'action' => $request->getRequestUri()]);
     }
 
     public function updatePreferences(Request $request, Subscriber $subscriber)

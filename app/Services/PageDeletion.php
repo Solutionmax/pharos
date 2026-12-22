@@ -24,6 +24,10 @@ class PageDeletion
      */
     private const OWNED = [
         'subscriber_notifications',
+        'text_notifications',
+        'text_recipients',
+        'text_groups',
+        'text_usage',
         'maintenances',
         'incidents',
         'incident_templates',

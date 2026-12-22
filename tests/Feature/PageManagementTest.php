@@ -395,8 +395,10 @@ class PageManagementTest extends TestCase
 
         $this->get('/admin/pages/'.$other->id.'/subscribers')->assertOk()
             ->assertSee('Subscribers for Harbor')
-            ->assertSee('Off for Harbor');
-        $this->get('/admin/subscribers')->assertOk()->assertSee('On for '.StatusPage::default()->name);
+            ->assertSeeInOrder(['<strong>Email', '>Off</span>', 'Switch on'], false);
+        $this->get('/admin/subscribers')->assertOk()
+            ->assertSee('Subscribers for '.StatusPage::default()->name)
+            ->assertSeeInOrder(['<strong>Email', '>On</span>', 'Switch off'], false);
     }
 
     public function test_the_pages_overview_shows_where_subscriptions_are_on(): void

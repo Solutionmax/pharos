@@ -20,6 +20,7 @@ use Illuminate\Routing\Route as RouteDefinition;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\FakesTwilio;
 use Tests\TestCase;
 
 /**
@@ -33,7 +34,7 @@ use Tests\TestCase;
  */
 class PrivatePageRoutesTest extends TestCase
 {
-    use RefreshDatabase;
+    use FakesTwilio, RefreshDatabase;
 
     /**
      * Addresses that belong to the installation, not to a status page, and why
@@ -146,7 +147,11 @@ class PrivatePageRoutesTest extends TestCase
             $maintenance = Maintenance::create(['title' => self::NEEDLE.' Upgrade', 'message' => self::NEEDLE.' work', 'starts_at' => now()->addDay(), 'ends_at' => now()->addDay()->addHour(), 'announce_minutes' => 1440]);
             $subscriber = Subscriber::create(['email' => self::EMAIL, 'token' => 'hidden-token', 'verified_at' => now()]);
 
+            // Everyone may sign up for texts, so only the lock can close those routes.
+            $this->textsOn('all');
+            $texted = $this->person('+31612345678', null);
             $this->values = [
+                'textRecipient' => (string) $texted->id,
                 'component' => (string) $component->id,
                 'group' => (string) $group->id,
                 'incident' => (string) $incident->id,

@@ -17,22 +17,25 @@ use App\Models\Setting;
 use App\Models\StatusPage;
 use App\Models\Subscriber;
 use App\Models\SubscriberNotification;
+use App\Models\TextNotification;
 use App\Models\User;
 use App\Models\WebhookDelivery;
 use App\Models\WebhookEndpoint;
 use App\Services\PageContext;
 use App\Services\PageDeletion;
+use App\Services\TextBudget;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Tests\Support\FakesTwilio;
 use Tests\TestCase;
 
 class PageDeletionTest extends TestCase
 {
-    use RefreshDatabase;
+    use FakesTwilio, RefreshDatabase;
 
     protected User $admin;
 
@@ -65,6 +68,7 @@ class PageDeletionTest extends TestCase
         foreach ($this->tablesOwnedByPages() as $table) {
             $this->assertSame(0, DB::table($table)->where('status_page_id', $page->id)->count(), "Rows left in {$table}.");
         }
+        $this->assertSame(0, DB::table('component_text_recipient')->count());
         $this->assertDatabaseHas('components', ['id' => $kept->id]);
         Storage::disk('public')->assertMissing("brand/pages/{$page->id}/logo.png");
         Storage::disk('public')->assertExists('brand/pages/'.StatusPage::defaultId().'/logo.png');
@@ -187,6 +191,10 @@ class PageDeletionTest extends TestCase
             $endpoint = WebhookEndpoint::create(['label' => 'Chat', 'url' => 'https://example.test/hook', 'format' => 'slack', 'enabled' => true]);
             WebhookDelivery::create(['status_page_id' => $page->id, 'webhook_endpoint_id' => $endpoint->id, 'event_key' => hash('sha256', 'one'), 'payload' => [], 'attempts' => 1, 'sent_at' => now()]);
             ApiToken::issue('Deploy token', $this->admin, $page->id);
+            $person = $this->person('+31612345678');
+            $person->components()->attach(Component::query()->value('id'));
+            TextNotification::create(['text_recipient_id' => $person->id, 'incident_id' => $incident->id, 'kind' => TextNotification::REPORTED]);
+            app(TextBudget::class)->take(true);
             Setting::put('brand.name', 'Customer brand');
         });
         $page->users()->attach($this->admin);
