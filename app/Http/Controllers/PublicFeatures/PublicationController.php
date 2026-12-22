@@ -110,7 +110,7 @@ class PublicationController extends Controller
 
     public function widgetData()
     {
-        $worst = ComponentStatus::from((int) (PublicComponents::query()->max('status') ?? 1));
+        $worst = PublicComponents::worst();
 
         return response()->json(['status' => $worst->value, 'label' => __($worst->label()), 'name' => app(PageContext::class)->page()->name, 'url' => PageUrls::route('status')])
             ->header('Access-Control-Allow-Origin', '*')->header('Cache-Control', 'public, max-age=30');

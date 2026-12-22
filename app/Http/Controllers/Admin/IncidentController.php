@@ -139,8 +139,10 @@ class IncidentController extends Controller
                 $incident->components()->attach($componentId, ['status' => (int) $componentStatus]);
                 // Over already: the history keeps what it hit, the page shows no outage now.
                 if (! $resolved) {
-                    Component::whereKey($componentId)
-                        ->update(['status' => ComponentStatus::from((int) $componentStatus)->value]);
+                    $value = ComponentStatus::from((int) $componentStatus)->value;
+                    // One statement without the model, so it stamps the time of the change itself.
+                    Component::whereKey($componentId)->where('status', '!=', $value)
+                        ->update(['status' => $value, 'status_changed_at' => now()]);
                 }
             }
 

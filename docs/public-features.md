@@ -19,15 +19,90 @@ foreign IDs, disabled components and components in hidden groups are unavailable
   `/widget.json` without cookies, refreshes each minute and shows an unavailable
   state if the request fails. JSON and script allow public CORS; DOM text is
   rendered with `textContent`, never `innerHTML`.
+* `/status.json`: the status page for a script, see [Status as JSON](#status-as-json).
 * `/.well-known/security.txt` (RFC 9116): once an installation administrator fills
   in **Settings → General → Security contact** (an email address or an `https://`
   link), this file names it, with an expiry a year ahead, the page languages and
   its canonical address. Without a contact the address is a plain 404. One file for
   the whole installation, on every domain it answers to. Cache lifetime: one hour.
 
+## Status as JSON
+
+`/status.json` gives the whole page in one answer, without a token. Any website may read
+it (`Access-Control-Allow-Origin: *`) and it is cached for 30 seconds.
+
+```bash
+curl https://status.example.com/status.json
+```
+
+```json
+{
+  "page": { "name": "Example status", "url": "https://status.example.com" },
+  "status": "partial_outage",
+  "label": "Partial outage",
+  "components": [
+    { "id": 4, "name": "DNS", "status": "operational", "changed_at": null }
+  ],
+  "groups": [
+    {
+      "id": 2,
+      "name": "Email",
+      "status": "partial_outage",
+      "components": [
+        { "id": 9, "name": "Outbound queue", "status": "partial_outage", "changed_at": "2026-12-21T20:49:00+00:00" }
+      ]
+    }
+  ],
+  "incidents": [
+    {
+      "id": 31,
+      "name": "Outbound email delayed",
+      "status": "monitoring",
+      "url": "https://status.example.com/incidents/31",
+      "started_at": "2026-12-21T20:49:00+00:00",
+      "components": [{ "id": 9, "name": "Outbound queue" }],
+      "latest_update": {
+        "status": "monitoring",
+        "message": "The queue is draining, 1,240 messages left.",
+        "created_at": "2026-12-21T22:45:00+00:00"
+      }
+    }
+  ],
+  "maintenance": {
+    "running": [],
+    "next": {
+      "id": 12,
+      "title": "Weekly patch round",
+      "message": "Each server restarts once.",
+      "starts_at": "2026-12-23T02:00:00+00:00",
+      "ends_at": "2026-12-23T04:00:00+00:00",
+      "components": [{ "id": 3, "name": "web-03" }]
+    }
+  },
+  "generated_at": "2026-12-22T01:15:00+00:00"
+}
+```
+
+* `status` is one of `operational`, `degraded_performance`, `partial_outage`,
+  `major_outage` and `under_maintenance`; the one at the top is that of the worst
+  component, as in `/widget.json`. The status of an incident is `investigating`,
+  `identified`, `monitoring` or `resolved`. These words never change. `label` is in the
+  language of the page.
+* Times are ISO 8601 in UTC. `changed_at` is when the component got its current status. It
+  is `null` for a component that has not changed since the update to 1.6.
+* It holds what the page shows: no hidden groups, switched off components or internal
+  incidents. With **Services list** or **Incident history** switched off under
+  **Appearance → Layout** that list is empty.
+* `components` at the top are those without a group. `incidents` are the open ones, newest
+  first, each with its latest update. `maintenance.next` is the first window that has not
+  started, or `null`.
+* At most 500 components, 50 incidents and 50 running windows, and 5000 characters per
+  message. Messages are Markdown as it was written: escape them before you show them.
+* A private page answers with its [key](private-pages.md#the-key-for-the-feed-badges-and-widget) only.
+
 ## Caching and cookies
 
-Badges, the feed, `/widget.json`, `/embed.js`, report downloads, `/metrics` and
+Badges, the feed, `/widget.json`, `/status.json`, `/embed.js`, report downloads, `/metrics` and
 uploaded files never start a session or set a cookie. Since 1.2.2 the readable
 public pages (the status page, `/incidents/{id}` and `/reports`) do the same for a
 visitor who has no session: no session row, no cookie, and a `200` answer with

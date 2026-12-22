@@ -94,6 +94,7 @@ class CachedPageFeatureContextTest extends TestCase
         $this->get('/status/tenant-reporting/badges/components/'.$component->id.'.svg')->assertOk()->assertSee('TENANT-ONLY-REPORT')->assertDontSee('DEFAULT-PRIVATE-REPORT');
         $this->get('/status/tenant-reporting/badges/components/'.$other->id.'.svg')->assertNotFound();
         $this->get('/status/tenant-reporting/widget.json')->assertOk()->assertJsonPath('name', 'Tenant reporting');
+        $this->get('/status/tenant-reporting/status.json')->assertOk()->assertJsonPath('page.name', 'Tenant reporting');
         $viewer->statusPages()->detach($tenant->id);
         $this->get($prefix.'/reports.csv?month=2026-09')->assertNotFound();
     }

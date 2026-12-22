@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\ComponentStatus;
 use App\Models\Component;
 use App\Models\ComponentGroup;
 use Illuminate\Database\Eloquent\Builder;
@@ -15,6 +16,12 @@ class PublicComponents
         return Component::query()->where('enabled', true)
             ->where(fn ($q) => $q->whereNull('component_group_id')
                 ->orWhereHas('group', fn ($group) => $group->where('visible', true)));
+    }
+
+    /** The overall status: that of the worst component a visitor can see. */
+    public static function worst(): ComponentStatus
+    {
+        return ComponentStatus::from((int) (self::query()->max('status') ?? 1));
     }
 
     /**

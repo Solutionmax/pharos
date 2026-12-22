@@ -3825,6 +3825,126 @@
         }
       }
     },
+    "/status.json": {
+      "servers": [
+        {
+          "url": "https://{host}",
+          "description": "The first status page, or any page on its own custom domain.",
+          "variables": {
+            "host": {
+              "default": "status.example.com",
+              "description": "The main address of the installation, or the custom domain of a page."
+            }
+          }
+        },
+        {
+          "url": "https://{host}/status/{slug}",
+          "description": "Any status page by its slug.",
+          "variables": {
+            "host": {
+              "default": "status.example.com",
+              "description": "The main address of your Pharos installation, with its base folder if it has one. The API answers there only, not on the custom domain of a status page."
+            },
+            "slug": {
+              "default": "default",
+              "description": "Slug of the status page. The first page is called default unless it was renamed."
+            }
+          }
+        }
+      ],
+      "get": {
+        "operationId": "statusJson",
+        "tags": [
+          "Public feeds"
+        ],
+        "summary": "The status page as JSON",
+        "description": "What a visitor sees: the overall status, groups and components, open incidents with their latest update, and maintenance that runs or comes next. No hidden groups, switched off components or internal incidents; a list that is switched off on the page is empty. Any website may fetch it (Access-Control-Allow-Origin: *). Cached for 30 seconds. Public, no token, no cookie. Only for a published page; a private page needs its key in ?key=. Otherwise the answer is the HTML not found page. Also answers on the custom domain of a page. Times are in UTC.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The status page.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusJson"
+                },
+                "example": {
+                  "page": {
+                    "name": "Example status",
+                    "url": "https://status.example.com"
+                  },
+                  "status": "partial_outage",
+                  "label": "Partial outage",
+                  "components": [
+                    {
+                      "id": 4,
+                      "name": "DNS",
+                      "status": "operational",
+                      "changed_at": null
+                    }
+                  ],
+                  "groups": [
+                    {
+                      "id": 2,
+                      "name": "Email",
+                      "status": "partial_outage",
+                      "components": [
+                        {
+                          "id": 9,
+                          "name": "Outbound queue",
+                          "status": "partial_outage",
+                          "changed_at": "2026-12-21T20:49:00+00:00"
+                        }
+                      ]
+                    }
+                  ],
+                  "incidents": [
+                    {
+                      "id": 31,
+                      "name": "Outbound email delayed",
+                      "status": "monitoring",
+                      "url": "https://status.example.com/incidents/31",
+                      "started_at": "2026-12-21T20:49:00+00:00",
+                      "components": [
+                        {
+                          "id": 9,
+                          "name": "Outbound queue"
+                        }
+                      ],
+                      "latest_update": {
+                        "status": "monitoring",
+                        "message": "The queue is draining, 1,240 messages left.",
+                        "created_at": "2026-12-21T22:45:00+00:00"
+                      }
+                    }
+                  ],
+                  "maintenance": {
+                    "running": [],
+                    "next": {
+                      "id": 12,
+                      "title": "Weekly patch round",
+                      "message": "Each server restarts once.",
+                      "starts_at": "2026-12-23T02:00:00+00:00",
+                      "ends_at": "2026-12-23T04:00:00+00:00",
+                      "components": [
+                        {
+                          "id": 3,
+                          "name": "web-03"
+                        }
+                      ]
+                    }
+                  },
+                  "generated_at": "2026-12-22T01:15:00+00:00"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, unpublished or archived page, or a private page without its key."
+          }
+        }
+      }
+    },
     "/badges/{kind}/{id}.svg": {
       "servers": [
         {
@@ -5156,6 +5276,290 @@
           },
           "allow_private": {
             "type": "boolean"
+          }
+        }
+      },
+      "StatusWord": {
+        "type": "string",
+        "enum": [
+          "operational",
+          "degraded_performance",
+          "partial_outage",
+          "major_outage",
+          "under_maintenance"
+        ],
+        "description": "A status in a word that never changes, whatever the language of the page."
+      },
+      "StatusJsonComponentName": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "StatusJsonComponent": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "status",
+          "changed_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/StatusWord"
+          },
+          "changed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the component got this status, in UTC. null when it has not changed since the installation was updated to 1.6."
+          }
+        }
+      },
+      "StatusJsonMaintenance": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "message",
+          "starts_at",
+          "ends_at",
+          "components"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 5000,
+            "description": "Markdown as it was written."
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "components": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatusJsonComponentName"
+            }
+          }
+        }
+      },
+      "StatusJson": {
+        "type": "object",
+        "required": [
+          "page",
+          "status",
+          "label",
+          "components",
+          "groups",
+          "incidents",
+          "maintenance",
+          "generated_at"
+        ],
+        "properties": {
+          "page": {
+            "type": "object",
+            "required": [
+              "name",
+              "url"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string",
+                "format": "uri"
+              }
+            }
+          },
+          "status": {
+            "$ref": "#/components/schemas/StatusWord"
+          },
+          "label": {
+            "type": "string",
+            "description": "The overall status in the language of the page."
+          },
+          "components": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatusJsonComponent"
+            },
+            "description": "Components without a group."
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "status",
+                "components"
+              ],
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "status": {
+                  "$ref": "#/components/schemas/StatusWord"
+                },
+                "components": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StatusJsonComponent"
+                  }
+                }
+              }
+            },
+            "description": "In the order of the page. At most 500 components in all."
+          },
+          "incidents": {
+            "type": "array",
+            "maxItems": 50,
+            "description": "Open public incidents, newest first.",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "status",
+                "url",
+                "started_at",
+                "components",
+                "latest_update"
+              ],
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "investigating",
+                    "identified",
+                    "monitoring",
+                    "resolved"
+                  ]
+                },
+                "url": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "started_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "components": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StatusJsonComponentName"
+                  }
+                },
+                "latest_update": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "status",
+                        "message",
+                        "created_at"
+                      ],
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "investigating",
+                            "identified",
+                            "monitoring",
+                            "resolved"
+                          ]
+                        },
+                        "message": {
+                          "type": "string",
+                          "maxLength": 5000,
+                          "description": "Markdown as it was written."
+                        },
+                        "created_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "maintenance": {
+            "type": "object",
+            "required": [
+              "running",
+              "next"
+            ],
+            "properties": {
+              "running": {
+                "type": "array",
+                "maxItems": 50,
+                "items": {
+                  "$ref": "#/components/schemas/StatusJsonMaintenance"
+                }
+              },
+              "next": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/StatusJsonMaintenance"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The first window that has not started."
+              }
+            }
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       }

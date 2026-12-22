@@ -114,10 +114,11 @@ class PrivatePageAccessTest extends TestCase
         $this->assertPrivate($this->get('/feed.xml?key='.$key)->assertOk()->assertSee('Ledger writes slow'));
         $this->get('/badges/components/'.$this->component->id.'.svg?key='.$key)->assertOk()->assertSee('Ledger database');
         $this->get('/widget.json?key='.$key)->assertOk()->assertJsonPath('status', 1);
+        $this->assertPrivate($this->get('/status.json?key='.$key)->assertOk()->assertSee('Ledger database'));
         $script = $this->get('/embed.js?key='.$key)->assertOk()->getContent();
         $this->assertStringContainsString('widget.json?key='.$key, $script);
 
-        foreach (['/feed.xml', '/badges/components/'.$this->component->id.'.svg', '/widget.json', '/embed.js'] as $path) {
+        foreach (['/feed.xml', '/badges/components/'.$this->component->id.'.svg', '/widget.json', '/status.json', '/embed.js'] as $path) {
             $this->get($path)->assertNotFound();
             $this->get($path.'?key=wrong'.$key)->assertNotFound();
             $this->get($path.'?key[]='.$key)->assertNotFound();

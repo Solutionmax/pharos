@@ -22,6 +22,18 @@ enum ComponentStatus: int
         };
     }
 
+    /** The word for a machine (/status.json). It never changes, also when the label does. */
+    public function key(): string
+    {
+        return match ($this) {
+            self::Operational => 'operational',
+            self::PerformanceIssues => 'degraded_performance',
+            self::PartialOutage => 'partial_outage',
+            self::MajorOutage => 'major_outage',
+            self::UnderMaintenance => 'under_maintenance',
+        };
+    }
+
     /** CSS modifier used by the status page and the uptime bars. */
     public function tone(): string
     {

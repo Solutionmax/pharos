@@ -29,7 +29,7 @@ the installation address for the default page, and on its own domain:
 
 - the status page, incident pages and the history
 - monthly reports, the CSV and the PDF
-- the RSS feed, badges and the widget (see the key below)
+- the RSS feed, badges, the widget and `status.json` (see the key below)
 - the public API (`/api/v1/...` and `/api/v1/pages/{slug}/...`)
 - the subscribe form, and the token it asks for
 - error pages: they show no name, logo or favicon of a private page
@@ -68,8 +68,8 @@ the admin session does not reach; use the password there.
 
 A feed reader or a website cannot type a password. These addresses carry the page's
 key instead, for example `/status/{slug}/feed.xml?key=...`. The key opens the feed,
-the badges, `widget.json` and `embed.js`, nothing else: not the page, the reports or
-the API.
+the badges, `widget.json`, `status.json` and `embed.js`, nothing else: not the page, the
+reports or the API.
 
 **Reports → Share your status** lists the feed, the widget code and every badge
 address with the key. The page form shows the key under **Show the key**.

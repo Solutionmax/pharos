@@ -289,7 +289,7 @@ require __DIR__.'/monitoring.php';
 
 // Register explicit page routes from the same actions, so legacy and page routes
 // cannot drift in validation or middleware. Account/install routes remain central.
-$pageRouteNames = ['status', 'subscribe', 'subscribe.token', 'subscribe.confirm', 'unsubscribe', 'public.badge', 'public.feed', 'public.incident', 'public.widget', 'public.embed', 'subscribe.preferences', 'subscribe.preferences.update', 'public.reports', 'public.reports.csv', 'public.reports.pdf', 'api.features.metrics.web', 'private.access', 'private.unlock', 'private.leave', 'subscribe.open'];
+$pageRouteNames = ['status', 'subscribe', 'subscribe.token', 'subscribe.confirm', 'unsubscribe', 'public.badge', 'public.feed', 'public.incident', 'public.widget', 'public.status', 'public.embed', 'subscribe.preferences', 'subscribe.preferences.update', 'public.reports', 'public.reports.csv', 'public.reports.pdf', 'api.features.metrics.web', 'private.access', 'private.unlock', 'private.leave', 'subscribe.open'];
 $pageAdminPrefixes = ['overview', 'components', 'groups', 'incidents', 'maintenance', 'status-page', 'subscribers', 'integrations', 'branding', 'mail-templates', 'mail', 'reports'];
 $originalRoutes = Route::getRoutes()->getRoutes();
 foreach ($originalRoutes as $original) {

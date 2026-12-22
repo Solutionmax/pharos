@@ -5,6 +5,7 @@ use App\Http\Controllers\PublicFeatures\CachetImportController;
 use App\Http\Controllers\PublicFeatures\PublicationController;
 use App\Http\Controllers\PublicFeatures\ReportController;
 use App\Http\Controllers\PublicFeatures\SecurityTxtController;
+use App\Http\Controllers\PublicFeatures\StatusJsonController;
 use App\Http\Controllers\SubscribeController;
 use App\Http\Middleware\ApiTokenAuth;
 use App\Http\Middleware\NoStore;
@@ -18,6 +19,7 @@ Route::withoutMiddleware(StatelessRoutes::MIDDLEWARE)->group(function () {
     Route::get('badges/{kind}/{id}.svg', [PublicationController::class, 'badge'])->whereIn('kind', ['components', 'groups'])->whereNumber('id')->name('public.badge');
     Route::get('feed.xml', [PublicationController::class, 'feed'])->name('public.feed');
     Route::get('widget.json', [PublicationController::class, 'widgetData'])->name('public.widget');
+    Route::get('status.json', StatusJsonController::class)->name('public.status');
     Route::get('embed.js', [PublicationController::class, 'widgetScript'])->name('public.embed');
     // One file for the whole installation, on every domain it answers to.
     Route::get('.well-known/security.txt', SecurityTxtController::class)->name('security.txt');
