@@ -7,6 +7,7 @@ use App\Models\Concerns\Auditable;
 use App\Models\Concerns\BelongsToStatusPage;
 use App\Models\Concerns\LocalTimestamps;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -87,6 +88,14 @@ class Maintenance extends Model
     public function endedAt(): CarbonImmutable
     {
         return $this->completed_at !== null && $this->completed_at->lt($this->ends_at) ? $this->completed_at : $this->ends_at;
+    }
+
+    /** Whether these are other times to a reader: the form in the admin has no seconds, the API has. */
+    public function movesTo(CarbonInterface $start, CarbonInterface $end): bool
+    {
+        $minute = fn (CarbonInterface $time) => intdiv($time->getTimestamp(), 60);
+
+        return $minute($this->starts_at) !== $minute($start) || $minute($this->ends_at) !== $minute($end);
     }
 
     /** scheduled, in_progress, completed or cancelled, by the clock and the stamps. */

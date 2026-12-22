@@ -6,6 +6,7 @@ use App\Enums\CheckType;
 use App\Enums\ComponentStatus;
 use App\Enums\UserRole;
 use App\Mail\MaintenanceNoticeMail;
+use App\Models\ApiToken;
 use App\Models\Check;
 use App\Models\Component;
 use App\Models\Incident;
@@ -134,6 +135,33 @@ class MaintenanceTest extends TestCase
         $this->scheduler();
         $this->artisan('pharos:notify');
         Mail::assertSent(MaintenanceNoticeMail::class, 3);
+    }
+
+    public function test_only_other_times_announce_a_window_again_also_through_the_api(): void
+    {
+        Mail::fake();
+        Subscriber::create(['email' => 'a@example.test', 'token' => Subscriber::freshToken(), 'verified_at' => now()]);
+        $editor = User::factory()->create(['role' => UserRole::Admin]);
+        [, $token] = ApiToken::issue('API', $editor);
+        $this->withToken($token);
+        // The API takes seconds, which the form in the admin does not show.
+        $id = $this->postJson('/api/v1/maintenance', ['title' => 'Work', 'starts_at' => '2026-10-02T22:00:30+00:00', 'ends_at' => '2026-10-03T00:00:30+00:00'])->assertCreated()->json('data.id');
+        $this->travelTo($this->start->copy()->subHours(5));
+        $run = function (int $mails) {
+            $this->scheduler();
+            $this->artisan('pharos:notify');
+            Mail::assertSent(MaintenanceNoticeMail::class, $mails);
+            $this->travel(5)->minutes();
+        };
+        $run(1);
+
+        $this->putJson("/api/v1/maintenance/{$id}", ['title' => 'Better'])->assertOk();
+        $this->putJson("/api/v1/maintenance/{$id}", ['starts_at' => '2026-10-02T22:00:30+00:00'])->assertOk();
+        $run(1);
+        $this->actingAs($editor)->put("/admin/maintenance/{$id}", $this->form([]))->assertSessionHasNoErrors();
+        $run(1);
+        $this->putJson("/api/v1/maintenance/{$id}", ['starts_at' => '2026-10-02T23:00:00+00:00'])->assertOk();
+        $run(2);
     }
 
     public function test_no_subscriber_mail_when_subscriptions_are_off_the_page_is_unpublished_or_no_announcement_is_wanted(): void
