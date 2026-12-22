@@ -121,7 +121,8 @@ class RepeatingMaintenanceTest extends TestCase
 
     public function test_two_runs_at_the_same_time_make_one_window(): void
     {
-        $this->weekly();
+        // A week of notice: the second run finds the new window open and its own turn already there.
+        $this->weekly(['announce_minutes' => 10080]);
         $this->travelTo(Carbon::parse('2026-12-23 03:01:00', 'UTC'));
         $scheduler = app(MaintenanceScheduler::class);
         $scheduler->complete(Maintenance::sole());
@@ -269,6 +270,34 @@ class RepeatingMaintenanceTest extends TestCase
         $this->post('/admin/maintenance/'.$later->id.'/put-back', ['date' => '2026-12-23'])->assertSessionHasErrors('maintenance');
         $this->assertSame('cancelled', $first->fresh()->state());
         $this->post('/admin/maintenance/'.$later->id.'/put-back', ['date' => '2027-01-06'])->assertSessionHasErrors('maintenance');
+    }
+
+    public function test_a_day_that_was_skipped_before_it_had_a_window_can_be_put_back_as_well(): void
+    {
+        // The first one, left out in the form that started the series.
+        $this->weekly(['skip' => ['2026-12-23']]);
+        $this->assertSame('2026-12-30', $this->open()->starts_at->format('Y-m-d'));
+        $this->get('/admin/maintenance')->assertSeeInOrder(['Wed 23 Dec', 'skipped', 'Put it back']);
+        $this->post('/admin/maintenance/'.$this->open()->id.'/put-back', ['date' => '2026-12-23'])->assertSessionHasNoErrors();
+        $first = $this->open();
+        $this->assertSame('2026-12-23T02:00:00+01:00', $first->starts_at->toIso8601String());
+        $this->assertSame([$this->web->id], $first->components->modelKeys());
+        $this->post('/admin/maintenance/'.$first->id.'/put-back', ['date' => '2026-12-23'])->assertSessionHasErrors('maintenance');
+        $this->assertSame(2, Maintenance::count());
+
+        // One in between, whose turn passed because the window after it was made.
+        MaintenanceSeries::sole()->delete();
+        Maintenance::query()->delete();
+        $this->weekly(['skip' => ['2026-12-30']]);
+        $this->travelTo(Carbon::parse('2026-12-23 03:01:00', 'UTC'));
+        $this->scheduler();
+        $this->assertSame('2027-01-06', $this->open()->starts_at->format('Y-m-d'));
+        $this->get('/admin/maintenance')->assertSeeInOrder(['Wed 30 Dec', 'skipped', 'Put it back']);
+        $this->post('/admin/maintenance/'.$this->open()->id.'/put-back', ['date' => '2026-12-30'])->assertSessionHasNoErrors();
+        $this->assertSame('2026-12-30', $this->open()->starts_at->format('Y-m-d'));
+        $this->travelTo(Carbon::parse('2026-12-30 03:01:00', 'UTC'));
+        $this->scheduler();
+        $this->assertSame(['2026-12-23', '2026-12-30', '2027-01-06'], Maintenance::orderBy('occurrence_on')->pluck('occurrence_on')->all());
     }
 
     public function test_an_announcement_that_a_skip_stopped_still_goes_out_after_putting_it_back(): void

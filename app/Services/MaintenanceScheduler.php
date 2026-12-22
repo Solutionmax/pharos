@@ -8,6 +8,7 @@ use App\Models\Maintenance;
 use App\Models\MaintenanceNotification;
 use App\Models\MaintenanceSeries;
 use App\Models\StatusPage;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -108,23 +109,33 @@ class MaintenanceScheduler
             if (! $claimed) {
                 return null;
             }
-            $series->refresh();
-            $maintenance = new Maintenance([
-                'status_page_id' => $series->status_page_id,
-                'maintenance_series_id' => $series->id,
-                'occurrence_on' => $next['date'],
-                'title' => $series->title,
-                'message' => $series->message,
-                'announce_minutes' => $series->announce_minutes,
-                'starts_at' => $next['start'],
-                'ends_at' => $next['end'],
-            ]);
-            // The first is what someone just scheduled; the ones after it are nobody's action in the audit log.
-            $first ? $maintenance->save() : $maintenance->saveQuietly();
-            $maintenance->components()->sync($series->components()->pluck('components.id'));
 
-            return $maintenance;
+            // The first is what someone just scheduled; the ones after it are nobody's action in the audit log.
+            return $this->make($series->refresh(), $next, audited: $first);
         });
+    }
+
+    /**
+     * One window of a series, as an ordinary one.
+     *
+     * @param  array{date: string, start: CarbonImmutable, end: CarbonImmutable}  $slot
+     */
+    public function make(MaintenanceSeries $series, array $slot, bool $audited): Maintenance
+    {
+        $maintenance = new Maintenance([
+            'status_page_id' => $series->status_page_id,
+            'maintenance_series_id' => $series->id,
+            'occurrence_on' => $slot['date'],
+            'title' => $series->title,
+            'message' => $series->message,
+            'announce_minutes' => $series->announce_minutes,
+            'starts_at' => $slot['start'],
+            'ends_at' => $slot['end'],
+        ]);
+        $audited ? $maintenance->save() : $maintenance->saveQuietly();
+        $maintenance->components()->sync($series->components()->pluck('components.id'));
+
+        return $maintenance;
     }
 
     public function announce(Maintenance $maintenance): bool

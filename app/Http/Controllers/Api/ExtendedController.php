@@ -8,6 +8,7 @@ use App\Models\ComponentGroup;
 use App\Models\Incident;
 use App\Models\IncidentUpdate;
 use App\Models\Maintenance;
+use App\Models\MaintenanceSeries;
 use App\Models\Subscriber;
 use App\Services\MaintenanceScheduler;
 use App\Services\PageContext;
@@ -224,6 +225,8 @@ class ExtendedController extends Controller
                 $scheduler->complete($maintenance);
             }
             $maintenance->delete();
+            // Gone for good: not a skipped day that can be put back.
+            MaintenanceSeries::find($maintenance->maintenance_series_id)?->skip((string) $maintenance->occurrence_on, false);
         });
 
         return response()->noContent();

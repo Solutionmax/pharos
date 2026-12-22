@@ -28,7 +28,7 @@ class RepeatingMaintenance
         $current = $window?->series;
         $draft = $current ? clone $current : new MaintenanceSeries(['timezone' => Clock::timezone()]);
         $draft->fill($rule);
-        $moved = $window === null || ! $window->starts_at->equalTo($start) || ! $window->ends_at->equalTo($end);
+        $moved = $window === null || $window->movesTo($start, $end);
         if ($current !== null && ! $moved && ! $draft->isDirty(['frequency', 'every', 'month_day'])) {
             return $draft;
         }
@@ -127,13 +127,20 @@ class RepeatingMaintenance
     /** False once the window would have started, or when nothing was skipped on that day. */
     public function putBack(MaintenanceSeries $series, string $date): bool
     {
-        $skipped = $this->skipped($series)->firstWhere('date', $date);
+        // Two clicks at once would make the window twice.
+        MaintenanceSeries::whereKey($series->id)->lockForUpdate()->first();
+        $skipped = $this->skipped($series->refresh())->firstWhere('date', $date);
         if ($skipped === null) {
             return false;
         }
         $series->skip($date, false);
         $window = $skipped['window'];
         if ($window === null) {
+            // The scheduler only looks ahead: a day it has passed gets its window here.
+            if ($series->planned_on !== null && $date <= $series->planned_on && ($slot = $series->slotOn($date)) !== null) {
+                $this->scheduler->make($series, $slot, audited: true);
+            }
+
             return true;
         }
 
@@ -169,9 +176,7 @@ class RepeatingMaintenance
         $skipped = [];
         foreach ($days as $day) {
             $window = $windows[$day] ?? null;
-            // A day that was planned and has no window any more was deleted: there is nothing to put back.
-            $planned = $series->planned_on !== null && $day <= $series->planned_on;
-            $start = $window !== null ? $window->starts_at : ($planned ? null : $series->slotOn($day)['start'] ?? null);
+            $start = $window !== null ? $window->starts_at : $series->slotOn($day)['start'] ?? null;
             if ($start !== null && $start->gt(now()) && ($window === null || $window->cancelled_at !== null)) {
                 $skipped[] = ['date' => $day, 'start' => $start, 'window' => $window];
             }
