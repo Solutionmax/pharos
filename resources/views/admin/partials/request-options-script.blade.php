@@ -65,12 +65,13 @@
     if (event.target.closest('[data-remove-header]')) {
       row.remove();
       paintRows();
+      forget();
       addHeader.focus();
     }
   });
 
   // ---- status codes ---------------------------------------------------------
-  function setCodes(list) { field.value = (list.length ? list : ['2xx']).join(', '); paintCodes(); }
+  function setCodes(list) { field.value = (list.length ? list : ['2xx']).join(', '); paintCodes(); forget(); }
   function paintCodes() {
     var list = codes();
     var adder = document.createElement('input');
@@ -131,7 +132,9 @@
   function part(tag, text, name) { return Object.assign(document.createElement(tag), { textContent: text, className: name || '' }); }
   function say(text) { result.replaceChildren(part('span', text)); }
   tryRow.hidden = false;
-  document.getElementById('check_type').addEventListener('change', function () { result.replaceChildren(idle.cloneNode(true)); });
+  // An answer is about what was filled in then: any change to the form takes it away.
+  function forget() { if (!result.firstElementChild.isEqualNode(idle)) { result.replaceChildren(idle.cloneNode(true)); } }
+  form.addEventListener('input', forget);
 
   button.addEventListener('click', function () {
     var data = new FormData(form);
