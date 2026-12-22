@@ -15,6 +15,8 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 - **Scheduler and backups has its own icon** in the menu. It shared the gear with Settings.
 
 ### Fixed
+- **Pharos installs on MariaDB before 10.10 again**, such as the 10.5 and 10.6 many hosts run. Setting up the database stopped at "Invalid default value for 'ends_at'" since 0.7. On an install that began on such a version, the start of an incident also moved with every later change to it; that stops with this update.
+- **New times for announced maintenance are announced again,** to subscribers and destinations, as the form already said. Nothing went out.
 - **Appearance, Layout: the live preview no longer covers the settings.** Since 1.5.5 the headline styles were too wide for their column, so Line and Core disappeared under the preview.
 - **Branding calls the mark by its name.** Three texts still spoke of the lighthouse Pharos had before 1.0, and seven texts on that screen were always in English.
 - **An update on a bad connection gives up sooner.** The attempts of one download now share twenty minutes, where each could take an hour and kept the update lock all that time. What a killed update left in `storage/app` is cleared by the next one.

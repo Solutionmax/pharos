@@ -23,7 +23,7 @@ return new class extends Migration
             $t->foreignId('user_id')->nullable()->constrained()->cascadeOnDelete();
             $t->string('ceremony', 8);
             $t->string('challenge', 100);
-            $t->timestamp('expires_at');
+            $t->timestamp('expires_at')->useCurrent();
             $t->timestamp('consumed_at')->nullable();
             $t->timestamps();
         });

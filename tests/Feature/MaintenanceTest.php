@@ -107,6 +107,35 @@ class MaintenanceTest extends TestCase
         $this->assertSame('maintenance.scheduled', WebhookDelivery::sole()->payload['event']);
     }
 
+    public function test_new_times_after_the_announcement_are_announced_again_also_back_to_the_first(): void
+    {
+        Mail::fake();
+        Subscriber::create(['email' => 'a@example.test', 'token' => Subscriber::freshToken(), 'verified_at' => now()]);
+        WebhookEndpoint::create(['label' => 'All', 'url' => 'https://203.0.113.10/a', 'format' => 'generic', 'enabled' => true]);
+        $maintenance = $this->maintenance([]);
+        $this->travelTo($this->start->copy()->subHours(5));
+        $this->scheduler();
+        $this->artisan('pharos:notify');
+        $editor = User::factory()->create();
+
+        foreach (['23:00', '22:00'] as $i => $clock) {
+            $this->travel(5)->minutes();
+            $this->actingAs($editor)->put("/admin/maintenance/{$maintenance->id}", [...$this->form([]), 'starts_at' => "2026-10-02 {$clock}"])->assertSessionHasNoErrors();
+            $this->scheduler();
+            $this->scheduler();
+            $this->artisan('pharos:notify');
+            Mail::assertSent(MaintenanceNoticeMail::class, $i + 2);
+            $this->assertStringContainsString("2 October 2026, {$clock}", Mail::sent(MaintenanceNoticeMail::class)->last()->render());
+            $this->assertSame($i + 2, WebhookDelivery::count());
+        }
+
+        // Another title is no other time: nothing goes out.
+        $this->actingAs($editor)->put("/admin/maintenance/{$maintenance->id}", [...$this->form([]), 'title' => 'Database move'])->assertSessionHasNoErrors();
+        $this->scheduler();
+        $this->artisan('pharos:notify');
+        Mail::assertSent(MaintenanceNoticeMail::class, 3);
+    }
+
     public function test_no_subscriber_mail_when_subscriptions_are_off_the_page_is_unpublished_or_no_announcement_is_wanted(): void
     {
         Subscriber::create(['email' => 'a@example.test', 'token' => Subscriber::freshToken(), 'verified_at' => now()]);

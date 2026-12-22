@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\ComponentStatus;
 use App\Models\Component;
 use App\Models\Maintenance;
+use App\Models\MaintenanceNotification;
 use App\Models\StatusPage;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -78,11 +79,14 @@ class MaintenanceScheduler
         if (! $this->claim($maintenance, 'announced_at')) {
             return false;
         }
+        // Announced before means the times changed since: everyone hears it again, and nobody the old times.
+        MaintenanceNotification::where('maintenance_id', $maintenance->id)->delete();
         $page = app(PageContext::class)->page();
         if ($page->is_published && $page->archived_at === null && Subscriptions::anyOn()) {
             $this->notifier->queue($maintenance);
         }
-        $this->webhook->maintenanceChanged($maintenance->fresh('components'), 'maintenance.scheduled');
+        $fresh = $maintenance->fresh('components');
+        $this->webhook->maintenanceChanged($fresh, 'maintenance.scheduled', (string) $fresh->announced_at?->timestamp);
 
         return true;
     }
