@@ -3,7 +3,8 @@
 Visitors can ask to be e-mailed about incidents. This page covers what happens
 between the "Get notified" button and the mail landing, what the install needs
 for it, and how to honour a "forget me" request. Since 1.5.0 a visitor's own
-system can subscribe too, by webhook: see [Webhook subscribers](#webhook-subscribers).
+system can subscribe too, by webhook: see [Webhook subscribers](#webhook-subscribers). Since
+1.6.0 there are texts as well: see [text messages](text-messages.md).
 
 ---
 
@@ -70,15 +71,16 @@ a mail would go out with right now, database and `.env` combined. Prove it with
 transport's own error text when it fails.
 
 **Channels.** The **Subscribers** screen has a **Channels** card: every way the
-page sends news, each with its own switch, per status page. Since 1.5.0 there are
-two rows:
+page sends news, each with its own switch, per status page. There are three
+rows:
 
 | Channel | Default | What a visitor gets |
 |---|---|---|
 | Email | on, as before | a mail for every public incident update and maintenance announcement |
 | Webhook | off | a signed post to an https address of their own system (see [Webhook subscribers](#webhook-subscribers)) |
+| Text message | off | a text when an incident is reported and one when it is resolved, through your own Twilio account. By default only for people you add yourself, and then visitors see nothing of it (see [text messages](text-messages.md)) |
 
-Off means no tab for that channel under "Get notified", its sign up (and for
+For email and webhook, off means no tab for that channel under "Get notified", its sign up (and for
 email the confirmation link) answers 404, and nothing new is queued for its
 subscribers, but anything queued before the flip still goes out on the next
 `pharos:notify`, unsubscribe links keep working, and every subscriber is kept.
@@ -357,6 +359,7 @@ by itself: subscribe the address again and answer the new test call.
 
 What a receiver typed in the address (a path, a query with a token) is stored
 encrypted and the admin list shows only the host.
+
 ## GDPR: export and delete
 
 Under **Subscribers** in the admin of the page:

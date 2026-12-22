@@ -8,9 +8,11 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 
 ### Added
 - **The end of security support is in the admin.** Updates says how long Pharos receives security fixes (until at least December 2032). Once that date has passed, every admin screen says so in an amber notice that each person can hide. The date comes with the signed release information Pharos already fetches every hour, so nothing new is sent or asked.
+- **Text messages for subscribers.** One text when a public incident is reported and one when it is resolved, through your own Twilio account, per status page. Under **Subscribers**, **Text message** you choose who gets them: people you add yourself in groups (the default, and visitors see nothing of it), or everyone who signs up on the page with a code by text. A text is always a single segment, numbers are stored encrypted and only their last four digits are shown, and a monthly limit (500 to start with) keeps the bill in hand. Off until you set it up; part of the Supported plan. See [docs/text-messages.md](docs/text-messages.md).
 - **Outside watch.** Pharos cannot tell anyone that its own server or scheduler stopped. Under **Scheduler and backups** an installation administrator can now give the scheduler an outside address: after every check run Pharos sends it one GET request, and a heartbeat service there can alert you when the requests stop. Any heartbeat service works. The request holds no version, domain or ID, the address must be public and use HTTPS, and it is stored encrypted. The card shows the last check in and has a **Check in now** button. Off until an address is saved.
 
 ### Changed
+- **The Channels card under Subscribers says less.** A row says what subscribers get and whether it is on or off.
 - **The monthly report in the admin is easier to read.** Services stand under their group, a service says how many incidents began that month, and a click on its row opens it. Two arrows step through the months and a picked month opens by itself. A new figure, **Measured**, says how much of the month was measured. The columns Up and Coverage left the page; they are still in the CSV.
 - **Scheduler and backups has its own icon** in the menu. It shared the gear with Settings.
 

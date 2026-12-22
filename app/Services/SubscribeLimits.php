@@ -31,25 +31,30 @@ class SubscribeLimits
     public const WEBHOOK_PER_IP = [3, 60 * 60];
 
     /**
+     * Codes by text cost money, and numbers that pay whoever owns them are a trade
+     * of their own: per number, per visitor and per page, on top of the monthly
+     * limit and the countries that may sign up (TextSignUp).
+     */
+    public const TEXT_PER_NUMBER_SHORT = [1, 60];
+
+    public const TEXT_PER_NUMBER_HOUR = [3, 60 * 60];
+
+    public const TEXT_PER_NUMBER_DAY = [5, 24 * 60 * 60];
+
+    public const TEXT_PER_IP = [5, 60 * 60];
+
+    public const TEXT_PER_PAGE_HOUR = [30, 60 * 60];
+
+    public const TEXT_PER_PAGE_DAY = [100, 24 * 60 * 60];
+
+    /**
      * Counts one confirmation (a mail, or a webhook's test call) for the current
      * page. False, with nothing counted, when the address, the page or for a
      * webhook the IP has had its share.
      */
     public static function reserve(string $email, string $channel = 'email', ?string $ip = null): bool
     {
-        $counted = [];
-
-        foreach (self::limits($email, $channel, $ip) as $key => [$max, $decay]) {
-            $counted[$key] = $decay;
-
-            if (RateLimiter::hit($key, $decay) > $max) {
-                self::undo($counted);
-
-                return false;
-            }
-        }
-
-        return true;
+        return self::count(self::limits($email, $channel, $ip));
     }
 
     /** Gives a reservation back, for a mail that could not be sent after all. */
@@ -79,6 +84,51 @@ class SubscribeLimits
         }
 
         return $limits;
+    }
+
+    /**
+     * Counts one code for a number, given by its key (PhoneNumber::key), and the visitor who asked.
+     * Same as reserve(): false, with nothing counted, when one of them has had its share.
+     */
+    public static function reserveText(string $phoneKey, string $ip): bool
+    {
+        $page = app(PageContext::class)->id();
+        $visitor = hash_hmac('sha256', self::network($ip), (string) config('app.key'));
+
+        return self::count([
+            "subscribe-text:{$page}:{$phoneKey}:short" => self::TEXT_PER_NUMBER_SHORT,
+            "subscribe-text:{$page}:{$phoneKey}:hour" => self::TEXT_PER_NUMBER_HOUR,
+            "subscribe-text:{$page}:{$phoneKey}:day" => self::TEXT_PER_NUMBER_DAY,
+            "subscribe-text:{$page}:ip:{$visitor}" => self::TEXT_PER_IP,
+            "subscribe-text:{$page}:hour" => self::TEXT_PER_PAGE_HOUR,
+            "subscribe-text:{$page}:day" => self::TEXT_PER_PAGE_DAY,
+        ]);
+    }
+
+    /** An IPv6 visitor owns a whole /64, so the addresses in it count as one. */
+    private static function network(string $ip): string
+    {
+        $packed = str_contains($ip, ':') ? @inet_pton($ip) : false;
+
+        return $packed === false ? $ip : bin2hex(substr($packed, 0, 8));
+    }
+
+    /** @param  array<string, array{int, int}>  $limits */
+    private static function count(array $limits): bool
+    {
+        $counted = [];
+
+        foreach ($limits as $key => [$max, $decay]) {
+            $counted[$key] = $decay;
+
+            if (RateLimiter::hit($key, $decay) > $max) {
+                self::undo($counted);
+
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /** @param  array<string, int>  $keys  key => decay seconds */

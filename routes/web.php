@@ -27,12 +27,15 @@ use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\SsoController;
 use App\Http\Controllers\Admin\StatusPageSettingsController;
 use App\Http\Controllers\Admin\SubscriberController;
+use App\Http\Controllers\Admin\TextPeopleController;
+use App\Http\Controllers\Admin\TextSettingsController;
 use App\Http\Controllers\Admin\TwoFactorController;
 use App\Http\Controllers\Admin\UpdateController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\PrivatePageController;
 use App\Http\Controllers\StatusPageController;
 use App\Http\Controllers\SubscribeController;
+use App\Http\Controllers\TextSubscribeController;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsurePageCapability;
 use App\Http\Middleware\NoStore;
@@ -59,6 +62,12 @@ Route::post('subscribe', [SubscribeController::class, 'store'])->middleware('thr
 // The status page is served without a session to a new visitor (StatelessRoutes),
 // so the sign-up form asks for its token when it opens. This starts the session.
 Route::get('subscribe/token', [SubscribeController::class, 'token'])->middleware(['throttle:30,1,pharos-subscribe-token:', NoStore::class])->name('subscribe.token');
+// Texts: a number, then the code sent to it. Only open while everyone may sign up (TextChannel::open);
+// each code also counts against the number, the visitor and the page (SubscribeLimits::reserveText).
+Route::post('subscribe/text', [TextSubscribeController::class, 'store'])->middleware('throttle:10,10,pharos-subscribe-text:')->name('subscribe.text');
+Route::post('subscribe/text/confirm', [TextSubscribeController::class, 'confirm'])->middleware('throttle:10,10,pharos-subscribe-text-code:')->name('subscribe.text.confirm');
+Route::get('subscribe/text/services/{textRecipient}', [TextSubscribeController::class, 'services'])->middleware(['signed:relative', 'throttle:30,1,pharos-subscribe-text-services:', NoStore::class])->name('subscribe.text.services');
+Route::post('subscribe/text/services/{textRecipient}', [TextSubscribeController::class, 'updateServices'])->middleware(['signed:relative', 'throttle:30,1,pharos-subscribe-text-services:'])->name('subscribe.text.services.update');
 Route::get('subscribe/confirm/{subscriber}', [SubscribeController::class, 'confirm'])->middleware('signed:relative')->name('subscribe.confirm');
 Route::get('unsubscribe/{subscriber}', [SubscribeController::class, 'confirmUnsubscribe'])->middleware('signed:relative')->name('unsubscribe');
 // Opening the link only asks: mail scanners follow links. The answer is a POST
@@ -165,6 +174,21 @@ Route::prefix('admin')->name('admin.')->middleware(NoStore::class)->group(functi
         Route::put('status-page', [StatusPageSettingsController::class, 'update'])->name('status-page.update');
 
         Route::get('subscribers', [SubscriberController::class, 'index'])->name('subscribers');
+        // Texts: who gets them, and the page's own Twilio account. Before {subscriber}: "texts" is not an id.
+        Route::get('subscribers/texts', [TextPeopleController::class, 'index'])->name('subscribers.texts');
+        Route::get('subscribers/texts/settings', [TextSettingsController::class, 'edit'])->name('subscribers.texts.settings');
+        Route::put('subscribers/texts/settings', [TextSettingsController::class, 'update'])->middleware('throttle:20,10,pharos-text-settings:')->name('subscribers.texts.settings.update');
+        Route::post('subscribers/texts/settings/off', [TextSettingsController::class, 'off'])->name('subscribers.texts.settings.off');
+        Route::post('subscribers/texts/groups', [TextPeopleController::class, 'storeGroup'])->name('subscribers.texts.groups.store');
+        // Before {textGroup}: the sign ups are a group of the list, not a row.
+        Route::put('subscribers/texts/groups/signed-up/tick', [TextPeopleController::class, 'tickSignedUp'])->name('subscribers.texts.groups.tick-signed-up');
+        Route::put('subscribers/texts/groups/{textGroup}', [TextPeopleController::class, 'updateGroup'])->name('subscribers.texts.groups.update');
+        Route::delete('subscribers/texts/groups/{textGroup}', [TextPeopleController::class, 'destroyGroup'])->name('subscribers.texts.groups.destroy');
+        Route::put('subscribers/texts/groups/{textGroup}/tick', [TextPeopleController::class, 'tickGroup'])->name('subscribers.texts.groups.tick');
+        Route::post('subscribers/texts/people', [TextPeopleController::class, 'store'])->name('subscribers.texts.people.store');
+        Route::put('subscribers/texts/people/{textRecipient}', [TextPeopleController::class, 'update'])->name('subscribers.texts.people.update');
+        Route::delete('subscribers/texts/people/{textRecipient}', [TextPeopleController::class, 'destroy'])->name('subscribers.texts.people.destroy');
+        Route::put('subscribers/texts/people/{textRecipient}/tick', [TextPeopleController::class, 'tick'])->name('subscribers.texts.people.tick');
         // Before {subscriber}: "export" is not an id.
         Route::get('subscribers/export', [SubscriberController::class, 'export'])->name('subscribers.export');
         Route::post('subscribers/enabled', [SubscriberController::class, 'toggle'])->name('subscribers.toggle');
@@ -286,7 +310,7 @@ require __DIR__.'/monitoring.php';
 
 // Register explicit page routes from the same actions, so legacy and page routes
 // cannot drift in validation or middleware. Account/install routes remain central.
-$pageRouteNames = ['status', 'subscribe', 'subscribe.token', 'subscribe.confirm', 'unsubscribe', 'public.badge', 'public.feed', 'public.incident', 'public.widget', 'public.embed', 'subscribe.preferences', 'subscribe.preferences.update', 'public.reports', 'public.reports.csv', 'public.reports.pdf', 'api.features.metrics.web', 'private.access', 'private.unlock', 'private.leave', 'subscribe.open'];
+$pageRouteNames = ['status', 'subscribe', 'subscribe.token', 'subscribe.text', 'subscribe.text.confirm', 'subscribe.text.services', 'subscribe.text.services.update', 'subscribe.confirm', 'unsubscribe', 'public.badge', 'public.feed', 'public.incident', 'public.widget', 'public.embed', 'subscribe.preferences', 'subscribe.preferences.update', 'public.reports', 'public.reports.csv', 'public.reports.pdf', 'api.features.metrics.web', 'private.access', 'private.unlock', 'private.leave', 'subscribe.open'];
 $pageAdminPrefixes = ['overview', 'components', 'groups', 'incidents', 'maintenance', 'status-page', 'subscribers', 'integrations', 'branding', 'mail-templates', 'mail', 'reports'];
 $originalRoutes = Route::getRoutes()->getRoutes();
 foreach ($originalRoutes as $original) {

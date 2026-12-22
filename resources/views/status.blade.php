@@ -46,6 +46,11 @@
   $subscribeChannels = $modules['page.show_subscribe'] ? \App\Services\Subscriptions::offered() : [];
   // Only with tabs: the static copy renders without a request, and old() needs one.
   $subscribeWay = count($subscribeChannels) > 1 && (old('channel') === 'webhook' || $errors->has('url')) ? 'webhook' : 'email';
+  // Back from the number or the code: the window opens on that channel again.
+  $subscribeText = in_array('text', $subscribeChannels, true);
+  if ($subscribeText && (session('text_open') || ($subscribeWay === 'email' && ! in_array('email', $subscribeChannels, true)))) {
+      $subscribeWay = 'text';
+  }
 @endphp
 <div class="page"><div class="wrap">
   <header class="top">
@@ -55,16 +60,23 @@
            also a mail transport that can actually send. A form that ends in a 500 helps nobody.
            The directives at the start of a line add no whitespace, so email alone renders as before. --}}
       @if ($subscribeChannels !== [])
-        <details class="updates" @if (session('subscribed') || $errors->hasAny(['email', 'url'])) open @endif>
+        <details class="updates" @if (session('subscribed') || $errors->hasAny(['email', 'url']) || ($subscribeText && session('text_open'))) open @endif>
           <summary class="btn">{{ __('Get notified') }}</summary>
           <div class="pop">
             @if (session('subscribed'))
               <p>{{ session('subscribed') }}</p>
             @else
 @if (count($subscribeChannels) > 1)
+@if (in_array('email', $subscribeChannels, true))
               <input class="way" type="radio" name="sub-way" id="sub-way-email" value="email" @checked($subscribeWay === 'email')>
+@endif
+@if ($subscribeText)
+              <input class="way" type="radio" name="sub-way" id="sub-way-text" value="text" @checked($subscribeWay === 'text')>
+@endif
+@if (in_array('webhook', $subscribeChannels, true))
               <input class="way" type="radio" name="sub-way" id="sub-way-webhook" value="webhook" @checked($subscribeWay === 'webhook')>
-              <div class="ways"><label for="sub-way-email">{{ __('Email') }}</label><label for="sub-way-webhook">{{ __('Webhook') }}</label></div>
+@endif
+              <div class="ways">@if (in_array('email', $subscribeChannels, true))<label for="sub-way-email">{{ __('Email') }}</label>@endif @if ($subscribeText)<label for="sub-way-text">{{ __('Text message') }}</label>@endif @if (in_array('webhook', $subscribeChannels, true))<label for="sub-way-webhook">{{ __('Webhook') }}</label>@endif</div>
 @endif
 @if (in_array('email', $subscribeChannels, true))
               <form method="POST" action="{{ \App\Services\PageUrls::route('subscribe') }}" data-token-url="{{ \App\Services\PageUrls::route('subscribe.token') }}" style="display:grid;gap:10px">
@@ -88,6 +100,9 @@
                 @endif
                 <span class="fine">{{ __('A confirmation link comes first. Every mail carries an unsubscribe link.') }}</span>
               </form>
+@endif
+@if ($subscribeText)
+@include('partials.subscribe-text')
 @endif
 @if (in_array('webhook', $subscribeChannels, true))
               <form class="sub-webhook" method="POST" action="{{ \App\Services\PageUrls::route('subscribe') }}" data-token-url="{{ \App\Services\PageUrls::route('subscribe.token') }}" style="display:grid;gap:10px">

@@ -7,6 +7,7 @@ use App\Enums\IncidentStatus;
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\LocalTimestamps;
 use App\Services\SubscriberNotifier;
+use App\Services\TextNotifier;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
@@ -28,10 +29,13 @@ class IncidentUpdate extends Model
 
     protected static function booted(): void
     {
-        // Queues mail for every active subscriber and returns; sending is
+        // Queues mail and texts for every active subscriber and returns; sending is
         // pharos:notify's job, so the request that posts the update never waits
         // on SMTP. Covers the admin, the API and the automatic checks alike.
-        static::created(fn (self $update) => app(SubscriberNotifier::class)->queue($update));
+        static::created(function (self $update) {
+            app(SubscriberNotifier::class)->queue($update);
+            app(TextNotifier::class)->queue($update);
+        });
     }
 
     /** @return BelongsTo<Incident, $this> */

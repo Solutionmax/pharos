@@ -44,15 +44,17 @@ class SubscriberChannelsTest extends TestCase
         $this->assertSame(['email'], Subscriptions::offered());
     }
 
-    public function test_the_card_has_a_row_and_a_switch_per_channel_and_no_text_messages(): void
+    public function test_the_card_has_a_row_per_channel_and_a_switch_for_email_and_webhook(): void
     {
         $this->actingAs($this->user)->get('/admin/subscribers')->assertOk()
             ->assertSee('Channels')
-            ->assertSeeInOrder(['Email', 'Switch off', 'Webhook', 'Switch on'])
+            ->assertSeeInOrder(['Email', 'Every incident update, and planned maintenance.', 'Switch off', 'Webhook', 'The same news, posted to a system of theirs.', 'Switch on', 'Text message', 'Only when an incident is reported, and when it is resolved.'])
             ->assertSee('name="channel" value="email"', false)
             ->assertSee('name="channel" value="webhook"', false)
-            ->assertDontSee('Text message')
-            ->assertDontSee('SMS');
+            ->assertDontSee('name="channel" value="text"', false);
+
+        // Texts have screens of their own, so this switch refuses them.
+        $this->flip('text', '1')->assertSessionHasErrors('channel');
     }
 
     public function test_switching_webhook_on_is_stored_per_page_and_audited(): void

@@ -50,12 +50,15 @@ class Subscriptions
     /**
      * What the public form offers: the channels that are on and can deliver now.
      * Email also needs a mail transport, as a form that ends in a 500 helps nobody.
+     * Texts have settings of their own (TextChannel) and are here only when visitors may sign up.
      *
      * @return list<string>
      */
     public static function offered(): array
     {
-        return array_values(array_filter(self::channelsOn(), fn (string $channel) => $channel !== 'email' || app(MailConfig::class)->configured()));
+        $offered = array_filter(self::channelsOn(), fn (string $channel) => $channel !== 'email' || app(MailConfig::class)->configured());
+
+        return array_values(array_intersect(['email', 'text', 'webhook'], [...$offered, ...(TextChannel::open() ? ['text'] : [])]));
     }
 
     public static function set(bool $enabled, string $channel = 'email'): void

@@ -5,12 +5,16 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Mail\SubscribeConfirmMail;
 use App\Models\Subscriber;
+use App\Models\TextGroup;
+use App\Models\TextRecipient;
 use App\Services\Audit;
 use App\Services\Clock;
 use App\Services\MailConfig;
 use App\Services\PageContext;
 use App\Services\PageUrls;
 use App\Services\Subscriptions;
+use App\Services\TextBudget;
+use App\Services\TextChannel;
 use App\Services\WebhookSubscribers;
 use App\Support\Csv;
 use Illuminate\Http\Request;
@@ -54,6 +58,14 @@ class SubscriberController extends Controller
             'subscribers' => $subscribers,
             'search' => $search,
             'channels' => array_combine(array_keys(Subscriptions::CHANNELS), array_map(Subscriptions::on(...), array_keys(Subscriptions::CHANNELS))),
+            'texts' => [
+                'on' => TextChannel::on(),
+                'available' => TextChannel::available(),
+                'people' => TextRecipient::receiving()->count(),
+                'kept' => TextRecipient::query()->exists() || TextGroup::query()->exists(),
+                'used' => app(TextBudget::class)->used(),
+                'limit' => TextChannel::limit(),
+            ],
             'summary' => [
                 'active' => Subscriber::active()->count(),
                 'active_webhooks' => Subscriber::active()->where('channel', 'webhook')->count(),

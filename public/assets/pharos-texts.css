@@ -1,0 +1,33 @@
+/* Text messages: one column of settings, and a list of groups that open. */
+.txt-one{max-width:560px;display:grid;gap:30px;padding-top:6px}
+.txt-one h3{font-size:15px;margin:0 0 12px}.txt-one .field+.field{margin-top:14px}
+.txt-one fieldset{border:0;margin:0;padding:0;min-width:0}.txt-one legend{font-size:15px;font-weight:700;padding:0;margin-bottom:12px}
+.txt-lapsed{margin:0;font-size:13px;line-height:1.55;color:var(--amber-ink)}
+.txt-bad.help,.field .help.txt-bad{font-size:12.5px;color:var(--red-ink)}
+.txt-opt{display:grid;grid-template-columns:18px 1fr;gap:2px 12px;align-items:start;padding:14px 16px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
+.txt-opt+.txt-opt{margin-top:10px}.txt-opt:hover{border-color:var(--ink-3)}.txt-opt:has(:checked){border-color:var(--brand);background:var(--brand-soft)}
+.txt-opt:has(:focus-visible){outline:2px solid var(--brand);outline-offset:2px}
+.txt-opt input{margin:2px 0 0;width:16px;height:16px;accent-color:var(--brand)}.txt-opt b{font-size:14px}.txt-opt span{grid-column:2;font-size:13px;color:var(--ink-3)}
+.txt-more{border-block:1px solid var(--line)}.txt-more summary{padding:13px 0;font-size:14px;font-weight:600;cursor:pointer}
+.txt-more summary span{float:right;font-weight:400;font-size:13px;color:var(--ink-3)}.txt-more>div{padding:4px 0 18px}
+/* Whose numbers may sign up matters only when anyone may. */
+.txt-one:has([name=mode][value=some]:checked) .txt-countries{display:none}
+.txt-acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.txt-acts .push{margin-left:auto}
+.txt-link{font:600 12.5px var(--sans);color:var(--link);background:none;border:0;padding:4px 0;cursor:pointer;text-align:left;text-decoration:none}
+.txt-link:hover{text-decoration:underline}.txt-link:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:4px}
+
+.txt-list{max-width:760px}
+.txt-top{display:flex;gap:10px;align-items:center;justify-content:flex-end;margin-bottom:14px}.txt-top p{margin:0;flex:1;font-size:13.5px;color:var(--ink-3)}
+.txt-g{border-top:1px solid var(--line)}.txt-g:last-child{border-bottom:1px solid var(--line)}
+.txt-g summary,.txt-p{display:grid;grid-template-columns:18px minmax(0,1fr) auto minmax(44px,auto);gap:14px;align-items:center}
+.txt-g summary{list-style:none;padding:15px 4px;cursor:pointer;font-size:14.5px;font-weight:700;overflow-wrap:anywhere}.txt-g summary::-webkit-details-marker{display:none}
+.txt-g summary::after{content:"";justify-self:end;width:7px;height:7px;margin-right:6px;border:solid var(--ink-3);border-width:0 1.6px 1.6px 0;transform:rotate(45deg)}.txt-g[open] summary::after{transform:rotate(-135deg)}
+.txt-g summary:focus-visible{outline:2px solid var(--brand);outline-offset:-2px;border-radius:8px}
+.txt-g input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--brand)}.txt-g input[type=checkbox]:disabled{opacity:.5}
+.txt-g .n{font-size:13px;font-weight:400;color:var(--ink-3)}
+.txt-p{padding:9px 4px 9px 32px;font-size:14px}.txt-p .who{overflow-wrap:anywhere}.txt-p .n{font-family:var(--mono);font-size:12.5px}
+.txt-p form{margin:0}.txt-p>.txt-link,.txt-p>form{justify-self:end}.txt-p.off{color:var(--ink-3)}
+.txt-foot{display:flex;gap:18px;padding:6px 4px 18px 64px}.txt-foot .txt-link:last-child{margin-left:auto}
+.txt-none{border:1px dashed var(--line);border-radius:14px;padding:34px 20px;text-align:center;display:grid;gap:14px;justify-items:center;color:var(--ink-2);font-size:14px}
+dialog.txt-dialog .panel{padding:24px}dialog.txt-dialog form:not([hidden]){display:grid;gap:16px}dialog.txt-dialog h3{margin:0;font-size:17px;overflow-wrap:anywhere}dialog.txt-dialog p{margin:0;font-size:12.5px;color:var(--ink-3)}
+@media(max-width:700px){.txt-top{flex-wrap:wrap}.txt-top p{flex:1 0 100%}.txt-foot{padding-left:52px}.txt-p{grid-template-columns:18px minmax(0,1fr) minmax(54px,auto);padding-left:20px;row-gap:2px}.txt-p .n{grid-column:2;grid-row:2}.txt-p>.txt-link,.txt-p>form{grid-column:3;grid-row:1}}

@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 @section('title', __('Subscribers'))
 @section('content')
-@php $canEditPage = auth()->user()->canEditPage(app(\App\Services\PageContext::class)->id()); $switchPage = app(\App\Services\PageContext::class)->page()->name; @endphp
+@php $canEditPage = auth()->user()->canEditPage(app(\App\Services\PageContext::class)->id()); @endphp
 @include('partials.pagehead', [
   'title' => __('Subscribers'),
   'sub' => __('Who hears it when an incident is reported or resolved, or maintenance is planned'),
@@ -22,13 +22,11 @@
   $channelCopy = [
     'email' => [
       'name' => __('Email'),
-      'on' => __('Visitors subscribe with an address and confirm it from a mail. Every public incident update, and every maintenance announcement, is mailed.'),
-      'off' => __('No sign ups by email and no new mail. Existing addresses are kept, anything queued before still goes out, and unsubscribe links keep working.'),
+      'say' => __('Every incident update, and planned maintenance.'),
     ],
     'webhook' => [
       'name' => __('Webhook'),
-      'on' => __('Visitors subscribe an https address of their own system. After a signed test call, every public incident update and maintenance announcement is posted to it.'),
-      'off' => __('Off by default. Switched on, visitors can subscribe their own system the way a person subscribes by email. Existing addresses are kept while it is off.'),
+      'say' => __('The same news, posted to a system of theirs.'),
     ],
   ];
 @endphp
@@ -38,8 +36,8 @@
     @foreach ($channels as $channel => $on)
       <div class="switchrow" id="channel-{{ $channel }}">
         <span class="t" style="flex:1 1 300px">
-          <strong>{{ $channelCopy[$channel]['name'] }} <span class="ix-state {{ $on ? 'ok' : 'off' }}">{{ $on ? __('On for :page', ['page' => $switchPage]) : __('Off for :page', ['page' => $switchPage]) }}</span></strong>
-          <span class="s">{{ $channelCopy[$channel][$on ? 'on' : 'off'] }}</span>
+          <strong>{{ $channelCopy[$channel]['name'] }} <span class="ix-state {{ $on ? 'ok' : 'off' }}">{{ $on ? __('On') : __('Off') }}</span></strong>
+          <span class="s">{{ $channelCopy[$channel]['say'] }}</span>
         </span>
         @if ($canEditPage)
           <form method="POST" action="{{ \App\Services\PageUrls::route('admin.subscribers.toggle') }}" style="margin-left:auto">
@@ -51,6 +49,7 @@
         @endif
       </div>
     @endforeach
+    @include('admin.texts.row')
   </div>
 </section>
 
