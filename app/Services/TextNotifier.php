@@ -229,9 +229,12 @@ class TextNotifier
 
     private function moment(IncidentUpdate $update): ?string
     {
+        $before = IncidentUpdate::query()->where('incident_id', $update->incident_id)->where('id', '<', $update->id)->latest('id')->first();
+
         return match (true) {
-            $update->status === IncidentStatus::Resolved => TextNotification::RESOLVED,
-            ! IncidentUpdate::query()->where('incident_id', $update->incident_id)->where('id', '<', $update->id)->exists() => TextNotification::REPORTED,
+            // A note on what was over already is no news: it can be months old.
+            $update->status === IncidentStatus::Resolved => $before?->status === IncidentStatus::Resolved ? null : TextNotification::RESOLVED,
+            $before === null => TextNotification::REPORTED,
             default => null,
         };
     }

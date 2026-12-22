@@ -142,6 +142,10 @@ class TextMessageSettingsTest extends TestCase
         $this->save(['text_sid' => 'nope']);
 
         $this->assertStringNotContainsString(self::AUTH, (string) json_encode(session()->all()));
+
+        $this->twilio(null, Http::response('Bad gateway', 502));
+        $this->save()->assertSessionHasInput('text_sid', self::SID);
+        $this->assertStringNotContainsString(self::AUTH, (string) json_encode(session()->all()));
     }
 
     public function test_a_changed_setting_is_in_the_audit_log_without_the_token(): void

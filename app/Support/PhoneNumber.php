@@ -16,6 +16,9 @@ final class PhoneNumber
         }
         $number = (string) preg_replace('/[^\d+]/', '', str_replace('(0)', '', $typed));
         $number = (string) preg_replace('/^00/', '+', $number);
+        // The 0 people dial at home is not part of the number, and would make one phone three numbers.
+        // Only where that is certain: in Italy, Ivory Coast or Benin a number can begin with 0.
+        $number = (string) preg_replace('/^(\+(?:27|31|32|33|40|41|43|44|46|49|61|64|90|353|358|380))0+/', '$1', $number);
 
         return preg_match('/^\+[1-9]\d{7,14}$/', $number) === 1 ? $number : null;
     }

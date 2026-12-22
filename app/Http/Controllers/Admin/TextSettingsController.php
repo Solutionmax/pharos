@@ -56,7 +56,7 @@ class TextSettingsController extends Controller
         $token = (string) ($data['text_token'] ?? '');
         $problems = $twilio->problems($data['text_sid'], $token !== '' ? $token : TextChannel::token(), $from);
         if ($problems !== []) {
-            return redirect()->to(PageUrls::route('admin.subscribers.texts.settings'))->withInput()->withErrors($problems);
+            return redirect()->to(PageUrls::route('admin.subscribers.texts.settings'))->withInput($request->except('text_token'))->withErrors($problems);
         }
 
         TextChannel::save([

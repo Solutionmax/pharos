@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\UserRole;
+use App\Models\ApiToken;
 use App\Models\AuditEntry;
 use App\Models\Component;
 use App\Models\ComponentGroup;
@@ -187,6 +188,27 @@ class TextMessagePeopleTest extends TestCase
         $this->put(self::SCREEN."/people/{$person->id}", ['name' => 'Clinic', 'phone' => '', 'group' => $group->id, 'about' => "component:{$loose->id}"])->assertSessionHasNoErrors();
         $this->assertNull($person->fresh()->component_group_id);
         $this->assertSame([$loose->id], $person->components()->pluck('components.id')->all());
+    }
+
+    public function test_texts_go_on_about_the_components_of_a_service_that_is_removed(): void
+    {
+        $group = TextGroup::create(['name' => 'SLA customers']);
+        foreach (['/admin/services/', '/api/v1/groups/'] as $i => $path) {
+            $mail = ComponentGroup::create(['name' => 'Email '.$i, 'visible' => true]);
+            $queue = Component::create(['name' => 'Queue', 'component_group_id' => $mail->id, 'enabled' => true]);
+            $empty = ComponentGroup::create(['name' => 'Nothing in it '.$i, 'visible' => true]);
+            $person = $this->person('+3161234567'.$i, 'Sam', $group, ['all_services' => false, 'component_group_id' => $mail->id]);
+            $other = $this->person('+3168765432'.$i, 'Alex', $group, ['all_services' => false, 'component_group_id' => $empty->id]);
+            [, $token] = ApiToken::issue('API', User::where('role', UserRole::Admin)->firstOrFail());
+            foreach ([$mail, $empty] as $service) {
+                $i === 0 ? $this->delete($path.$service->id)->assertRedirect() : $this->withToken($token)->deleteJson($path.$service->id)->assertNoContent();
+            }
+
+            $this->assertSame([$queue->id], $person->components()->pluck('components.id')->all());
+            $this->assertNull($queue->fresh()->component_group_id);
+            $this->assertFalse($person->fresh()->all_services);
+            $this->assertTrue($other->fresh()->all_services);
+        }
     }
 
     public function test_a_choice_of_several_services_survives_an_edit(): void

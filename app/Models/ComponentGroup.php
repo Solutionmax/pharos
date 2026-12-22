@@ -18,6 +18,19 @@ class ComponentGroup extends Model
 
     protected $casts = ['collapsed' => 'boolean', 'visible' => 'boolean'];
 
+    protected static function booted(): void
+    {
+        // Its components stay, and so do the texts about them. Whoever is left without any gets all of them.
+        static::deleting(function (self $group) {
+            $components = $group->components()->pluck('id');
+            foreach (TextRecipient::where('component_group_id', $group->id)->get() as $person) {
+                $person->components()->syncWithoutDetaching($components);
+                $person->forceFill(['component_group_id' => null, 'all_services' => $components->isEmpty()])->save();
+            }
+            $group->components()->update(['component_group_id' => null]);
+        });
+    }
+
     /** @return HasMany<Component, $this> */
     public function components(): HasMany
     {

@@ -110,6 +110,9 @@ class TextMessageBodyTest extends TestCase
     public static function numbers(): array
     {
         return [
+            'the 0 of dialling at home' => ['+31 06 1234 5678', '+31612345678'],
+            'and written twice' => ['+4900 151 23456789', '+4915123456789'],
+            'a 0 that belongs to the number' => ['+225 01 02 03 04 05', '+2250102030405'],
             ['+31 6 12345678', '+31612345678'],
             ['0031 6-1234.5678', '+31612345678'],
             ['+44 (0) 7700 900123', '+447700900123'],

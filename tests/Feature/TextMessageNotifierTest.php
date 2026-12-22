@@ -173,9 +173,11 @@ class TextMessageNotifierTest extends TestCase
     public function test_a_text_is_claimed_before_it_is_sent_so_a_crash_or_a_second_run_sends_no_other(): void
     {
         $this->person(self::PHONE);
+        $this->person('+31687654321', 'Alex');
         $this->report();
         $second = 0;
-        // While the first run waits for Twilio, another one works through the same outbox.
+        // While the first run waits for Twilio, another one works through the same outbox:
+        // it leaves the first text alone, and the first run then leaves the second one alone.
         $this->twilio(function () use (&$second) {
             [$second] = app(TextNotifier::class)->sendPending();
 
@@ -183,8 +185,8 @@ class TextMessageNotifierTest extends TestCase
         });
         app(TextNotifier::class)->sendPending();
 
-        $this->assertSame(0, $second);
-        $this->assertCount(1, $this->texts());
+        $this->assertSame(1, $second);
+        $this->assertEqualsCanonicalizing([self::PHONE, '+31687654321'], array_column($this->texts(), 'To'));
 
         // A run that died after its claim: nobody knows whether the text left, so it stays at that.
         $this->twilio();
@@ -207,6 +209,24 @@ class TextMessageNotifierTest extends TestCase
         $this->notify();
 
         $this->assertCount(2, $this->texts());
+    }
+
+    public function test_a_note_on_an_incident_that_was_over_already_is_no_text(): void
+    {
+        // Over before texts were switched on, or before this person was added.
+        $incident = $this->report('Old one');
+        $this->update($incident, IncidentStatus::Resolved);
+        $this->travel(30)->days();
+        $this->person(self::PHONE);
+
+        $this->update($incident, IncidentStatus::Resolved);
+        $this->notify();
+        $this->assertSame([], $this->texts());
+
+        $this->update($incident, IncidentStatus::Investigating);
+        $this->update($incident, IncidentStatus::Resolved);
+        $this->notify();
+        $this->assertCount(1, $this->texts());
     }
 
     public function test_reopened_before_the_text_left_it_is_sent_at_the_real_end(): void

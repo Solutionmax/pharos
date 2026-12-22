@@ -95,7 +95,6 @@ class GroupController extends Controller
         // Components outlive their group: deleting a service must not silently
         // take a customer's uptime history with it.
         $orphans = $group->components()->count();
-        $group->components()->update(['component_group_id' => null]);
 
         $name = $group->name;
         $group->delete();
