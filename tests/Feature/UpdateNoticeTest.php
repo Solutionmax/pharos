@@ -12,6 +12,7 @@ use App\Services\UpdateNotice;
 use App\Services\Updater;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
@@ -960,7 +961,7 @@ class UpdateNoticeTest extends TestCase
         app(Updater::class)->latest();
         $this->travelTo(CarbonImmutable::parse('2033-02-01T00:00:00Z'));
         Cache::flush();
-        Http::swap(new \Illuminate\Http\Client\Factory);
+        Http::swap(new Factory);
         Http::fake(fn () => Http::response('Gone', 503));
 
         $this->assertNull(app(Updater::class)->latest());
