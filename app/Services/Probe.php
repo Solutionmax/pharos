@@ -25,8 +25,9 @@ use Illuminate\Support\Str;
  *
  * An HTTP check follows up to five redirects itself, one request at a time,
  * and every Location goes through the same SafeHttp check as the target before
- * anything is sent to it. Only a 2xx at the end of the chain is up: a site that
- * answers nothing but a redirect is judged by where the redirect leads.
+ * anything is sent to it. Only a 2xx at the end of the chain is up, or the codes
+ * the check was given (CheckRequest): a site that answers nothing but a redirect
+ * is judged by where the redirect leads, unless that redirect is what is asked for.
  */
 class Probe
 {
@@ -65,18 +66,25 @@ class Probe
     }
 
     /**
-     * GET the target and follow its redirects. A check only ever sends GET, so
-     * every hop is a GET too: what a browser does after a 303, or after a 301 or
-     * 302 to a POST, and what a 307 or 308 keeps.
+     * Ask the target and follow its redirects, with the method a browser would use for
+     * the next hop. The headers and the body of the check stay with the host they were
+     * filled in for: past the first hop to another host they are gone for good, also
+     * when the chain comes back.
      */
     protected function http(Check $check): ProbeResult
     {
+        if (! $check->requestIsReadable()) {
+            // Without its headers the answer would be about another request.
+            return new ProbeResult(false, null, 'The saved request options cannot be read', inconclusive: true);
+        }
         $start = microtime(true);
         // One budget for the whole chain: five redirects may not make a check five times as slow.
         $deadline = $start + $check->timeout_seconds;
         $private = $this->privateAllowed($check);
         $url = $check->target;
-        $seen = [$this->canonical($url)];
+        $method = $check->httpMethod();
+        $own = true;
+        $seen = [$method.' '.$this->canonical($url)];
         $expiry = null;
 
         for ($redirects = 0; ; $redirects++) {
@@ -85,7 +93,7 @@ class Probe
             } catch (\RuntimeException $e) {
                 return new ProbeResult(false, null, $redirects === 0 ? $this->refusal($e) : $this->redirectRefusal($e));
             }
-            $sent = $this->send($request, $url, $check, $start, $deadline);
+            $sent = $this->send($request, $method, $url, $check, $own, $start, $deadline);
             if ($sent instanceof ProbeResult) {
                 return $sent;
             }
@@ -101,21 +109,49 @@ class Probe
             }
 
             $locations = $response->toPsrResponse()->getHeader('Location');
-            if (! in_array($response->status(), self::REDIRECT_CODES, true) || $locations === []) {
+            if (CheckRequest::accepts($check->accepted_codes, $response->status()) || ! in_array($response->status(), self::REDIRECT_CODES, true) || $locations === []) {
                 return $this->judge($check, $response, $expiry, $this->elapsed($start), $url, $redirects);
             }
             if ($redirects === self::MAX_REDIRECTS) {
                 return new ProbeResult(false, $this->elapsed($start), 'Too many redirects');
             }
+            $from = $url;
             $url = count($locations) === 1 ? $this->redirectTarget($url, trim($locations[0])) : null;
             if ($url === null) {
                 return new ProbeResult(false, $this->elapsed($start), 'Redirect refused: target is invalid');
             }
-            if (in_array($url, $seen, true)) {
+            $method = $this->nextMethod($method, $response->status());
+            $own = $own && CheckRequest::sameHost($from, $url);
+            if (! $own && CheckRequest::hasBody($method) && $check->request_body !== null) {
+                return new ProbeResult(false, $this->elapsed($start), 'Redirect refused: the body does not go to another host');
+            }
+            if (in_array($method.' '.$url, $seen, true)) {
                 return new ProbeResult(false, $this->elapsed($start), 'Redirect loop');
             }
-            $seen[] = $url;
+            $seen[] = $method.' '.$url;
         }
+    }
+
+    /** What a browser sends after this redirect: a 303 turns into a GET, a 301 or 302 only a POST, a 307 or 308 nothing. */
+    protected function nextMethod(string $method, int $status): string
+    {
+        $becomesGet = ($status === 303 && $method !== 'HEAD') || ($method === 'POST' && in_array($status, [301, 302], true));
+
+        return $becomesGet ? 'GET' : $method;
+    }
+
+    /**
+     * Our own headers with those of the check over them, by name: two User-Agents would both be sent.
+     *
+     * @return array<string, string>
+     */
+    protected function headers(Check $check, bool $own): array
+    {
+        $ours = ['User-Agent' => 'Pharos/1.0 (status monitor)', 'Accept-Encoding' => 'identity'];
+        $theirs = $own ? array_column($check->request_headers ?? [], 'value', 'name') : [];
+        $names = array_map('strtolower', array_keys($theirs));
+
+        return array_filter($ours, fn (string $name) => ! in_array(strtolower($name), $names, true), ARRAY_FILTER_USE_KEY) + $theirs;
     }
 
     /** The address a request connects to: the one SafeHttp pinned, or the IP literal in its URL. */
@@ -132,13 +168,21 @@ class Probe
      *
      * @return array{0: Response, 1: Carbon|null}|ProbeResult the answer and its certificate expiry, or the failed result
      */
-    protected function send(PendingRequest $request, string $url, Check $check, float $start, float $deadline): array|ProbeResult
+    protected function send(PendingRequest $request, string $method, string $url, Check $check, bool $own, float $start, float $deadline): array|ProbeResult
     {
         $expiry = null;
         $realTransfer = false;
         try {
+            $limits = TransferLimits::options(self::MAX_BODY, $check->timeout_seconds, $deadline);
+            if ($method === 'HEAD') {
+                // The length in the answer is that of the page it does not send.
+                unset($limits['on_headers']);
+            }
+            if ($own && CheckRequest::hasBody($method) && $check->request_body !== null) {
+                $request = $request->withBody($check->request_body, $check->request_content_type ?? CheckRequest::CONTENT_TYPES[0]);
+            }
             $response = $request
-                ->withOptions(TransferLimits::options(self::MAX_BODY, $check->timeout_seconds, $deadline))
+                ->withOptions($limits)
                 ->withOptions([
                     'curl' => [CURLOPT_CERTINFO => true],
                     'decode_content' => false,
@@ -150,8 +194,8 @@ class Probe
                         }
                     },
                 ])
-                ->withHeaders(['User-Agent' => 'Pharos/1.0 (status monitor)', 'Accept-Encoding' => 'identity'])
-                ->get($url);
+                ->withHeaders($this->headers($check, $own))
+                ->send($method, $url);
         } catch (\Throwable $e) {
             return new ProbeResult(false, $this->elapsed($start), $this->reason($e));
         }
@@ -165,15 +209,15 @@ class Probe
         return [$response, $expiry];
     }
 
-    /** The last answer of the chain decides: up only for a 2xx with the expected text. */
+    /** The last answer of the chain decides: up only for an accepted code with the expected text. */
     protected function judge(Check $check, Response $response, ?Carbon $expiry, int $ms, string $url, int $redirects): ProbeResult
     {
         $code = $response->status();
-        $ok = $code >= 200 && $code < 300;
+        $ok = CheckRequest::accepts($check->accepted_codes, $code);
         // Where the chain ended, so the check history shows a site that moved.
         $where = $redirects === 0 ? '' : ', '.$this->redirectedTo($url, $redirects);
         if ($ok && $check->expected_keyword !== null && $check->expected_keyword !== '' && ! str_contains($response->body(), $check->expected_keyword)) {
-            return new ProbeResult(false, $ms, 'Expected text is missing'.$where, $expiry);
+            return new ProbeResult(false, $ms, 'Expected text is missing'.$where, $expiry, httpStatus: $code);
         }
         $message = match (true) {
             $expiry !== null && $expiry <= now()->addDays(14) => 'TLS certificate expires '.$expiry->toDateString(),
@@ -181,7 +225,7 @@ class Probe
             default => "HTTP $code".$where,
         };
 
-        return new ProbeResult($ok, $ms, $message, $expiry, $ok && $expiry && $expiry <= now()->addDays(3));
+        return new ProbeResult($ok, $ms, $message, $expiry, $ok && $expiry && $expiry <= now()->addDays(3), httpStatus: $code);
     }
 
     /**

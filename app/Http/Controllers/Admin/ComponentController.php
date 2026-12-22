@@ -8,22 +8,37 @@ use App\Http\Controllers\Controller;
 use App\Models\Check;
 use App\Models\Component;
 use App\Models\ComponentGroup;
+use App\Models\ProbeLocation;
+use App\Models\User;
 use App\Services\AutoIncidents;
 use App\Services\CheckHistory;
+use App\Services\CheckRequest;
+use App\Services\CheckTrial;
 use App\Services\LatencyHistory;
 use App\Services\PageContext;
 use App\Services\PageUrls;
 use App\Services\PrivateTargets;
+use App\Services\Probe;
 use App\Services\ServerAgents;
 use App\Services\ServerChart;
 use App\Services\Uptime;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator as FormValidator;
 
 class ComponentController extends Controller
 {
+    /** The fields that decide what a check does, for a run that saves nothing. */
+    private const CHECK_FIELDS = [
+        'check_type', 'check_target', 'expected_keyword', 'dns_type', 'dns_expected',
+        'request_method', 'request_content_type', 'request_body', 'accepted_codes', 'header_names', 'header_names.*', 'header_values', 'header_values.*',
+    ];
+
     public function __construct(protected Uptime $uptime) {}
 
     public function index()
@@ -125,11 +140,10 @@ class ComponentController extends Controller
     public function store(Request $request)
     {
         $data = $this->validated($request);
-        $savedByAdmin = (bool) $request->user()?->isAdmin();
 
-        $component = DB::transaction(function () use ($data, $savedByAdmin) {
+        $component = DB::transaction(function () use ($data, $request) {
             $component = Component::create($this->componentAttributes($data));
-            $this->syncCheck($component, $data, $savedByAdmin);
+            $this->syncCheck($component, $data, $request->user());
 
             return $component;
         });
@@ -147,11 +161,10 @@ class ComponentController extends Controller
     public function update(Request $request, Component $component)
     {
         $data = $this->validated($request, $component);
-        $savedByAdmin = (bool) $request->user()?->isAdmin();
 
-        DB::transaction(function () use ($component, $data, $savedByAdmin) {
+        DB::transaction(function () use ($component, $data, $request) {
             $component->update($this->componentAttributes($data));
-            $this->syncCheck($component, $data, $savedByAdmin);
+            $this->syncCheck($component, $data, $request->user());
             // Without a limit nothing judges the speed any more, so nothing would ever close it.
             if ($component->check()->value('slow_ms') === null) {
                 AutoIncidents::close($component, ['slow:'], 'Closed because the slow limit was removed. This incident could not resolve itself any more.');
@@ -195,22 +208,69 @@ class ComponentController extends Controller
             ->with('status', __('Component :name deleted, along with its history.', ['name' => $name]));
     }
 
-    protected function validated(Request $request, ?Component $component = null): array
+    /** Runs the check in the form once and says what came back. Nothing is saved, nothing changes. */
+    public function tryCheck(Request $request): JsonResponse
     {
-        return $request->validate(
-            $this->rules($request, $component),
+        // For the saved header values and what an administrator approved; looked up on this page only.
+        $saved = $request->filled('component') ? Component::with('check')->findOrFail($request->integer('component'))->check : null;
+        $data = $this->validated($request, $saved?->component, trying: true);
+        $check = new Check($this->checkAttributes($data, $saved, $request->user()) + ['timeout_seconds' => ($saved ?? new Check)->timeout_seconds]);
+
+        return response()->json(CheckTrial::describe($check, app(Probe::class)->run($check)));
+    }
+
+    /** @return array<string, mixed> */
+    protected function validated(Request $request, ?Component $component = null, bool $trying = false): array
+    {
+        $rules = $this->rules($request, $component, $trying);
+
+        return Validator::make(
+            $request->all(),
+            $trying ? ['source' => ['required', Rule::in(['check'])]] + Arr::only($rules, self::CHECK_FIELDS) : $rules,
             [
                 'check_target.required' => __('A built in check needs something to contact.'),
                 'check_target.url' => __('An HTTP check needs a full URL, starting with http:// or https://.'),
                 'check_target.regex' => __('A TCP check needs host:port, for example mail.example.net:993.'),
+                'expected_keyword.prohibited' => __('A HEAD request gets no page back, so there is no text to look for. Pick another method or leave Expected HTTP text empty.'),
             ],
             // The names on the form, not "slow ms" or "dns expected".
             array_map('__', [
                 'check_interval' => 'Interval (seconds)', 'slow_ms' => 'Slow above (ms)', 'slow_runs' => 'Slow checks in a row',
                 'dns_expected' => 'Expected DNS value', 'dns_type' => 'DNS record type', 'expected_keyword' => 'Expected HTTP text',
                 'check_target' => 'Target', 'slow_status' => 'Then show', 'component_group_id' => 'Group', 'link' => 'Link',
+                'request_method' => 'Method', 'request_content_type' => 'Content type', 'request_body' => 'Body', 'accepted_codes' => 'Counts as up',
+                'header_names' => 'Headers', 'header_values' => 'Headers', 'header_names.*' => 'Header name', 'header_values.*' => 'Header value',
             ]),
-        );
+        )->after(fn (FormValidator $validator) => $this->checkRequestOptions($validator, $request, $component?->check, $trying))->validate();
+    }
+
+    /** What the rules per field cannot see: the headers as pairs, and what the request as a whole may do. */
+    protected function checkRequestOptions(FormValidator $validator, Request $request, ?Check $saved, bool $trying): void
+    {
+        $errors = $validator->errors();
+        if ($request->input('source') !== 'check' || $request->input('check_type', 'http') !== 'http'
+            || $errors->hasAny(['check_type', 'check_target', 'header_names', 'header_names.*', 'header_values', 'header_values.*'])) {
+            return;
+        }
+        $target = (string) $request->input('check_target');
+        foreach (CheckRequest::headerProblems($request->all(), $saved, $target) as $field => $problem) {
+            $errors->add($field, $problem);
+        }
+        if ($trying || $errors->hasAny(['header_names', 'header_names.*', 'header_values.*', 'request_method', 'request_body', 'request_content_type', 'accepted_codes'])) {
+            return;
+        }
+        $check = new Check(['type' => CheckType::Http, 'target' => $target] + CheckRequest::columns($request->all(), $saved, $target, $request->user()?->id));
+
+        // What an administrator approved on a private address is that request, not any request there.
+        if ($saved?->allow_private && $saved->target === $target && ! PrivateTargets::mayChoose($request->user()) && ! CheckRequest::sendsTheSame($saved, $check)
+            && ($problem = PrivateTargets::problem((string) PrivateTargets::host('http', $target))) !== null) {
+            $errors->add('check_target', $problem);
+        }
+        // Whoever holds the key of a location reads what it is sent, so it would never get these values.
+        $refused = $saved?->locations()->where('enabled', true)->get()->first(fn (ProbeLocation $location) => ! $location->mayHaveValuesOf($check));
+        if ($refused !== null) {
+            $errors->add('header_names', __('The probe location :name belongs to someone else, so it may not have this header value. Remove that location first, or have an installation administrator add it.', ['name' => $refused->name]));
+        }
     }
 
     /**
@@ -218,7 +278,7 @@ class ComponentController extends Controller
      * happily saves "192.168.1.8:5000" as an HTTP check — which can never
      * succeed, and reports it as an outage of a service that is running.
      */
-    protected function rules(Request $request, ?Component $component = null): array
+    protected function rules(Request $request, ?Component $component = null, bool $trying = false): array
     {
         $rules = [
             'name' => ['required', 'string', 'max:255'],
@@ -233,7 +293,7 @@ class ComponentController extends Controller
             'show_uptime' => ['sometimes', 'boolean'],
             // A container component only comes from the picker on its server, and stays one.
             'source' => ['required', $component?->container ? Rule::in(['docker']) : Rule::in(['manual', 'check', 'kuma', 'webhook', 'heartbeat', 'upstream', 'agent'])],
-            'check_type' => ['nullable', Rule::in(array_column(CheckType::cases(), 'value'))],
+            'check_type' => ['nullable', Rule::in(array_diff(array_column(CheckType::cases(), 'value'), $request->input('source') === 'check' ? CheckType::pushedValues() : []))],
             'check_target' => ['nullable', 'string', 'max:255'],
             'check_interval' => ['nullable', 'integer', 'min:30', 'max:86400'],
             'expected_keyword' => ['nullable', 'string', 'max:1000'],
@@ -261,10 +321,35 @@ class ComponentController extends Controller
             $rules['check_target'] = $request->input('check_type') === 'tcp'
                 ? ['bail', 'required', 'string', 'max:255', 'regex:/^[A-Za-z0-9._-]+:\d{1,5}$/']
                 : ['bail', 'required', 'url:http,https', 'max:255'];
-            $rules['check_target'][] = $this->privateTargetRule($request, $component);
+            // Trying asks the same rules at the moment it runs, and names no address when they say no.
+            if (! $trying) {
+                $rules['check_target'][] = $this->privateTargetRule($request, $component);
+            }
+            if ($request->input('check_type', 'http') === 'http') {
+                return $this->requestRules($request) + $rules;
+            }
         }
 
         return $rules;
+    }
+
+    /** @return array<string, mixed> */
+    protected function requestRules(Request $request): array
+    {
+        return [
+            'request_method' => ['nullable', Rule::in(CheckRequest::METHODS)],
+            'request_content_type' => ['nullable', Rule::in(CheckRequest::CONTENT_TYPES)],
+            'request_body' => ['nullable', 'string', fn (string $attribute, mixed $value, \Closure $fail) => CheckRequest::validBody((string) $value)
+                ? null : $fail(__('The body has to be text of at most :max bytes.', ['max' => CheckRequest::MAX_BODY_BYTES]))],
+            'accepted_codes' => ['nullable', 'string', 'max:255', fn (string $attribute, mixed $value, \Closure $fail) => CheckRequest::validCodes((string) $value)
+                ? null : $fail(__('Use status codes from 100 to 599, or a whole range such as 2xx. Put a comma between them.'))],
+            'header_names' => ['nullable', 'array'],
+            'header_names.*' => ['nullable', 'string'],
+            'header_values' => ['nullable', 'array'],
+            'header_values.*' => ['nullable', 'string'],
+            // HEAD answers without a page, so there is no text to find.
+            'expected_keyword' => ['nullable', 'string', 'max:1000', Rule::prohibitedIf($request->input('request_method') === 'HEAD')],
+        ];
     }
 
     /** The highest slow limit in milliseconds that the check's timeout still lets through. */
@@ -326,7 +411,7 @@ class ComponentController extends Controller
     }
 
     /** A component whose source is not a check must not keep a stale one around. */
-    protected function syncCheck(Component $component, array $data, bool $savedByAdmin = false): void
+    protected function syncCheck(Component $component, array $data, ?User $savedBy = null): void
     {
         // The picker on the server owns a container's check; the form leaves it alone.
         if ($data['source'] === 'docker') {
@@ -348,44 +433,52 @@ class ComponentController extends Controller
             return;
         }
 
-        $isHeartbeat = $data['source'] === 'heartbeat';
+        $check = $this->checkAttributes($data, $component->check, $savedBy);
 
-        $target = $isHeartbeat
-            ? ($component->check?->target ?: 'hb_'.Str::random(24))
-            : ($data['check_target'] ?? '');
-
-        if (! $isHeartbeat && $target === '') {
+        if ($check['target'] === '') {
             $component->check?->delete();
 
             return;
         }
 
-        $type = $isHeartbeat ? CheckType::Heartbeat : CheckType::from($data['check_type'] ?? 'http');
-        // Set by an installation administrator, private networks are fine at run
-        // time too. An editor keeps that only while the target stays the same.
-        $allowPrivate = $savedByAdmin || ($component->check?->allow_private && $this->keepsCheckTarget($component->check, $type->value, $target));
         // Another kind of check starts afresh: a heartbeat would otherwise count its
         // silence from the last run of the HTTP check it replaced.
-        $fresh = $component->check !== null && $component->check->type !== $type
+        $fresh = $component->check !== null && $component->check->type !== $check['type']
             ? ['last_run_at' => null, 'consecutive_failures' => 0, 'consecutive_successes' => 0]
             : [];
 
-        Check::updateOrCreate(
-            ['component_id' => $component->id],
-            $fresh + [
-                'type' => $type,
-                'target' => $target,
-                'allow_private' => $allowPrivate,
-                'interval_seconds' => $data['check_interval'] ?? 60,
-                'expected_keyword' => ($data['check_type'] ?? '') === 'http' ? ($data['expected_keyword'] ?? null) : null,
-                'dns_type' => ($data['check_type'] ?? '') === 'dns' ? ($data['dns_type'] ?? null) : null,
-                'dns_expected' => ($data['check_type'] ?? '') === 'dns' ? ($data['dns_expected'] ?? null) : null,
-                // A DNS lookup and a heartbeat have no response time worth a limit.
-                'slow_ms' => in_array($type, [CheckType::Http, CheckType::Tcp], true) ? ($data['slow_ms'] ?? null) : null,
-                'slow_runs' => $data['slow_runs'] ?? 3,
-                'slow_status' => (int) ($data['slow_status'] ?? ComponentStatus::PerformanceIssues->value),
-                'enabled' => true,
-            ],
-        );
+        Check::updateOrCreate(['component_id' => $component->id], $fresh + $check + ['enabled' => true]);
+    }
+
+    /**
+     * The check in the form, to save it or to try it.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    protected function checkAttributes(array $data, ?Check $saved, ?User $savedBy): array
+    {
+        $isHeartbeat = $data['source'] === 'heartbeat';
+        $type = $isHeartbeat ? CheckType::Heartbeat : CheckType::from($data['check_type'] ?? 'http');
+        $target = $isHeartbeat ? ($saved?->target ?: 'hb_'.Str::random(24)) : ($data['check_target'] ?? '');
+        $isDns = $type === CheckType::Dns;
+
+        $check = [
+            'type' => $type,
+            'target' => $target,
+            'interval_seconds' => $data['check_interval'] ?? 60,
+            'expected_keyword' => $type === CheckType::Http ? ($data['expected_keyword'] ?? null) : null,
+            'dns_type' => $isDns ? ($data['dns_type'] ?? null) : null,
+            'dns_expected' => $isDns ? ($data['dns_expected'] ?? null) : null,
+            // A DNS lookup and a heartbeat have no response time worth a limit.
+            'slow_ms' => in_array($type, [CheckType::Http, CheckType::Tcp], true) ? ($data['slow_ms'] ?? null) : null,
+            'slow_runs' => $data['slow_runs'] ?? 3,
+            'slow_status' => (int) ($data['slow_status'] ?? ComponentStatus::PerformanceIssues->value),
+        ] + ($type === CheckType::Http ? CheckRequest::columns($data, $saved, $target, $savedBy?->id) : CheckRequest::none());
+
+        // Set by an installation administrator, private networks are fine at run time too.
+        // An editor keeps that only while the check goes to the same target with the same request.
+        return $check + ['allow_private' => $savedBy?->isAdmin()
+            || ($saved?->allow_private && $this->keepsCheckTarget($saved, $type->value, $target) && CheckRequest::sendsTheSame($saved, new Check($check)))];
     }
 }

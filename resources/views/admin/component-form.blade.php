@@ -14,6 +14,7 @@
 @endphp
 @push('head-assets')
 <link rel="stylesheet" href="{{ asset('assets/pharos-agent.css') }}?v={{ @filemtime(public_path('assets/pharos-agent.css')) }}">
+<link rel="stylesheet" href="{{ asset('assets/pharos-check.css') }}?v={{ @filemtime(public_path('assets/pharos-check.css')) }}">
 @endpush
 @include('partials.pagehead', [
   'title' => $component->exists ? __('Edit :name', ['name' => $component->name]) : 'Add a component',
@@ -148,7 +149,7 @@
           <span class="lblrow"><label for="check_type">{{ __('Check') }}</label>
             @include('partials.tip', ['text' => 'HTTP GET fetches the URL, follows up to five redirects and counts a 2xx answer as up. TCP port only opens a socket: for mail, databases, anything without a web page.'])</span>
           <select id="check_type" name="check_type">
-            <option value="http" @selected(old('check_type', $check?->type->value) === 'http')>{{ __('HTTP GET') }}</option>
+            <option value="http" @selected(old('check_type', $check?->type->value) === 'http')>{{ __('HTTP') }}</option>
             <option value="dns" @selected(old('check_type', $check?->type->value) === 'dns')>{{ __('DNS record') }}</option>
             <option value="tcp" @selected(old('check_type', $check?->type->value) === 'tcp')>{{ __('TCP port') }}</option>
           </select>
@@ -200,6 +201,8 @@
         <div class="field" data-kind-for="dns" {{ $onlyKind('dns') }}><label for="dns_type">{{ __('DNS record type') }}</label><select id="dns_type" name="dns_type">@foreach (['A','AAAA','CNAME','MX','TXT'] as $type)<option @selected(old('dns_type',$check?->dns_type)===$type)>{{ $type }}</option>@endforeach</select></div>
         <div class="field" data-kind-for="dns" {{ $onlyKind('dns') }}><label for="dns_expected">{{ __('Expected DNS value') }}</label><input id="dns_expected" name="dns_expected" maxlength="1000" value="{{ old('dns_expected',$check?->dns_expected) }}"><span class="help">{{ __('For MX use priority and hostname, for example 10 mail.example.net.') }}</span></div>
       </div>
+      @include('admin.partials.request-options')
+      <div class="ck-try" data-try="{{ \App\Support\BrowserUrl::route('admin.components.try', []) }}" hidden><button class="btn ghost" type="button">{{ __('Try it now') }}</button><span class="ck-res" data-try-result role="status"><span class="op-dim">{{ __('Runs this check once with what is filled in. Nothing is saved.') }}</span></span></div>
       <div class="fields">
         <div class="field"><label for="slow_ms">{{ __('Slow above (ms)') }}</label><input id="slow_ms" name="slow_ms" type="number" min="1" max="{{ \App\Http\Controllers\Admin\ComponentController::slowLimitMax($check) }}" value="{{ old('slow_ms', $check?->slow_ms) }}"><span class="help">{{ __('Optional, for HTTP and TCP. An answer slower than this counts as slow, not as down.') }}</span></div>
         <div class="field"><label for="slow_runs">{{ __('Slow checks in a row') }}</label><input id="slow_runs" name="slow_runs" type="number" min="1" max="20" value="{{ old('slow_runs', $check?->slow_runs ?? 3) }}"><span class="help">{{ __('One slow answer changes nothing. This many in a row does.') }}</span></div>
@@ -233,6 +236,7 @@
   </div>
 </form>
 
+@include('admin.partials.request-options-script')
 @if ($component->serverAgent)
   {{-- Outside the component form: a form inside a form is invalid HTML. --}}
   <form method="POST" action="{{ \App\Services\PageUrls::route('admin.components.agent-key', $component) }}" id="agent-key-form"

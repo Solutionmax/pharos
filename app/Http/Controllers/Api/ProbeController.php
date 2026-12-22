@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ProbeJob;
 use App\Models\ProbeLocation;
 use App\Models\ProbeSample;
+use App\Services\CheckRequest;
 use App\Services\PageContext;
 use App\Services\PrivateTargets;
 use Illuminate\Http\Request;
@@ -30,6 +31,7 @@ class ProbeController extends Controller
     public function jobs(Request $request)
     {
         $location = $this->location($request);
+        $location->rememberFeatures((string) $request->header('Pharos-Probe-Features'));
 
         return app(PageContext::class)->run($location->status_page_id, fn () => DB::transaction(function () use ($location) {
             // Serialize claims per credential. Issue only when a serial worker is ready.
@@ -39,6 +41,9 @@ class ProbeController extends Controller
                 ->leftJoinSub($last, 'last_job', fn ($join) => $join->on('checks.id', '=', 'last_job.check_id'))
                 ->orderBy('last_job.last_issued_at')->orderBy('checks.id')->limit(100)->get(['checks.*']);
             foreach ($checks as $check) {
+                if ($location->obstacle($check) !== null) {
+                    continue;
+                }
                 $recent = ProbeJob::where('check_id', $check->id)->where('probe_location_id', $location->id)
                     ->where(fn ($q) => $q->where('created_at', '>', now()->subSeconds($check->interval_seconds))
                         ->orWhere(fn ($pending) => $pending->whereNull('consumed_at')->where('expires_at', '>', now())))->exists();
@@ -47,8 +52,11 @@ class ProbeController extends Controller
                 }
                 $job = ProbeJob::create(['id' => (string) Str::uuid(), 'check_id' => $check->id, 'probe_location_id' => $location->id, 'expires_at' => now()->addMinutes(2)]);
 
-                // The location applies the same private network rule as this hub.
-                return response()->json(['jobs' => [['id' => $job->id, 'type' => $check->type->value, 'target' => $check->target, 'timeout_seconds' => min(30, $check->timeout_seconds), 'expected_keyword' => $check->expected_keyword, 'dns_type' => $check->dns_type, 'dns_expected' => $check->dns_expected, 'allow_private' => PrivateTargets::allowed((bool) $check->allow_private)]]]);
+                $options = CheckRequest::forLocation($check);
+
+                // The location applies the same private network rule as this hub. The request options
+                // can hold a secret, so nothing on the way keeps a copy.
+                return response()->json(['jobs' => [['id' => $job->id, 'type' => $check->type->value, 'target' => $check->target, 'timeout_seconds' => min(30, $check->timeout_seconds), 'expected_keyword' => $check->expected_keyword, 'dns_type' => $check->dns_type, 'dns_expected' => $check->dns_expected, 'allow_private' => PrivateTargets::allowed((bool) $check->allow_private)] + ($options === null ? [] : ['request' => $options])]], 200, ['Cache-Control' => 'no-store']);
             }
 
             return response()->json(['jobs' => []]);

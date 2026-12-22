@@ -16,7 +16,7 @@
             <p class="op-dim">{{ __('Last connected') }}: {{ $location->last_seen_at?->diffForHumans() ?? __('Never') }}</p>
             <div class="probe-results">
               @foreach ($location->checks as $check)
-                <div><strong>{{ $check->component?->name }}</strong><span>{{ $check->quorum_summary ?? __('Waiting for results') }}</span></div>
+                <div><strong>{{ $check->component?->name }}</strong><span>{{ $location->obstacle($check) ?? $check->quorum_summary ?? __('Waiting for results') }}</span></div>
               @endforeach
             </div>
             <form method="post" action="{{ \App\Services\PageUrls::route('admin.locations.destroy', $location) }}">@csrf @method('DELETE')<button class="btn danger op-sm">{{ __('Remove location') }}</button></form>

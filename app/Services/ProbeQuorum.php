@@ -3,13 +3,15 @@
 namespace App\Services;
 
 use App\Models\Check;
+use App\Models\ProbeLocation;
 use App\Models\ProbeSample;
 
 class ProbeQuorum
 {
     public function combine(Check $check, ProbeResult $local): ProbeResult
     {
-        $locations = $check->locations()->where('enabled', true)->get();
+        // One that cannot run this check has no vote, or the others would wait for it for ever.
+        $locations = $check->locations()->where('enabled', true)->get()->filter(fn (ProbeLocation $location) => $location->obstacle($check) === null);
         if ($locations->isEmpty()) {
             return $local;
         }

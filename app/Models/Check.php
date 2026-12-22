@@ -3,14 +3,20 @@
 namespace App\Models;
 
 use App\Casts\LocalTime;
+use App\Casts\Sealed;
 use App\Enums\CheckType;
 use App\Enums\ComponentStatus;
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\LocalTimestamps;
+use App\Services\CheckRequest;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
+/**
+ * @property list<array{name: string, value: string, by: int|null}>|null $request_headers
+ * @property string|null $request_body
+ */
 class Check extends Model
 {
     use Auditable, LocalTimestamps;
@@ -19,6 +25,9 @@ class Check extends Model
     protected $auditIgnore = ['last_run_at', 'consecutive_failures', 'consecutive_successes', 'last_status', 'last_error', 'next_run_at', 'tls_notice'];
 
     protected $guarded = [];
+
+    /** Header values are secrets, and a body can hold one: never part of a model turned into JSON. */
+    protected $hidden = ['request_headers', 'request_body'];
 
     protected $attributes = [
         'interval_seconds' => 60,
@@ -38,6 +47,9 @@ class Check extends Model
         'slow_status' => ComponentStatus::class,
         // Saved by an installation administrator: may reach private networks.
         'allow_private' => 'boolean',
+        // [{name, value, by: the user who typed the value}]
+        'request_headers' => Sealed::class,
+        'request_body' => Sealed::class,
         'last_run_at' => LocalTime::class,
         'created_at' => LocalTime::class,
         'updated_at' => LocalTime::class,
@@ -53,6 +65,23 @@ class Check extends Model
     public function locations(): BelongsToMany
     {
         return $this->belongsToMany(ProbeLocation::class, 'check_probe_location');
+    }
+
+    public function httpMethod(): string
+    {
+        return $this->request_method ?? 'GET';
+    }
+
+    /** Anything beyond the plain GET that counts a 2xx as up. */
+    public function hasRequestOptions(): bool
+    {
+        return array_filter(array_intersect_key($this->getAttributes(), CheckRequest::none()), fn ($value) => $value !== null) !== [];
+    }
+
+    /** False when APP_KEY changed after the headers or the body were saved: they are there, and nobody can read them. */
+    public function requestIsReadable(): bool
+    {
+        return collect(['request_headers', 'request_body'])->every(fn (string $key) => ($this->getAttributes()[$key] ?? null) === null || $this->getAttribute($key) !== null);
     }
 
     /** Due when it has never run, or the interval has elapsed. */

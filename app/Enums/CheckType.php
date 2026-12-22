@@ -14,7 +14,7 @@ enum CheckType: string
     public function label(): string
     {
         return match ($this) {
-            self::Http => 'HTTP GET',
+            self::Http => 'HTTP',
             self::Tcp => 'TCP port',
             self::Dns => 'DNS record',
             self::Heartbeat => 'Heartbeat',

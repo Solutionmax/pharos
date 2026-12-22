@@ -18,6 +18,10 @@ class CheckMessages
         $reason = (string) $result->message;
         $replace = ['service' => $check->component->name, 'seconds' => $check->timeout_seconds];
 
+        // A 2xx that is not on the list of the check: an answer, only not the one that was asked for.
+        if (preg_match('/^HTTP 2\d\d(?:,|$)/', $reason) === 1) {
+            return self::say(':service answered, but without the content we expect. We are looking into it.', $replace);
+        }
         // "HTTP 404" or, after redirects, "HTTP 404, redirected to …".
         if (preg_match('/^HTTP (\d{3})(?:,|$)/', $reason, $match) === 1) {
             return self::say(':service answered with an error (HTTP :code). We are looking into it.', $replace + ['code' => $match[1]]);
@@ -57,8 +61,8 @@ class CheckMessages
         $replace = ['component' => $check->component->name];
 
         return match (true) {
-            preg_match('/^HTTP \d{3}(?:,|$)/', $reason) === 1 => self::say(':component returns errors', $replace),
-            str_starts_with($reason, 'Expected text is missing') => self::say(':component shows unexpected content', $replace),
+            preg_match('/^HTTP [^2]\d\d(?:,|$)/', $reason) === 1 => self::say(':component returns errors', $replace),
+            str_starts_with($reason, 'Expected text is missing') || str_starts_with($reason, 'HTTP 2') => self::say(':component shows unexpected content', $replace),
             $reason === 'Expected DNS record is missing' => self::say(':component DNS record is wrong', $replace),
             $reason === 'Never reported in' || str_starts_with($reason, 'No heartbeat since') => self::say(':component missed its check in', $replace),
             in_array($reason, ['No report from the agent', 'No report from the server', 'Docker did not answer'], true) => self::say(':component stopped reporting', $replace),

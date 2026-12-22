@@ -3114,10 +3114,22 @@
           "Probe locations"
         ],
         "summary": "Fetch the next check to run",
-        "description": "For another Pharos installation acting as a probe location of this one. Returns at most one job, or none when no check is due. Only at the first page address; the location's token decides the page. Rate limit: 120 requests a minute per calling address.",
+        "description": "For another Pharos installation acting as a probe location of this one. Returns at most one job, or none when no check is due. A check with request options is only handed to a location that announces it can run them, and its header values only to a location of an installation administrator or of the person who saved them. Only at the first page address; the location's token decides the page. Rate limit: 120 requests a minute per calling address.",
         "security": [
           {
             "probeToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Pharos-Probe-Features",
+            "in": "header",
+            "required": false,
+            "description": "What this location can do, separated by commas. `request`: it applies the request options of an HTTP check. Without it such a check is not handed out.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "request"
           }
         ],
         "responses": {
@@ -5068,6 +5080,61 @@
           },
           "allow_private": {
             "type": "boolean"
+          },
+          "request": {
+            "type": "object",
+            "description": "Only there for an HTTP check with request options. Treat it as a secret: do not store or log it.",
+            "properties": {
+              "method": {
+                "type": "string",
+                "enum": [
+                  "GET",
+                  "HEAD",
+                  "POST",
+                  "PUT"
+                ]
+              },
+              "headers": {
+                "type": "array",
+                "maxItems": 10,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "body": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "content_type": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "application/json",
+                  "application/x-www-form-urlencoded",
+                  "text/plain",
+                  null
+                ]
+              },
+              "accepted_codes": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Status codes and ranges that count as up, for example `2xx,401`. Null: any 2xx."
+              }
+            }
           }
         }
       }
