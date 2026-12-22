@@ -954,6 +954,19 @@ class UpdateNoticeTest extends TestCase
         $this->assertSame('support-ended', $this->banner($this->page($second))->getAttribute('data-upd'));
     }
 
+    public function test_the_end_of_support_stays_known_when_the_release_server_is_gone(): void
+    {
+        $this->publish(['support_until' => '2032-12']);
+        app(Updater::class)->latest();
+        $this->travelTo(CarbonImmutable::parse('2033-02-01T00:00:00Z'));
+        Cache::flush();
+        Http::swap(new \Illuminate\Http\Client\Factory);
+        Http::fake(fn () => Http::response('Gone', 503));
+
+        $this->assertNull(app(Updater::class)->latest());
+        $this->assertTrue(app(UpdateNotice::class)->support()['ended']);
+    }
+
     public function test_the_last_day_of_the_support_month_still_counts(): void
     {
         config(['pharos.version' => '1.4.3']);

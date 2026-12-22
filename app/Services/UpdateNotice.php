@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Setting;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -141,7 +142,7 @@ class UpdateNotice
      */
     public function support(): ?array
     {
-        $until = Updater::supportUntil($this->updater->latest()['support_until'] ?? null);
+        $until = Updater::supportUntil($this->updater->latest()['support_until'] ?? Setting::get(Updater::SUPPORT_KEY));
 
         if ($until === null) {
             return null;

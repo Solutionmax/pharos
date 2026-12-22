@@ -548,7 +548,12 @@ class SelfUpdater
 
         // The lock is ours, so a work folder that is still here belongs to an update that was killed.
         foreach (glob(storage_path('app/update-????????'), GLOB_ONLYDIR) ?: [] as $left) {
-            File::deleteDirectory($left);
+            try {
+                File::deleteDirectory($left);
+            } catch (\Throwable $e) {
+                // One that belongs to another user stays: it is in nobody's way.
+                Log::warning('An old update folder could not be removed', ['folder' => $left, 'error' => $e->getMessage()]);
+            }
         }
 
         $work = storage_path('app/update-'.Str::random(8));

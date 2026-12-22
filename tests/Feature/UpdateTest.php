@@ -6,6 +6,7 @@ use App\Models\AuditEntry;
 use App\Models\User;
 use App\Services\SelfUpdater;
 use App\Services\Updater;
+use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
@@ -483,6 +484,28 @@ class UpdateTest extends TestCase
         } finally {
             File::deleteDirectory($left);
             File::deleteDirectory($other);
+        }
+    }
+
+    public function test_a_left_folder_that_cannot_be_removed_does_not_stop_the_update(): void
+    {
+        $left = storage_path('app/update-AbCd1234');
+        File::ensureDirectoryExists($left);
+        // What PHP does with a folder of root that the web user may not open.
+        File::swap(new class extends Filesystem
+        {
+            public function deleteDirectory($directory, $preserve = false)
+            {
+                return str_ends_with($directory, 'AbCd1234') ? throw new \UnexpectedValueException('Permission denied') : parent::deleteDirectory($directory, $preserve);
+            }
+        });
+        Http::fake(['releases.example.net/*' => Http::response('', 404)]);
+
+        try {
+            $result = app(SelfUpdater::class)->apply(['purpose' => 'pharos-release', 'version' => '1.1.0', 'url' => 'https://releases.example.net/pharos-1.1.0.zip', 'sha256' => str_repeat('0', 64)]);
+            $this->assertStringContainsString('HTTP 404', $result['message']);
+        } finally {
+            rmdir($left);
         }
     }
 

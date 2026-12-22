@@ -38,6 +38,9 @@ class Updater
      */
     public const RELEASED_AT_KEY = 'update.highest_released_at';
 
+    /** The end of support as last heard: it has to be said also when the release server is gone by then. */
+    public const SUPPORT_KEY = 'update.support_until';
+
     public function __construct(protected License $license) {}
 
     public function current(): string
@@ -260,6 +263,9 @@ class Updater
 
         if ($at !== null && ($seen === null || $at > $seen)) {
             Setting::put(self::RELEASED_AT_KEY, (string) $at);
+        }
+        if (isset($manifest['support_until']) && Setting::get(self::SUPPORT_KEY) !== $manifest['support_until']) {
+            Setting::put(self::SUPPORT_KEY, $manifest['support_until']);
         }
     }
 
