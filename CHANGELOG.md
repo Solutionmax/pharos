@@ -6,6 +6,11 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 
 ## [Unreleased]
 
+## [1.5.7] — 2026-12-22
+
+### Security
+- **league/commonmark 2.11.1**, the library that turns the Markdown of incident messages, postmortems and email templates into HTML. It fixes one advisory (PKSA-pfdn-kcbw-n4m7, medium): the limit on filled in table cells counted per table instead of per text, so a short text with many small tables could use up the memory PHP is allowed to use, and the status page or incident page that shows it failed with a memory error. It concerns installs where other people have an Editor or Page admin account, or a write API token. Visitors cannot send Markdown to Pharos, and the flaw does not expose data or run code. Updating is recommended.
+
 ### Added
 - **Maintenance can repeat.** The form for scheduled maintenance has a **Repeat** choice: every week, every 2 or 4 weeks, or every month on a day, on the second Tuesday for example, or on the last one. It lists the next windows, and any of them can be skipped. The clock time stays the same when summer time starts or ends. In the list you can skip the next window, put it back or stop repeating, and saving a change asks whether it is for that window only or for all later ones too. Visitors, the feed and the API see the next window only, with "Repeats every week"; every window is announced once. The API has a new read only field `repeat` on maintenance. Windows you scheduled before do not change.
 - **The status page as JSON.** `/status.json` gives scripts and other websites the whole page in one answer without a token: the overall status, every group and component with its status and since when, open incidents with their latest update, and maintenance that runs or comes next. It holds only what a visitor sees, the status words never change with the language and times are in UTC. A private page answers with its key only. See [docs/public-features.md](docs/public-features.md#status-as-json).
