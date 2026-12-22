@@ -115,8 +115,7 @@ class MaintenanceController extends Controller
             $started = $maintenance->started_at !== null;
             $attributes = collect($data)->only(self::WINDOW)->all();
             // New times after the announcement: announce again, with the right ones.
-            if (! $started && $maintenance->announced_at !== null
-                && (! $maintenance->starts_at->equalTo($data['starts_at']) || ! $maintenance->ends_at->equalTo($data['ends_at']))) {
+            if (! $started && $maintenance->announced_at !== null && $maintenance->movesTo($data['starts_at'], $data['ends_at'])) {
                 $attributes['announced_at'] = null;
             }
             $maintenance->update($attributes);

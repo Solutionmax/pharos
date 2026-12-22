@@ -204,8 +204,9 @@ class ExtendedController extends Controller
         if ($end->lte($start) || $end->lte(now())) {
             throw ValidationException::withMessages(['ends_at' => __('The end must be after the start and in the future.')]);
         }
-        DB::transaction(function () use ($maintenance, $data) {
-            $maintenance->update(collect($data)->except('components')->all() + ['announced_at' => null]);
+        DB::transaction(function () use ($maintenance, $data, $start, $end) {
+            // New times are announced again; a new title or message is not.
+            $maintenance->update(collect($data)->except('components')->all() + ($maintenance->movesTo($start, $end) ? ['announced_at' => null] : []));
             if (array_key_exists('components', $data)) {
                 $maintenance->components()->sync($data['components']);
             }
