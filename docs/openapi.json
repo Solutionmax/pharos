@@ -1406,7 +1406,7 @@
           "Maintenance"
         ],
         "summary": "List the 100 most recent maintenance windows",
-        "description": "Newest start first. Works on an unpublished page too. Rate limit: 60 requests a minute per calling address, shared by the groups, maintenance, subscribers, metrics, component create and delete, and incident delete endpoints.",
+        "description": "Newest start first. Of maintenance that repeats only the next window is listed, with what was done before. Works on an unpublished page too. Rate limit: 60 requests a minute per calling address, shared by the groups, maintenance, subscribers, metrics, component create and delete, and incident delete endpoints.",
         "security": [
           {
             "bearerToken": [
@@ -1451,7 +1451,8 @@
                       "component_ids": [
                         7,
                         8
-                      ]
+                      ],
+                      "repeat": null
                     }
                   ]
                 }
@@ -1550,7 +1551,8 @@
                     "component_ids": [
                       7,
                       8
-                    ]
+                    ],
+                    "repeat": null
                   }
                 }
               }
@@ -1630,7 +1632,8 @@
                     "component_ids": [
                       7,
                       8
-                    ]
+                    ],
+                    "repeat": null
                   }
                 }
               }
@@ -1656,7 +1659,7 @@
           "Maintenance"
         ],
         "summary": "Change a maintenance window",
-        "description": "Only a window the scheduler has not started yet. Only the fields sent change; components, when sent, replaces the list. The end must stay after the start and in the future. It is announced again. Rate limit: 60 requests a minute per calling address, shared by the groups, maintenance, subscribers, metrics, component create and delete, and incident delete endpoints. Body at most 256 KiB.",
+        "description": "Only a window the scheduler has not started yet. Only the fields sent change; components, when sent, replaces the list. The end must stay after the start and in the future. It is announced again. Of maintenance that repeats only this window changes. Rate limit: 60 requests a minute per calling address, shared by the groups, maintenance, subscribers, metrics, component create and delete, and incident delete endpoints. Body at most 256 KiB.",
         "security": [
           {
             "bearerToken": [
@@ -1740,7 +1743,7 @@
           "Maintenance"
         ],
         "summary": "Remove a maintenance window",
-        "description": "A scheduled or running window is cancelled first, and one the scheduler started but did not close yet is completed, so the components it held get their status back. Rate limit: 60 requests a minute per calling address, shared by the groups, maintenance, subscribers, metrics, component create and delete, and incident delete endpoints. Body at most 256 KiB.",
+        "description": "A scheduled or running window is cancelled first, and one the scheduler started but did not close yet is completed, so the components it held get their status back. Of maintenance that repeats only this window goes; the ones after it stay planned. Rate limit: 60 requests a minute per calling address, shared by the groups, maintenance, subscribers, metrics, component create and delete, and incident delete endpoints. Body at most 256 KiB.",
         "security": [
           {
             "bearerToken": [
@@ -4640,7 +4643,8 @@
           "starts_at",
           "ends_at",
           "announce_minutes",
-          "component_ids"
+          "component_ids",
+          "repeat"
         ],
         "properties": {
           "id": {
@@ -4682,6 +4686,17 @@
             "items": {
               "type": "integer"
             }
+          },
+          "repeat": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MaintenanceRepeat"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Read only. How this window repeats, or null when no other window follows it. A repeat is made and changed in the admin."
           }
         },
         "example": {
@@ -4695,7 +4710,80 @@
           "component_ids": [
             7,
             8
-          ]
+          ],
+          "repeat": null
+        }
+      },
+      "MaintenanceRepeat": {
+        "type": "object",
+        "required": [
+          "frequency",
+          "every",
+          "month_day",
+          "timezone",
+          "until",
+          "label"
+        ],
+        "properties": {
+          "frequency": {
+            "type": "string",
+            "enum": [
+              "week",
+              "month"
+            ]
+          },
+          "every": {
+            "type": "integer",
+            "enum": [
+              1,
+              2,
+              4
+            ],
+            "description": "Weeks between two windows. Always 1 when frequency is month."
+          },
+          "month_day": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "day",
+              "nth",
+              "last",
+              null
+            ],
+            "description": "Only when frequency is month. day: the same day of the month (a month without that day uses its last one). nth: the same weekday in the same week, as in the second Tuesday. last: the last such weekday."
+          },
+          "timezone": {
+            "type": "string",
+            "description": "The clock time of the windows stays the same in this time zone when summer time starts or ends."
+          },
+          "until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "The last day a window can start, or null when it does not stop."
+          },
+          "label": {
+            "type": "string",
+            "enum": [
+              "Every week",
+              "Every 2 weeks",
+              "Every 4 weeks",
+              "Every month"
+            ],
+            "description": "The repeat in English."
+          }
+        },
+        "example": {
+          "frequency": "week",
+          "every": 2,
+          "month_day": null,
+          "timezone": "Europe/Amsterdam",
+          "until": null,
+          "label": "Every 2 weeks"
         }
       },
       "MaintenanceInput": {

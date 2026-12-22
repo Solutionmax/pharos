@@ -1,7 +1,11 @@
 @extends('layouts.admin')
 @section('title', $maintenance->exists ? 'Edit maintenance' : 'Schedule maintenance')
 @section('content')
-@php $started = $maintenance->started_at !== null; @endphp
+@php
+  $started = $maintenance->started_at !== null;
+  $repeat = old('repeat', $series->frequency ?? 'no');
+  $stops = old('stop', ($series->until ?? null) !== null ? 'date' : 'never');
+@endphp
 @include('partials.pagehead', [
   'title' => $maintenance->exists ? 'Edit maintenance' : 'Schedule maintenance',
   'sub' => $started ? 'Under way: the start, the components and the announcement are fixed now' : 'Tell customers ahead of time, and let Pharos handle the status while it runs',
@@ -12,7 +16,7 @@
   @csrf
   @if ($maintenance->exists) @method('PUT') @endif
   <div class="op-card">
-    <header><h3>{{ __('The window') }}</h3>@include('partials.zone-hint', ['class' => 'hint'])</header>
+    <header><h3>{{ __('The window') }}</h3>@include('partials.zone-hint', ['class' => 'hint', 'own' => $series === null])</header>
     <div class="bd">
       <ol class="ix-steps">
         <li><div>
@@ -31,6 +35,9 @@
             <div class="field"><label for="starts_at">{{ __('Starts') }}</label><input id="starts_at" name="starts_at" type="datetime-local" required @disabled($started) value="{{ old('starts_at', $maintenance->starts_at?->format('Y-m-d\TH:i')) }}"></div>
             <div class="field"><label for="ends_at">{{ __('Ends') }}</label><input id="ends_at" name="ends_at" type="datetime-local" required value="{{ old('ends_at', $maintenance->ends_at?->format('Y-m-d\TH:i')) }}"></div>
           </div>
+          @unless ($started)
+            @include('admin.partials.maintenance-repeat')
+          @endunless
         </div></li>
         <li><div>
           <h4>{{ __('Who hears about it, and when?') }}</h4>
@@ -41,6 +48,7 @@
                 <option value="{{ $minutes }}" @selected((int) old('announce_minutes', $maintenance->announce_minutes ?? 1440) === $minutes)>{{ __($label) }}</option>
               @endforeach
             </select>
+            <p class="help mr-tip">{{ __('Repeating every week means an email every week. Choose Do not announce if the status page is enough.') }}</p>
             @if ($maintenance->announced_at)<span class="help">{{ __('Announced :time. Changing the times announces it again.', ['time' => $maintenance->announced_at->translatedFormat('j M H:i')]) }}</span>@endif
           </div>
         </div></li>
@@ -83,5 +91,8 @@
       </div>
     </div>
   </div>
+  @if (! $started && $later !== [])
+    @include('admin.partials.maintenance-which')
+  @endif
 </form>
 @endsection

@@ -155,6 +155,7 @@ details.grp>summary .nm em{white-space:nowrap}
 .entry .meta{margin-left:auto;font-size:13px;color:var(--ink-2);white-space:nowrap}
 .entry .meta b{font-weight:600;color:var(--state-ink)}
 .entry .meta b.ok{color:var(--green-ink)}
+.entry .again{display:inline-flex;gap:6px;align-items:center;color:var(--blue-ink);font-weight:600}
 .entry .aff{margin-top:4px;font-size:13px;color:var(--ink-3)}
 .entry.quiet .date{padding-top:12px}
 .entry.quiet .node{top:26px;border-color:var(--line)}

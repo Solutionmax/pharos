@@ -1,11 +1,14 @@
-{{-- Line icons at a single 1.6 stroke weight. Unicode glyphs render differently
+{{-- Line icons at a single 1.6 stroke weight (one drawn very small may ask for more). Unicode glyphs render differently
      on every platform and never line up; these do. --}}
 @php $s = $size ?? 18; @endphp
 <svg width="{{ $s }}" height="{{ $s }}" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-     stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+     stroke-width="{{ $stroke ?? 1.6 }}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
   @switch($name)
     @case('pages')
       <rect x="7" y="7" width="14" height="14" rx="2"/><path d="M17 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h2M11 12h6M11 16h4"/>
+      @break
+    @case('repeat')
+      <path d="M4 11a8 8 0 0 1 14-4.6L20 8M20 4v4h-4M20 13a8 8 0 0 1-14 4.6L4 16M4 20v-4h4"/>
       @break
     @case('audit')
       <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H15l5 5v9.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5Z"/>

@@ -78,8 +78,12 @@ class PublicationController extends Controller
                 $this->feedItem($xml, __('Postmortem: :incident', ['incident' => $incident->name]), $incident->postmortemMarkdown(), PageUrls::route('public.incident', $incident).'#postmortem', $incident->postmortem_published_at);
             }
         }
-        foreach (Maintenance::whereNull('cancelled_at')->latest('starts_at')->limit(50)->get() as $maintenance) {
-            $this->feedItem($xml, $maintenance->title, $maintenance->message ?? '', PageUrls::route('status').'#maintenance-'.$maintenance->id, $maintenance->updated_at);
+        foreach (Maintenance::with('series')->whereNull('cancelled_at')->nextOfSeries()->latest('starts_at')->limit(50)->get() as $maintenance) {
+            $message = $maintenance->message ?? '';
+            if ($maintenance->isOpen() && $maintenance->repeats()) {
+                $message = ltrim($message."\n\n".__($maintenance->series->publicLabel()));
+            }
+            $this->feedItem($xml, $maintenance->title, $message, PageUrls::route('status').'#maintenance-'.$maintenance->id, $maintenance->updated_at);
         }
         $xml->endElement();
         $xml->endElement();

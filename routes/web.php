@@ -155,10 +155,13 @@ Route::prefix('admin')->name('admin.')->middleware(NoStore::class)->group(functi
 
         Route::get('maintenance', [MaintenanceController::class, 'index'])->name('maintenance');
         Route::get('maintenance/create', [MaintenanceController::class, 'create'])->name('maintenance.create');
+        Route::get('maintenance/windows', [MaintenanceController::class, 'windows'])->name('maintenance.windows');
         Route::post('maintenance', [MaintenanceController::class, 'store'])->name('maintenance.store');
         Route::get('maintenance/{maintenance}/edit', [MaintenanceController::class, 'edit'])->name('maintenance.edit');
         Route::put('maintenance/{maintenance}', [MaintenanceController::class, 'update'])->name('maintenance.update');
         Route::post('maintenance/{maintenance}/cancel', [MaintenanceController::class, 'cancel'])->name('maintenance.cancel');
+        Route::post('maintenance/{maintenance}/put-back', [MaintenanceController::class, 'putBack'])->name('maintenance.put-back');
+        Route::post('maintenance/{maintenance}/stop', [MaintenanceController::class, 'stop'])->name('maintenance.stop');
 
         Route::get('status-page', [StatusPageSettingsController::class, 'edit'])->name('status-page');
         Route::get('status-page/preview', [StatusPageController::class, 'preview'])->name('status-page.preview');

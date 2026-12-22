@@ -336,6 +336,40 @@ a.ix-node:hover{border-color:color-mix(in srgb,var(--brand) 45%,var(--line));tra
 :root[data-theme="dark"] .lg-generic{background:#334155}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .lg-generic{background:#334155}}
 
+/* ---------- maintenance that repeats ---------- */
+.mr{margin-top:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.mr .lab{font-size:12.5px;font-weight:600;color:var(--ink-2);display:block;margin-bottom:7px}
+.mr .pp-seg{border-radius:10px;max-width:100%}
+.mr .pp-seg span{font-size:13px;padding:9px 15px}
+.mr .pp-seg input:checked+span{color:var(--link)}
+.mr-more{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.mr:has([name=repeat][value=no]:checked) .mr-more,.mr:not(:has([name=repeat][value=week]:checked)) .mr-week,.mr:not(:has([name=repeat][value=month]:checked)) .mr-month,.mr:has([name=stop] [value=never]:checked) .mr-until{display:none}
+.mr-until{max-width:240px}
+.mr-next{border-top:1px solid var(--line);padding-top:12px}
+.mr-next[hidden]{display:none}
+.mr-next .lab{margin:0}
+.mr-next ol{list-style:none;margin:6px 0 0;padding:0}
+.mr-next li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font:500 13px var(--mono);color:var(--ink)}
+.mr-next li:last-child{border-bottom:0}
+.mr-next li.off span{text-decoration:line-through;color:var(--ink-3)}
+.mr-next small{font:400 12px var(--sans);color:var(--ink-3)}
+.mr .linkbtn,.mr-then .linkbtn{font-family:var(--sans);color:var(--link);padding:4px 0;align-self:center}
+.mr .linkbtn:focus-visible,.mr-then .linkbtn:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
+.op-card p.mr-help{margin:0}
+.op-card p.mr-tip{display:none;margin-top:7px}
+.op-card:has([name=repeat][value=week]:checked) p.mr-tip{display:block}
+.mr-then{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:13px;color:var(--ink-3);margin:0 0 4px}
+.mr-then form{margin:0;display:inline-flex}
+.mr-then b{font:500 12.5px var(--mono);color:var(--ink-2)}
+.mr-then s b{color:var(--ink-3)}
+.op-pill svg{flex:none}
+dialog.modal .mr-opt{display:grid;grid-template-columns:auto 1fr;gap:2px 11px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+dialog.modal .panel-bd:has(.mr-opt){gap:10px}
+dialog.modal .mr-opt:has(:checked){border-color:var(--brand);box-shadow:0 0 0 1px var(--brand)}
+.mr-opt input{accent-color:var(--brand);margin:3px 0 0}.mr-opt b{font-size:13.5px}.mr-opt span{grid-column:2;font-size:12.5px;color:var(--ink-3);line-height:1.45}
+.mr-opt~.modal-act{margin-top:8px}
+@media(max-width:700px){.mr .pp-seg{display:flex}.mr .pp-seg label{flex:1 1 auto}.mr .pp-seg span{white-space:normal;padding:9px 8px;font-size:12.5px;display:grid;place-items:center}}
+
 /* ---------- small screens ---------- */
 @media(max-width:1100px){.op-cols,.ix-cols{grid-template-columns:minmax(0,1fr)}.op-preview{position:static}
   .op-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 64px;grid-template-areas:"name status status" "src cells pct"}

@@ -8,7 +8,8 @@ foreign IDs, disabled components and components in hidden groups are unavailable
 * `/badges/components/{id}.svg` and `/badges/groups/{id}.svg`: current escaped SVG
   status, with a link to the public page. Cache lifetime: 30 seconds.
 * `/feed.xml`: RSS 2.0 with up to 50 public incidents, 50 published postmortems and
-  50 maintenance windows, canonical incident links and XML escaping. Cache lifetime: 60 seconds.
+  50 maintenance windows, canonical incident links and XML escaping. Maintenance that repeats
+  appears as its next window, and says how it repeats. Cache lifetime: 60 seconds.
 * `/incidents/{id}`: public incident page in the style of the status page: state,
   start and end, duration, affected services, a course strip with a dot per message
   and every message, safe Markdown, no internal incident or hidden component disclosure.
@@ -150,6 +151,10 @@ an `errors` object per field; rate limits answer `429` with `Retry-After`.
   and bounded component IDs belonging to this page. PUT edits only scheduled
   windows; deleting running work restores held component states before removal.
   Announcement minutes follow the existing allowed lead times.
+  `repeat` says how a window [repeats](multiple-status-pages.md#maintenance-that-repeats)
+  (`frequency`, `every`, `month_day`, `timezone`, `until`, `label`) or is `null`. It is read
+  only, the list holds the next window of a repeat only, and PUT and DELETE change that one
+  window.
 
 Private new read endpoints also work on unpublished pages, with a valid scoped
 read token. Archived pages are unavailable. New API request bodies are capped at

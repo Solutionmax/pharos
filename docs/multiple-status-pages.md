@@ -152,6 +152,26 @@ chose Maintenance, sets the components to Under maintenance at the start and res
 previous status at the end unless someone changed it meanwhile. Cancelling stops the window
 and restores a running one. The public page shows upcoming and ongoing maintenance.
 
+### Maintenance that repeats
+
+**Repeat** in the form makes the window come back: every week, every 2 or every 4 weeks, or
+every month on the same day, on the same weekday (the second Tuesday) or on the last such
+weekday. A month without that day uses its last day. **Stops** can hold a last day. The form
+lists the next windows, and each can be skipped there.
+
+* The clock time stays the same when summer time starts or ends, in the time zone the form
+  shows. A later change of that time zone does not move the series.
+* The status page, the feed and the API show the next window only, with "Repeats every
+  week". The one after it is made when the current one is over, or when it is time to
+  announce it. Every window is announced once, with the lead time of the form.
+* **Skip this one** leaves one window out: nothing starts, and destinations that were told
+  about it hear that it is cancelled. **Put it back** undoes that until the window would have
+  ended. **Stop repeating** keeps the next window and plans nothing after it.
+* Saving a change asks whether it is for this window only or for this one and all later
+  ones. A change of the repeat itself is always for all later ones.
+* A scheduler that was down for weeks makes one next window. The windows it missed are not
+  made or announced afterwards.
+
 ![The Scheduled maintenance screen: a window for web-03 and web-04 starting in one day, announced 24 hours before, and a history with a completed nameserver update.](img/v1-admin-maintenance.webp)
 
 ## API tokens

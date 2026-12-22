@@ -65,9 +65,10 @@ class OutgoingWebhook
     /**
      * Planned work: maintenance.scheduled, .started, .completed or .cancelled.
      * Only destinations that chose Maintenance receive it; ones saved before the
-     * choice existed receive everything, as they always did.
+     * choice existed receive everything, as they always did. Each event of a window
+     * goes out once, unless $again tells this time from the one before.
      */
-    public function maintenanceChanged(Maintenance $maintenance, string $event): void
+    public function maintenanceChanged(Maintenance $maintenance, string $event, string $again = ''): void
     {
         $page = app(PageContext::class)->page();
         if (! $page->is_published || $page->archived_at !== null) {
@@ -76,7 +77,7 @@ class OutgoingWebhook
 
         foreach (WebhookEndpoint::where('enabled', true)->get()->filter(fn (WebhookEndpoint $e) => $e->wants('maintenance')) as $endpoint) {
             WebhookDelivery::firstOrCreate(
-                ['webhook_endpoint_id' => $endpoint->id, 'event_key' => hash('sha256', 'maintenance:'.$maintenance->id.':'.$event)],
+                ['webhook_endpoint_id' => $endpoint->id, 'event_key' => hash('sha256', 'maintenance:'.$maintenance->id.':'.$event.($again !== '' ? ':'.$again : ''))],
                 [
                     'status_page_id' => $endpoint->status_page_id,
                     'event' => 'maintenance',
