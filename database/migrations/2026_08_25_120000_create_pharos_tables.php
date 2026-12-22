@@ -53,7 +53,7 @@ return new class extends Migration
             $table->boolean('ok');
             $table->unsignedInteger('latency_ms')->nullable();
             $table->string('message')->nullable();
-            $table->timestamp('checked_at')->index();
+            $table->timestamp('checked_at')->useCurrent()->index();
             $table->index(['component_id', 'checked_at']);
         });
 
@@ -87,7 +87,7 @@ return new class extends Migration
             $table->boolean('auto_resolve')->default(false);
             $table->string('source')->default('manual');      // manual|api|check|upstream
             $table->string('grouping_key')->nullable()->index(); // groups repeat outages per target
-            $table->timestamp('occurred_at')->index();
+            $table->timestamp('occurred_at')->useCurrent()->index();
             $table->timestamp('resolved_at')->nullable();
             $table->string('seo_title')->nullable();
             $table->string('seo_description')->nullable();

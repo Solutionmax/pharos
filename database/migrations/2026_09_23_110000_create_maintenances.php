@@ -13,8 +13,8 @@ return new class extends Migration
             $table->foreignId('status_page_id')->constrained()->restrictOnDelete();
             $table->string('title');
             $table->text('message')->nullable();
-            $table->timestamp('starts_at');
-            $table->timestamp('ends_at');
+            $table->timestamp('starts_at')->useCurrent();
+            $table->timestamp('ends_at')->useCurrent();
             // Minutes before the start that subscribers and destinations are told; 0 is never.
             $table->unsignedInteger('announce_minutes')->default(1440);
             // Each stamp is set once, by whoever claims it first; that is what makes

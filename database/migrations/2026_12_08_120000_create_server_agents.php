@@ -45,7 +45,7 @@ return new class extends Migration
         Schema::create('server_samples', function (Blueprint $t) {
             $t->id();
             $t->foreignId('component_id')->constrained()->cascadeOnDelete();
-            $t->timestamp('reported_at');
+            $t->timestamp('reported_at')->useCurrent();
             $t->unsignedSmallInteger('cpu')->nullable();
             $t->unsignedSmallInteger('ram')->nullable();
             $t->unsignedSmallInteger('disk')->nullable();
@@ -71,7 +71,7 @@ return new class extends Migration
             $t->unsignedInteger('cpu')->nullable();
             $t->unsignedBigInteger('mem_kib')->nullable();
             $t->unsignedBigInteger('mem_limit_kib')->nullable();
-            $t->timestamp('seen_at');
+            $t->timestamp('seen_at')->useCurrent();
             $t->timestamps();
             $t->unique(['server_agent_id', 'name']);
         });

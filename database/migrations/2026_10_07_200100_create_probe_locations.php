@@ -28,14 +28,14 @@ return new class extends Migration
             $t->foreignId('probe_location_id')->constrained()->cascadeOnDelete();
             $t->boolean('ok');
             $t->unsignedInteger('latency_ms')->nullable();
-            $t->timestamp('checked_at');
+            $t->timestamp('checked_at')->useCurrent();
             $t->index(['check_id', 'probe_location_id', 'checked_at']);
         });
         Schema::create('probe_jobs', function (Blueprint $t) {
             $t->uuid('id')->primary();
             $t->foreignId('check_id')->constrained()->cascadeOnDelete();
             $t->foreignId('probe_location_id')->constrained()->cascadeOnDelete();
-            $t->timestamp('expires_at');
+            $t->timestamp('expires_at')->useCurrent();
             $t->timestamp('consumed_at')->nullable();
             $t->timestamps();
         });

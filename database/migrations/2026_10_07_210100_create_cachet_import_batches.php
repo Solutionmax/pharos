@@ -13,7 +13,7 @@ return new class extends Migration
             $table->foreignId('status_page_id')->constrained()->cascadeOnDelete();
             $table->string('digest', 64);
             $table->json('counts');
-            $table->timestamp('created_at');
+            $table->timestamp('created_at')->useCurrent();
             $table->unique(['status_page_id', 'digest']);
         });
     }
