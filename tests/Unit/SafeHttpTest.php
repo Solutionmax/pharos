@@ -163,6 +163,22 @@ class SafeHttpTest extends TestCase
         (new SafeHttp(allowedHosts: []))->toOwn('http://169.254.169.254/latest/meta-data');
     }
 
+    public function test_a_name_that_does_not_resolve_is_refused_instead_of_left_to_curl(): void
+    {
+        $safe = new class(allowedHosts: []) extends SafeHttp
+        {
+            public function addresses(string $host): array
+            {
+                return [];
+            }
+        };
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Could not resolve nas.example.test.');
+
+        $safe->toOwn('http://nas.example.test:8080/');
+    }
+
     // ---------- one reading of "public" everywhere ----------
 
     public static function sharedAddresses(): array

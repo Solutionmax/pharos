@@ -83,6 +83,9 @@ class Registration
             };
         }
 
+        // A pause that belongs to the state before this one would keep the opened link out of sight.
+        Cache::forget(self::ASKED);
+
         return null;
     }
 
@@ -113,7 +116,8 @@ class Registration
             // Its own words: any other 404 is a server that is being updated, and forgetting would leave our row there for good.
             $response?->status() === 404 && $response->json('message') === 'Not registered.' => $this->forget(),
             (bool) $response?->successful() => $this->remember($response),
-            default => Cache::put(self::ASKED, 1, 600),
+            // A page waits up to three seconds for this, so not again soon; someone who waits for the link sooner.
+            default => Cache::put(self::ASKED, 1, $status === 'waiting' ? 600 : 3600),
         };
     }
 

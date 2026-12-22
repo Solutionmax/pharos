@@ -173,15 +173,30 @@ class RegistrationTest extends TestCase
         $this->register();
         $this->get('/admin/overview');
         $this->assertSame('registered', app(Registration::class)->state()['status']);
-        // Not asked on every page: once a day, or ten minutes after it failed.
+        // Not asked on every page: once a day, or an hour after it failed, because a page waits for it.
+        $this->travel(59)->minutes();
         $this->get('/admin/overview');
         Http::assertSentCount(2);
-        $this->travel(11)->minutes();
+        $this->travel(2)->minutes();
         $this->get('/admin/overview'); // a 404 that is not the answer, as during an update over there
         $this->assertSame('registered', app(Registration::class)->state()['status']);
-        $this->travel(11)->minutes();
+        $this->travel(61)->minutes();
         $this->get('/admin/overview');
         $this->assertSame('none', app(Registration::class)->state()['status']);
+    }
+
+    public function test_a_change_is_followed_at_once_even_after_a_failed_question(): void
+    {
+        Http::fake([
+            self::PORTAL => Http::sequence()->push($this->answer('registered'))->push($this->answer('waiting', ['email' => 'eva@example.com'])),
+            self::PORTAL.'/status' => Http::sequence()->push('', 502)->push($this->answer('registered', ['email' => 'eva@example.com'])),
+        ]);
+        $this->register();
+        $this->get('/admin/overview'); // no answer: not asked again for an hour
+
+        $this->register(['email' => 'eva@example.com']);
+        $this->get('/admin/overview');
+        $this->assertSame('registered', app(Registration::class)->state()['status']);
     }
 
     public function test_send_again_mails_the_same_address(): void

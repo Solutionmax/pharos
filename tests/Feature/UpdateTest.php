@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\SelfUpdater;
 use App\Services\Updater;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -447,6 +448,42 @@ class UpdateTest extends TestCase
         // A missing file is an answer: no second attempt.
         $this->assertStringContainsString('HTTP 404', app(SelfUpdater::class)->apply($manifest)['message']);
         $this->assertTrue($sequence->isEmpty());
+    }
+
+    public function test_the_attempts_of_one_download_share_one_time_budget(): void
+    {
+        Sleep::fake();
+        $this->freezeTime();
+        $manifest = ['purpose' => 'pharos-release', 'version' => '1.1.0', 'url' => 'https://releases.example.net/pharos-1.1.0.zip', 'sha256' => str_repeat('0', 64)];
+        $timeouts = [];
+        Http::fake(function ($request, array $options) use (&$timeouts) {
+            $timeouts[] = $options['timeout'];
+            $this->travel(700)->seconds();
+            throw new ConnectionException('stalled');
+        });
+
+        $this->assertStringContainsString('Nothing was installed.', app(SelfUpdater::class)->apply($manifest)['message']);
+        // Twenty minutes in all: the second attempt gets what is left, and there is no third.
+        $this->assertSame([1200, 500], $timeouts);
+    }
+
+    public function test_an_update_clears_what_a_killed_one_left_behind_and_nothing_else(): void
+    {
+        $left = storage_path('app/update-AbCd1234');
+        $other = storage_path('app/update-keep');
+        File::ensureDirectoryExists($left);
+        File::put($left.'/release.zip', 'half');
+        File::ensureDirectoryExists($other);
+        Http::fake(['releases.example.net/*' => Http::response('', 404)]);
+
+        try {
+            app(SelfUpdater::class)->apply(['purpose' => 'pharos-release', 'version' => '1.1.0', 'url' => 'https://releases.example.net/pharos-1.1.0.zip', 'sha256' => str_repeat('0', 64)]);
+            $this->assertDirectoryDoesNotExist($left);
+            $this->assertDirectoryExists($other);
+        } finally {
+            File::deleteDirectory($left);
+            File::deleteDirectory($other);
+        }
     }
 
     public function test_a_refused_archive_leaves_a_failed_progress_sample_at_its_stage(): void

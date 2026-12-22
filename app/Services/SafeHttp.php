@@ -66,10 +66,9 @@ class SafeHttp
 
     /**
      * For a target the administrator owns, such as an n8n on the same LAN:
-     * private networks are fine here, this machine and link-local are not. A
-     * name that does not resolve is left to curl, which fails on it by itself.
+     * private networks are fine here, this machine and link-local are not.
      *
-     * @throws \RuntimeException when the host is missing or must never be reached
+     * @throws \RuntimeException when the host is missing, unresolvable or must never be reached
      */
     public function toOwn(string $url): PendingRequest
     {
@@ -134,12 +133,12 @@ class SafeHttp
         return trim($host, '[]');
     }
 
-    protected function pinned(string $url, string $host, ?string $ip): PendingRequest
+    protected function pinned(string $url, string $host, string $ip): PendingRequest
     {
         $request = Http::timeout($this->timeout)->withoutRedirecting();
 
-        // A literal needs no pin, and an unresolved name has nothing to pin to.
-        if ($ip === null || filter_var($host, FILTER_VALIDATE_IP)) {
+        // A literal needs no pin.
+        if (filter_var($host, FILTER_VALIDATE_IP)) {
             return $request;
         }
 

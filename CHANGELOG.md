@@ -17,6 +17,8 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 ### Fixed
 - **Appearance, Layout: the live preview no longer covers the settings.** Since 1.5.5 the headline styles were too wide for their column, so Line and Core disappeared under the preview.
 - **Branding calls the mark by its name.** Three texts still spoke of the lighthouse Pharos had before 1.0, and seven texts on that screen were always in English.
+- **An update on a bad connection gives up sooner.** The attempts of one download now share twenty minutes, where each could take an hour and kept the update lock all that time. What a killed update left in `storage/app` is cleared by the next one.
+- **Overview and Settings wait less often for a registration server that does not answer:** once an hour instead of every ten minutes.
 
 ## [1.5.6] — 2026-12-21
 
