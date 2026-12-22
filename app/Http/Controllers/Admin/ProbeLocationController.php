@@ -12,6 +12,7 @@ use App\Services\PageUrls;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class ProbeLocationController extends Controller
 {
@@ -33,7 +34,12 @@ class ProbeLocationController extends Controller
         $data = $r->validate(['name' => ['required', 'string', 'max:100'], 'checks' => ['required', 'array', 'min:1', 'max:100'], 'checks.*' => ['integer', Rule::exists('checks', 'id')->whereIn('component_id', Component::pluck('id'))]]);
         abort_if(ProbeLocation::count() >= 20, 422);
         $token = Str::random(64);
-        $location = ProbeLocation::create(['name' => $data['name'], 'owner_id' => $r->user()->id, 'token_hash' => hash('sha256', $token)]);
+        $location = new ProbeLocation(['name' => $data['name'], 'owner_id' => $r->user()->id, 'token_hash' => hash('sha256', $token)]);
+        $refused = Check::whereKey($data['checks'])->with('component')->get()->first(fn (Check $check) => ! $location->mayHaveValuesOf($check));
+        if ($refused !== null) {
+            throw ValidationException::withMessages(['checks' => __('The check of :name has a header value that someone else saved, so only an installation administrator can add a location for it.', ['name' => $refused->component->name])]);
+        }
+        $location->save();
         $location->checks()->sync($data['checks']);
         $r->session()->put('probe.setup', ['token' => $token, 'id' => $location->id]);
 

@@ -14,6 +14,7 @@
 @endphp
 @push('head-assets')
 <link rel="stylesheet" href="{{ asset('assets/pharos-agent.css') }}?v={{ @filemtime(public_path('assets/pharos-agent.css')) }}">
+<link rel="stylesheet" href="{{ asset('assets/pharos-check.css') }}?v={{ @filemtime(public_path('assets/pharos-check.css')) }}">
 @endpush
 @include('partials.pagehead', [
   'title' => $component->exists ? __('Edit :name', ['name' => $component->name]) : 'Add a component',
@@ -122,7 +123,7 @@
           <span class="lblrow"><label for="source">{{ __('Source') }}</label>
             @include('partials.tip', ['text' => 'Who sets this status. Checked by Pharos: Pharos tests it itself, over HTTP, TCP or a heartbeat from your job. Set from outside: Uptime Kuma, n8n or a script writes it through the API. Manual only: you set it here. Pharos marks a service as set from outside by itself the first time the API or Uptime Kuma writes its status.'])</span>
           <select id="source" name="source">
-            @foreach ($component->container ? ['Checked by Pharos' => ['docker' => 'Docker container']] : ['Checked by Pharos' => ['check' => 'HTTP or TCP check', 'heartbeat' => 'Heartbeat from your job', 'agent' => 'Server agent'], 'Set from outside' => ['kuma' => 'Uptime Kuma', 'webhook' => 'API or webhook (n8n, scripts)', 'upstream' => 'Upstream provider'], 'Set by hand' => ['manual' => 'Manual only']] as $sourceGroup => $sourceOptions)
+            @foreach ($component->container ? ['Checked by Pharos' => ['docker' => 'Docker container']] : ['Checked by Pharos' => ['check' => 'HTTP, ping, DNS or TCP check', 'heartbeat' => 'Heartbeat from your job', 'agent' => 'Server agent'], 'Set from outside' => ['kuma' => 'Uptime Kuma', 'webhook' => 'API or webhook (n8n, scripts)', 'upstream' => 'Upstream provider'], 'Set by hand' => ['manual' => 'Manual only']] as $sourceGroup => $sourceOptions)
               <optgroup label="{{ __($sourceGroup) }}">
                 @foreach ($sourceOptions as $value => $label)
                   <option value="{{ $value }}" @selected(old('source', $component->source) === $value)>{{ __($label) }}</option>
@@ -146,9 +147,10 @@
         </div>
         <div class="field" data-show-for="check" {{ $onlyFor('check') }}>
           <span class="lblrow"><label for="check_type">{{ __('Check') }}</label>
-            @include('partials.tip', ['text' => 'HTTP GET fetches the URL, follows up to five redirects and counts a 2xx answer as up. TCP port only opens a socket: for mail, databases, anything without a web page.'])</span>
+            @include('partials.tip', ['text' => 'HTTP asks for a web page and reads the answer. Ping only asks whether a machine is there. TCP port opens a socket: for mail, databases, anything without a web page.'])</span>
           <select id="check_type" name="check_type">
-            <option value="http" @selected(old('check_type', $check?->type->value) === 'http')>{{ __('HTTP GET') }}</option>
+            <option value="http" @selected(old('check_type', $check?->type->value) === 'http')>{{ __('HTTP') }}</option>
+            <option value="ping" @selected(old('check_type', $check?->type->value) === 'ping')>{{ __('Ping') }}</option>
             <option value="dns" @selected(old('check_type', $check?->type->value) === 'dns')>{{ __('DNS record') }}</option>
             <option value="tcp" @selected(old('check_type', $check?->type->value) === 'tcp')>{{ __('TCP port') }}</option>
           </select>
@@ -191,17 +193,23 @@
         <span class="lblrow"><label for="check_target">{{ __('Target') }}</label>
           @include('partials.tip', ['text' => 'What to contact: a full URL for HTTP, host:port for TCP. Only used by a Pharos check. Heartbeat generates its own address, and the other sources ignore this.'])</span>
         <input id="check_target" name="check_target" type="text" value="{{ old('check_target', $check?->type?->value === 'heartbeat' ? '' : $check?->target) }}"
-               placeholder="https://example.net/ or mail.example.net:993">
-        <span class="help">{{ __('A URL for HTTP, host:port for TCP. Leave empty for the other sources.') }}</span>
+               placeholder="{{ $checkKind === 'ping' ? __('db-01.example.net or 203.0.113.12') : 'https://example.net/' }}">
+        @foreach (['http' => 'A full URL, with https://.', 'ping' => 'A host name or an IP address, without a port.', 'tcp' => 'host:port, for example mail.example.net:993.', 'dns' => 'The name to look up, for example example.net.'] as $kind => $help)
+          <span class="help" data-kind-for="{{ $kind }}" {{ $onlyKind($kind) }}>{{ __($help) }}</span>
+        @endforeach
       </div>
+
+      @include('admin.partials.ping-state')
 
       <div class="fields">
         <div class="field" data-kind-for="http" {{ $onlyKind('http') }}><label for="expected_keyword">{{ __('Expected HTTP text') }}</label><input id="expected_keyword" name="expected_keyword" maxlength="1000" value="{{ old('expected_keyword', $check?->expected_keyword) }}"><span class="help">{{ __('Optional. A successful response must contain this exact text.') }}</span></div>
         <div class="field" data-kind-for="dns" {{ $onlyKind('dns') }}><label for="dns_type">{{ __('DNS record type') }}</label><select id="dns_type" name="dns_type">@foreach (['A','AAAA','CNAME','MX','TXT'] as $type)<option @selected(old('dns_type',$check?->dns_type)===$type)>{{ $type }}</option>@endforeach</select></div>
         <div class="field" data-kind-for="dns" {{ $onlyKind('dns') }}><label for="dns_expected">{{ __('Expected DNS value') }}</label><input id="dns_expected" name="dns_expected" maxlength="1000" value="{{ old('dns_expected',$check?->dns_expected) }}"><span class="help">{{ __('For MX use priority and hostname, for example 10 mail.example.net.') }}</span></div>
       </div>
+      @include('admin.partials.request-options')
+      <div class="ck-try" data-try="{{ \App\Support\BrowserUrl::route('admin.components.try', []) }}" hidden><button class="btn ghost" type="button">{{ __('Try it now') }}</button><span class="ck-res" data-try-result role="status"><span class="op-dim">{{ __('Runs this check once with what is filled in. Nothing is saved.') }}</span></span></div>
       <div class="fields">
-        <div class="field"><label for="slow_ms">{{ __('Slow above (ms)') }}</label><input id="slow_ms" name="slow_ms" type="number" min="1" max="{{ \App\Http\Controllers\Admin\ComponentController::slowLimitMax($check) }}" value="{{ old('slow_ms', $check?->slow_ms) }}"><span class="help">{{ __('Optional, for HTTP and TCP. An answer slower than this counts as slow, not as down.') }}</span></div>
+        <div class="field"><label for="slow_ms">{{ __('Slow above (ms)') }}</label><input id="slow_ms" name="slow_ms" type="number" min="1" max="{{ \App\Http\Controllers\Admin\ComponentController::slowLimitMax($check) }}" value="{{ old('slow_ms', $check?->slow_ms) }}"><span class="help">{{ __('Optional, for HTTP, ping and TCP. An answer slower than this counts as slow, not as down.') }}</span></div>
         <div class="field"><label for="slow_runs">{{ __('Slow checks in a row') }}</label><input id="slow_runs" name="slow_runs" type="number" min="1" max="20" value="{{ old('slow_runs', $check?->slow_runs ?? 3) }}"><span class="help">{{ __('One slow answer changes nothing. This many in a row does.') }}</span></div>
         <div class="field"><label for="slow_status">{{ __('Then show') }}</label><select id="slow_status" name="slow_status">@foreach ([\App\Enums\ComponentStatus::PerformanceIssues, \App\Enums\ComponentStatus::PartialOutage] as $slowStatus)<option value="{{ $slowStatus->value }}" @selected((int) old('slow_status', $check?->slow_status?->value ?? 2) === $slowStatus->value)>{{ __($slowStatus->label()) }}</option>@endforeach</select><span class="help">{{ __('Opens a Slow incident by itself and closes it after 3 fast checks. It costs the service no extra requests.') }}</span></div>
       </div>
@@ -233,6 +241,7 @@
   </div>
 </form>
 
+@include('admin.partials.request-options-script')
 @if ($component->serverAgent)
   {{-- Outside the component form: a form inside a form is invalid HTML. --}}
   <form method="POST" action="{{ \App\Services\PageUrls::route('admin.components.agent-key', $component) }}" id="agent-key-form"
@@ -460,7 +469,31 @@
   function paintKind() {
     document.querySelectorAll('[data-kind-for]').forEach(function (el) { el.hidden = el.dataset.kindFor.split(' ').indexOf(kind.value) < 0; });
   }
-  if (kind) { kind.addEventListener('change', paintKind); }
+  // The target in the shape of the chosen kind: a ping takes the host out of a URL, HTTP makes one again.
+  function fitTarget() {
+    var target = document.getElementById('check_target');
+    var value = target.value.trim();
+    if (kind.value === 'ping') {
+      try { target.value = /^https?:/i.test(value) ? new URL(value).hostname.replace(/^\[|\]$/g, '') : value.replace(/^([^:]+):\d+$/, '$1'); } catch (e) { /* half a URL: leave it to its owner */ }
+    }
+    if (kind.value === 'http' && value !== '' && !/^https?:/i.test(value)) {
+      target.value = 'https://' + (/:.*:/.test(value) && value[0] !== '[' ? '[' + value + ']' : value) + '/';
+    }
+    target.placeholder = kind.value === 'ping' ? {{ \Illuminate\Support\Js::from(__('db-01.example.net or 203.0.113.12')) }} : 'https://example.net/';
+  }
+  if (kind) { kind.addEventListener('change', function () { paintKind(); fitTarget(); }); }
+
+  var useTcp = document.querySelector('[data-use-tcp]');
+  if (useTcp) {
+    useTcp.hidden = false;
+    useTcp.addEventListener('click', function () {
+      var target = document.getElementById('check_target');
+      if (target.value.trim() !== '') { target.value = target.value.trim() + ':443'; }
+      kind.value = 'tcp';
+      kind.dispatchEvent(new Event('change'));
+      target.focus();
+    });
+  }
 
   var copy = document.querySelector('[data-copy-agent]');
   if (copy && navigator.clipboard) {

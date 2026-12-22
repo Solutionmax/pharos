@@ -28,6 +28,11 @@ services:
       # What the updater service reports (heartbeat, progress, log); the app only reads it.
       - pharos-updater:/var/lib/pharos-updater:ro
     restart: unless-stopped
+    # Ping checks work with Docker's defaults. If the component form says that this
+    # server cannot send pings (NET_RAW dropped, for example), uncomment these two
+    # lines here and under scheduler.
+    # sysctls:
+    #   net.ipv4.ping_group_range: "0 65534"
 
   # Checks need a heartbeat of their own. On shared hosting this is one cron line;
   # here it is a second container sharing the same database volume. It runs as
@@ -56,6 +61,11 @@ services:
       app:
         condition: service_healthy
     restart: unless-stopped
+    # Ping checks work with Docker's defaults. If the component form says that this
+    # server cannot send pings (NET_RAW dropped, for example), uncomment these two
+    # lines here and under app.
+    # sysctls:
+    #   net.ipv4.ping_group_range: "0 65534"
 
   # Install on the Updates screen. The app never gets the Docker socket; this service
   # has it and takes one thing from the app: a release number such as 1.5.1, written to

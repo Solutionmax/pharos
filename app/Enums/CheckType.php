@@ -5,6 +5,7 @@ namespace App\Enums;
 enum CheckType: string
 {
     case Http = 'http';
+    case Ping = 'ping';
     case Tcp = 'tcp';
     case Dns = 'dns';
     case Heartbeat = 'heartbeat';
@@ -14,7 +15,8 @@ enum CheckType: string
     public function label(): string
     {
         return match ($this) {
-            self::Http => 'HTTP GET',
+            self::Http => 'HTTP',
+            self::Ping => 'Ping',
             self::Tcp => 'TCP port',
             self::Dns => 'DNS record',
             self::Heartbeat => 'Heartbeat',

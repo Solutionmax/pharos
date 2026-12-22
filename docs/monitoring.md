@@ -1,10 +1,73 @@
 # Monitoring, remote backups and passkeys
 
-HTTP monitors capture the leaf certificate expiry from the same verified, pinned HTTP request. Certificates with 14 days or less show a renewal warning in the administration form; certificates with 3 days or less set Degraded performance. A notification destination that chose **Certificate expiring** hears about it at 14 days and again at 3 days, once each per expiry date (see [notifications](notifications.md)). Expired, untrusted and hostname-invalid certificates fail the check. Since 1.5.5 an HTTP check follows up to five redirects within its one timeout, and every redirect target gets the same address check as the target before anything is sent to it (never this machine or link local, and a private network only when the target itself is on one); only a 2xx at the end is up, the result says where the redirects ended, and the certificate expiry is the earliest one along the way. A response is capped at 1 MiB, compression is disabled, and optional expected text must occur exactly in the last response. Targets must be HTTP(S), a TCP host/port, or a DNS record name. DNS supports A, AAAA, CNAME, MX and TXT; MX expectations are `priority hostname`, and split TXT character strings are joined. IPv6 comparisons use packed addresses. The 24-hour latency chart groups measured data in 288 five-minute buckets and leaves missing buckets empty. Public charts are opt-in per component and show no target or check message.
+HTTP monitors capture the leaf certificate expiry from the same verified, pinned HTTP request. Certificates with 14 days or less show a renewal warning in the administration form; certificates with 3 days or less set Degraded performance. A notification destination that chose **Certificate expiring** hears about it at 14 days and again at 3 days, once each per expiry date (see [notifications](notifications.md)). Expired, untrusted and hostname-invalid certificates fail the check. Since 1.5.5 an HTTP check follows up to five redirects within its one timeout, and every redirect target gets the same address check as the target before anything is sent to it (never this machine or link local, and a private network only when the target itself is on one); only a 2xx at the end is up (or the codes you chose, see below), the result says where the redirects ended, and the certificate expiry is the earliest one along the way. A response is capped at 1 MiB, compression is disabled, and optional expected text must occur exactly in the last response. Targets must be HTTP(S), a TCP host/port, or a DNS record name. DNS supports A, AAAA, CNAME, MX and TXT; MX expectations are `priority hostname`, and split TXT character strings are joined. IPv6 comparisons use packed addresses. The 24-hour latency chart groups measured data in 288 five-minute buckets and leaves missing buckets empty. Public charts are opt-in per component and show no target or check message.
+
+## Request options
+
+An HTTP check sends a plain GET and counts any 2xx answer as up. Since 1.6.0 you can change that on the component, under **Request options**. A check that uses none of them does what it always did.
+
+| Field | Meaning |
+|---|---|
+| **Method** | GET, HEAD, POST or PUT. HEAD gets no page back, so it cannot be combined with Expected HTTP text. |
+| **Content type** and **Body** | Sent at every check with POST and PUT, at most 16 KB of text. Pick an address where that changes nothing. |
+| **Headers** | At most 10, with values of at most 4096 plain characters on one line. |
+| **Counts as up** | Single codes such as `401`, and whole ranges such as `2xx`. Any other answer is a failure. With a redirect code here, such as `301`, Pharos stops at that redirect instead of following it. |
+
+**Header values are secrets.** They are stored encrypted with APP_KEY and never shown again: not on the form, in the audit log, in an error, in the API or in an export. Leave a value empty to keep the stored one. The stored value belongs to the host and port it was saved for, so point the check at another host and Pharos asks for it again. The body is stored encrypted too, but the form does show it: put a password in a header. After APP_KEY changed, the check pauses without marking anything down, and the form asks for the values again.
+
+**On a redirect** the headers and the body stay with the host they were meant for. As soon as the redirects leave that host and port, or go from https to http, the headers are no longer sent, also not when a later redirect comes back. A redirect that would send the body to another host makes the check fail. A 303 is followed with GET, a 301 or 302 turns POST into GET, and a 307 or 308 keeps the method, as in a browser.
+
+**Headers you cannot set** are the ones Pharos and the connection need themselves: `Host`, `Content-Length`, `Content-Type` (choose it next to the body), `Transfer-Encoding`, `Connection` and the like, `Accept-Encoding`, `Expect` and the `Proxy-` headers.
+
+On a [private address](#private-network-targets) that an installation administrator approved, a page editor may still change which codes count as up, but not the method, the headers or the body: that would be another request than the one that was approved.
+
+**Try it now** runs the check once with what is in the form, without saving it. It shows whether the check is up, the status code, the time and, when it is down, why. It never shows a part of the answer. It follows the same rules for private addresses, changes nothing on the component and is limited to ten tries a minute.
+
+## Ping
+
+A ping check only asks whether a machine is there. Fill in a host name or an IPv4 or IPv6 address, without a port. Pharos looks the name up, applies the same rules for [private addresses](#private-network-targets) as for every other check, and sends 3 pings to the address it approved. One answer is enough to count as up.
+
+Pharos uses the `ping` program of the server. The component form says whether this server can use it. If it cannot, that says nothing about the machine you watch: the component keeps its status, no result is recorded and nobody is notified.
+
+- **Docker.** The image has the program and it works with Docker's defaults. Where it does not, for example because the containers run without `NET_RAW`, uncomment the `sysctls` lines in `compose.yaml`, under `app` as well as under `scheduler`, and run `docker compose up -d`.
+- **Own server.** Install the package `iputils-ping` (Debian and Ubuntu) or `iputils` (most others). PHP must be allowed to start programs: `proc_open` may not be in `disable_functions`.
+- **Shared hosting** usually does not allow ping. Use a TCP check instead, for example on port 443 or 22.
+
+Many firewalls drop pings while the service behind them works. When you watch a service, check the service: HTTP or its TCP port.
+
+## Checks from the command line
+
+```bash
+php artisan pharos:check                  # what the scheduler runs: every check that is due
+php artisan pharos:check --force          # every enabled check, now
+php artisan pharos:check web-01           # one component, by exact name
+php artisan pharos:check 12 --json        # one component, by ID, as JSON
+php artisan pharos:check --force --json   # every enabled check, as JSON
+```
+
+On Docker, put `docker compose exec -T -u www-data app` in front of it.
+
+**One component is only measured.** Pharos asks once, from this server, and prints the answer. Nothing is written: no history, no status, no incident, no notification, and it does not count as a run of the scheduler or for Outside watch. So a script can ask as often as it likes. Probe locations are not asked. The name is matched exactly, on every status page that is not archived. When two components have the same name, use the ID: it is the number in the address of the edit form and in the API.
+
+**Without a component** `--json` only changes what is printed. It is the normal run: it records results, changes statuses and sends notifications. `results` then holds the checks that ran, so without `--force` it can be empty.
+
+| Exit code | With a component, or with `--json` |
+|---|---|
+| 0 | Everything that was asked is up |
+| 1 | Something is down or could not be measured, or the run did not take place |
+| 2 | The request is wrong: no such component, more than one with that name, or no check that is switched on |
+
+The plain `pharos:check`, with or without `--force`, still ends with 0 when the run went through, whatever it found.
+
+```json
+{"up":false,"checked_at":"2026-12-22T09:30:00+00:00","error":null,"results":[{"component_id":12,"component":"web-01","page":"Northwind Hosting","type":"http","state":"down","latency_ms":184,"http_status":503,"message":"HTTP 503"}]}
+```
+
+Standard output holds that one line and nothing else. An error is in `error`, and on standard error as well. `up` is `null` when there is an error. `state` is `up`, `down` or `unknown`; unknown means that this server could not measure it, for example because it cannot send pings. `latency_ms`, `http_status` and `message` can be `null`. The target is never in it, because an address can hold a password or a token. New keys may be added later; these keep their name and meaning.
 
 ## Slow limit
 
-A service that answers, but too slowly, is not healthy. Since 1.4.0 an HTTP or TCP check can carry a slow limit. Open the component, and under **How it is checked** fill in:
+A service that answers, but too slowly, is not healthy. Since 1.4.0 an HTTP or TCP check can carry a slow limit, and since 1.6.0 a ping check as well, on the average time of its answers. Open the component, and under **How it is checked** fill in:
 
 | Field | Meaning |
 |---|---|
@@ -33,7 +96,7 @@ Things to know:
 
 ## Private network targets
 
-A check (HTTP or TCP) or a notification destination on a private network turns the server into a scanner for its own LAN in the wrong hands: a TCP check answers which ports are open, a keyword check reads a page nobody outside can see. So since 1.2.0:
+A check (HTTP, ping or TCP) or a notification destination on a private network turns the server into a scanner for its own LAN in the wrong hands: a TCP check answers which ports are open, a keyword check reads a page nobody outside can see. So since 1.2.0:
 
 - An installation administrator may always save private targets (RFC 1918, carrier grade NAT and Tailscale, IPv6 unique local and the like).
 - A page editor or page admin may only when **Settings → General → Let page editors check private network addresses** is on. It is off on a new installation. An installation updated from 1.1 has it on when one of its checks or destinations already reached a private address at the time of the update, so nothing stops working.
@@ -51,6 +114,8 @@ A page admin creates a location and selects which checks it may run. Download th
 `GET /api/v1/probe/jobs` fairly selects one due job from at most 100 assigned enabled checks and creates its two-minute identifier only when a worker is ready. Completed jobs rotate behind older due work; pending unexpired jobs are not duplicated. The native worker claims at most 20 jobs per run within a 50-second budget, with 6-second hub requests and the configured check timeout (at most 30 seconds). It reserves enough time for one worst-case check plus result delivery before each claim. Probe bodies are capped at 16 KiB before global JSON parsing; job responses at 256 KiB and result replies at 16 KiB during transfer. `POST /api/v1/probe/results` accepts only `job`, boolean `ok`, and optional bounded `latency_ms`. The server binds the job to its location and check, records the server receipt time, and consumes each identifier once. The location token has no authority over component CRUD, other pages or other checks. Removing or disabling a location revokes it. Credentials are bound to the issuing user and require that user’s current page-admin authority and a nonarchived owning page on every poll/result. Unpublished pages remain monitorable. Unattributable legacy locations are retained but disabled during migration; a page admin must recreate their credential. Fresh samples from revoked credentials cannot vote healthy.
 
 The local probe counts as one location. With two remote locations, two healthy votes out of three mean healthy even when the third fails. Results older than twice the interval (minimum 120 seconds) are stale and do not vote. A strict majority of configured enabled locations is required; insufficient fresh results show Degraded performance without manufacturing healthy uptime or opening an outage incident. The administration location page shows stale/missing counts and each location's last connection. Results are retained two days; jobs are pruned after a day. Size each location for its aggregate check duration: a single every-minute worker can process only one 30-second check per run under the conservative reservation. For many slow checks, add independently scheduled workers using the same location credential (claims are serialized in the hub), increase check intervals so samples remain fresh, or split checks across locations. Fair rotation prevents starvation but cannot create throughput or guarantee every assignment meets its freshness deadline. Concurrent worker capacity at production scale has not been load tested.
+
+A check with [request options](#request-options) needs Pharos 1.6 or later at the location too. The worker says what it can do in the header `Pharos-Probe-Features`. A location that does not say so never gets such a check, because it would send a plain GET and report a wrong result. It has no vote on that check then, and the location page says why. The same goes for a ping check and a location whose server cannot send pings. Whoever holds the credential of a location can read the jobs it gets, so header values only go to a location that an installation administrator added, or that was added by the person who saved those values. Both screens refuse a combination that could never run.
 
 ## Alertmanager and Grafana
 

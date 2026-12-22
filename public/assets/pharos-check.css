@@ -1,0 +1,65 @@
+/* The request options of an HTTP check, trying a check, and what a ping check says about this server. */
+.ck-req{border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.ck-req>summary{list-style:none;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;padding:13px 16px;cursor:pointer;border-radius:12px}
+.ck-req>summary::-webkit-details-marker{display:none}
+.ck-req>summary:hover{background:var(--bg-tint)}
+.ck-req>summary:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.ck-req>summary strong{font-size:13.5px}
+.ck-sum{font:500 12.5px var(--mono);color:var(--ink-3);overflow-wrap:anywhere;min-width:0}
+.ck-go{margin-left:auto;font-size:12.5px;font-weight:600;color:var(--link)}
+.ck-req[open] .ck-when-closed,.ck-req:not([open]) .ck-when-open{display:none}
+.ck-in{padding:18px 16px;border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+.ck-in fieldset{border:0;padding:0;margin:0;min-width:0}
+.ck-lab{display:block;padding:0;font-size:12.5px;font-weight:600;color:var(--ink-2);margin-bottom:7px}
+.ck-in .help{display:block;margin:7px 0 0;font-size:12px;line-height:1.5;color:var(--ink-3)}
+.ck-in .field .help{margin:0}
+.ck-in [hidden]{display:none!important}
+
+/* The method: four radios that look like one control. */
+.ck-seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.ck-seg label{position:relative;cursor:pointer;border-right:1px solid var(--line)}
+.ck-seg label:last-child{border-right:0}
+.ck-seg input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.ck-seg span{display:block;padding:9px 15px;font-size:13px;font-weight:600;color:var(--ink-3);text-align:center;white-space:nowrap}
+.ck-seg label:hover span{color:var(--ink)}
+.ck-seg input:checked+span{background:var(--brand-soft);color:var(--link)}
+.ck-seg input:focus-visible+span{outline:2px solid var(--brand);outline-offset:-2px;border-radius:9px}
+/* Which explanation and whether there is a body follow the method, also without JavaScript. */
+.ck-in [data-say],.ck-body{display:none}
+.ck-in:has([value=GET]:checked) [data-say=GET],.ck-in:has([value=HEAD]:checked) [data-say=HEAD]{display:block}
+.ck-in:has([value=POST]:checked) [data-say=BODY],.ck-in:has([value=PUT]:checked) [data-say=BODY]{display:block}
+.ck-in:has([value=POST]:checked) .ck-body,.ck-in:has([value=PUT]:checked) .ck-body{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.ck-body .field:first-child{max-width:260px}
+.ck-body textarea{width:100%;font:13px/1.6 var(--mono)}
+.field.ck-off{opacity:.55}
+
+.ck-hd{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr) auto;gap:8px;margin-bottom:8px;align-items:center}
+.ck-hd input{width:100%;font-family:var(--mono);font-size:13px}
+.ck-saved{display:flex;gap:12px;align-items:center;font:500 13px var(--mono);color:var(--ink-3);min-width:0}
+.ck-saved .linkbtn{font-family:var(--sans)}
+.ck-x{width:34px;height:34px;border-radius:9px;border:1px solid transparent;background:none;color:var(--ink-3);font-size:18px;line-height:1;cursor:pointer;grid-column:3}
+.ck-x:hover{background:var(--red-soft);color:var(--red-ink)}
+.ck-x:focus-visible,.ck-saved .linkbtn:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.ck-in input.ck-code{width:84px;padding:4px 10px;font-size:12.5px;border-radius:999px}
+
+.ck-try{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.ck-try[hidden]{display:none}
+.ck-res{font-size:13px;color:var(--ink-2);display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;min-width:0}
+.ck-res b{font:600 13px var(--mono);color:var(--ink)}
+.ck-warn{padding:12px 14px;border-radius:12px;background:var(--amber-soft);color:var(--amber-ink);font-size:13px;line-height:1.55}
+
+@media(max-width:700px){.ck-seg{display:flex}.ck-seg label{flex:1 1 auto}.ck-seg span{padding:9px 11px;font-size:12.5px}}
+@media(max-width:640px){
+  .ck-hd{grid-template-columns:minmax(0,1fr) auto}
+  .ck-hd .ck-val{grid-column:1;grid-row:2}
+  .ck-x{grid-column:2;grid-row:1}
+  .ck-go{margin-left:0}
+}
+
+.ck-ok{display:flex;gap:9px;align-items:center;font-size:13px;color:var(--ink-2)}
+.ck-ok i{width:8px;height:8px;border-radius:50%;background:var(--green);flex:none}
+.ck-noping{display:flex;gap:10px;align-items:flex-start}
+.ck-noping b{color:inherit}
+.ck-noping code{font:12.5px/1.6 var(--mono);display:block;margin-top:6px;overflow-wrap:anywhere}
+.ck-noping .btn{margin-left:auto;flex:none}
+@media(max-width:700px){.ck-noping{flex-wrap:wrap}.ck-noping .btn{margin-left:0}}

@@ -31,8 +31,11 @@ class CheckRunner
 
     public function __construct(protected Probe $probe, protected OutgoingWebhook $webhook) {}
 
-    /** @return int number of checks executed */
-    public function runDue(?\DateTimeInterface $now = null): int
+    /**
+     * @param  ?\Closure(Check, ProbeResult): void  $each  called with every check that ran
+     * @return int number of checks executed
+     */
+    public function runDue(?\DateTimeInterface $now = null, ?\Closure $each = null): int
     {
         $now ??= now();
         $ran = 0;
@@ -41,8 +44,11 @@ class CheckRunner
             if (! $check->isDue($now) || ! $check->component?->enabled) {
                 continue;
             }
-            $this->runOne($check, $now);
+            $result = $this->runOne($check, $now);
             $ran++;
+            if ($each !== null) {
+                $each($check, $result);
+            }
         }
 
         return $ran;
@@ -57,13 +63,18 @@ class CheckRunner
         // drew a blip on the page. Only for a check that was healthy: one that is
         // already failing is not asked twice, or a round of checks would take twice
         // as long during an outage. A heartbeat either called in or it did not.
-        if (! $probe->ok && $check->consecutive_failures === 0 && ! $check->type->isPushed()) {
+        if (! $probe->ok && ! $probe->inconclusive && $check->consecutive_failures === 0 && ! $check->type->isPushed()) {
             $probe = $this->probe->run($check);
+        }
+        if ($check->type === CheckType::Ping) {
+            app(Ping::class)->remember($probe, $check->interval_seconds);
         }
         $result = app(ProbeQuorum::class)->combine($check, $probe);
 
         if ($result->inconclusive) {
-            if ($check->component->status !== ComponentStatus::UnderMaintenance) {
+            // When this server could not measure at all, that says nothing about the component:
+            // it stays as it was. Only locations that are waited for make it uncertain.
+            if ($result !== $probe && $check->component->status !== ComponentStatus::UnderMaintenance) {
                 $check->component->update(['status' => ComponentStatus::PerformanceIssues]);
             }
             if (! $check->type->isPushed()) {
@@ -292,7 +303,7 @@ class CheckRunner
      */
     protected function slowStatus(Check $check, ProbeResult $result, \DateTimeInterface $now): ?ComponentStatus
     {
-        if ($check->slow_ms === null || ! in_array($check->type, [CheckType::Http, CheckType::Tcp], true)) {
+        if ($check->slow_ms === null || ! in_array($check->type, [CheckType::Http, CheckType::Ping, CheckType::Tcp], true)) {
             return null;
         }
         $key = 'slow:'.$check->component_id;

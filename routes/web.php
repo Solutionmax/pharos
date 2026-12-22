@@ -116,6 +116,8 @@ Route::prefix('admin')->name('admin.')->middleware(NoStore::class)->group(functi
         Route::get('components', [ComponentController::class, 'index'])->name('components');
         Route::get('components/create', [ComponentController::class, 'create'])->name('components.create');
         Route::post('components', [ComponentController::class, 'store'])->name('components.store');
+        // Asks the target in the form once, so it is limited: it is not for polling a server.
+        Route::post('components/try', [ComponentController::class, 'tryCheck'])->middleware('throttle:10,1,pharos-try-check:')->name('components.try');
         // Before the {component} routes: "tags" is not an id, and a wildcard
         // segment would swallow it.
         Route::delete('components/tags/{tag}', [ComponentController::class, 'destroyTag'])->name('components.tags.destroy');
