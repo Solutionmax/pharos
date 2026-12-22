@@ -460,7 +460,14 @@ php artisan pharos:check --force
 ```
 
 Runs every enabled check immediately and prints what it found, instead of waiting for the
-scheduler.
+scheduler. To ask for one component, or to get the results as JSON for your own scripts:
+
+```bash
+php artisan pharos:check web-01 --json
+```
+
+The exit code is 0 when it is up, 1 when it is not and 2 when there is no such component or
+check. See [Checks from the command line](docs/monitoring.md#checks-from-the-command-line).
 
 ---
 

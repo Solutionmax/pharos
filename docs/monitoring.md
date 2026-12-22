@@ -35,6 +35,36 @@ Pharos uses the `ping` program of the server. The component form says whether th
 
 Many firewalls drop pings while the service behind them works. When you watch a service, check the service: HTTP or its TCP port.
 
+## Checks from the command line
+
+```bash
+php artisan pharos:check                  # what the scheduler runs: every check that is due
+php artisan pharos:check --force          # every enabled check, now
+php artisan pharos:check web-01           # one component, by exact name
+php artisan pharos:check 12 --json        # one component, by ID, as JSON
+php artisan pharos:check --force --json   # every enabled check, as JSON
+```
+
+On Docker, put `docker compose exec -T -u www-data app` in front of it.
+
+**One component is only measured.** Pharos asks once, from this server, and prints the answer. Nothing is written: no history, no status, no incident, no notification, and it does not count as a run of the scheduler or for Outside watch. So a script can ask as often as it likes. Probe locations are not asked. The name is matched exactly, on every status page that is not archived. When two components have the same name, use the ID: it is the number in the address of the edit form and in the API.
+
+**Without a component** `--json` only changes what is printed. It is the normal run: it records results, changes statuses and sends notifications. `results` then holds the checks that ran, so without `--force` it can be empty.
+
+| Exit code | With a component, or with `--json` |
+|---|---|
+| 0 | Everything that was asked is up |
+| 1 | Something is down or could not be measured, or the run did not take place |
+| 2 | The request is wrong: no such component, more than one with that name, or no check that is switched on |
+
+The plain `pharos:check`, with or without `--force`, still ends with 0 when the run went through, whatever it found.
+
+```json
+{"up":false,"checked_at":"2026-12-22T09:30:00+00:00","error":null,"results":[{"component_id":12,"component":"web-01","page":"Northwind Hosting","type":"http","state":"down","latency_ms":184,"http_status":503,"message":"HTTP 503"}]}
+```
+
+Standard output holds that one line and nothing else. An error is in `error`, and on standard error as well. `up` is `null` when there is an error. `state` is `up`, `down` or `unknown`; unknown means that this server could not measure it, for example because it cannot send pings. `latency_ms`, `http_status` and `message` can be `null`. The target is never in it, because an address can hold a password or a token. New keys may be added later; these keep their name and meaning.
+
 ## Slow limit
 
 A service that answers, but too slowly, is not healthy. Since 1.4.0 an HTTP or TCP check can carry a slow limit, and since 1.6.0 a ping check as well, on the average time of its answers. Open the component, and under **How it is checked** fill in:

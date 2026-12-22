@@ -31,8 +31,11 @@ class CheckRunner
 
     public function __construct(protected Probe $probe, protected OutgoingWebhook $webhook) {}
 
-    /** @return int number of checks executed */
-    public function runDue(?\DateTimeInterface $now = null): int
+    /**
+     * @param  ?\Closure(Check, ProbeResult): void  $each  called with every check that ran
+     * @return int number of checks executed
+     */
+    public function runDue(?\DateTimeInterface $now = null, ?\Closure $each = null): int
     {
         $now ??= now();
         $ran = 0;
@@ -41,8 +44,11 @@ class CheckRunner
             if (! $check->isDue($now) || ! $check->component?->enabled) {
                 continue;
             }
-            $this->runOne($check, $now);
+            $result = $this->runOne($check, $now);
             $ran++;
+            if ($each !== null) {
+                $each($check, $result);
+            }
         }
 
         return $ran;
