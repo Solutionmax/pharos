@@ -37,7 +37,7 @@
         @elseif ($isLive)
           <b>{{ __('Maintenance in progress') }} · {{ __('until :time', ['time' => $ends]) }} · <span class="when">{{ $strip['left'] }}</span></b>
         @else
-          {{ __('Scheduled maintenance') }} · <time datetime="{{ $start->toIso8601String() }}">{{ __(':start to :end', ['start' => $start->translatedFormat('D j M, H:i'), 'end' => $ends]) }}</time>
+          @if ($maintenance->repeats())<span class="again">@include('partials.icon', ['name' => 'repeat', 'size' => 11, 'stroke' => 2.2]){{ __($maintenance->series->publicLabel()) }}</span>@else{{ __('Scheduled maintenance') }}@endif · <time datetime="{{ $start->toIso8601String() }}">{{ __(':start to :end', ['start' => $start->translatedFormat('D j M, H:i'), 'end' => $ends]) }}</time>
         @endif
       </span>
     </header>

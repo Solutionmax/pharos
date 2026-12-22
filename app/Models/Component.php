@@ -7,6 +7,7 @@ use App\Enums\ComponentStatus;
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\BelongsToStatusPage;
 use App\Models\Concerns\LocalTimestamps;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -17,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\Pivot;
 /**
  * @property-read Pivot|null $pivot
  * @property bool $show_latency
+ * @property CarbonImmutable|null $status_changed_at null until the first change after the column came
  */
 class Component extends Model
 {
@@ -28,7 +30,7 @@ class Component extends Model
     protected $guarded = [];
 
     /** Written on every report; only a change of source is an event worth an audit line. */
-    protected $auditIgnore = ['reported_at', 'reported_by_token_id'];
+    protected $auditIgnore = ['reported_at', 'reported_by_token_id', 'status_changed_at'];
 
     protected $attributes = [
         'status' => 1,
@@ -44,9 +46,19 @@ class Component extends Model
         'show_uptime' => 'boolean',
         'show_latency' => 'boolean',
         'reported_at' => LocalTime::class,
+        'status_changed_at' => LocalTime::class,
         'created_at' => LocalTime::class,
         'updated_at' => LocalTime::class,
     ];
+
+    protected static function booted(): void
+    {
+        static::saving(function (self $component) {
+            if (! $component->exists || $component->isDirty('status')) {
+                $component->status_changed_at = now()->toImmutable();
+            }
+        });
+    }
 
     /** @return BelongsTo<ComponentGroup, $this> */
     public function group(): BelongsTo

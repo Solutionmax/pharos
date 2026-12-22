@@ -9,6 +9,7 @@ use App\Models\Concerns\LocalTimestamps;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /**
@@ -26,6 +27,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  * @property CarbonImmutable|null $started_at
  * @property CarbonImmutable|null $completed_at
  * @property CarbonImmutable|null $cancelled_at
+ * @property int|null $maintenance_series_id the series it belongs to, when it repeats
+ * @property string|null $occurrence_on its day in that series (Y-m-d), also after it was moved
+ * @property-read MaintenanceSeries|null $series
  */
 class Maintenance extends Model
 {
@@ -34,7 +38,7 @@ class Maintenance extends Model
     protected $auditName = 'maintenance';
 
     /** Stamps the scheduler sets on its own; only a person's change is an event. */
-    protected $auditIgnore = ['announced_at', 'started_at', 'completed_at'];
+    protected $auditIgnore = ['announced_at', 'started_at', 'completed_at', 'maintenance_series_id', 'occurrence_on'];
 
     protected $guarded = [];
 
@@ -70,10 +74,36 @@ class Maintenance extends Model
         return $this->belongsToMany(Component::class)->withPivot('previous_status', 'applied_status')->orderBy('position');
     }
 
+    /** @return BelongsTo<MaintenanceSeries, $this> */
+    public function series(): BelongsTo
+    {
+        return $this->belongsTo(MaintenanceSeries::class, 'maintenance_series_id');
+    }
+
+    /** Whether another window of its series follows; the last one is maintenance like any other. */
+    public function repeats(): bool
+    {
+        return $this->series !== null && $this->series->after($this->occurrence_on, 1) !== [];
+    }
+
     /** Not cancelled, not over: what the public page lists. */
     public function scopeVisible(Builder $query): Builder
     {
-        return $query->whereNull('cancelled_at')->whereNull('completed_at')->where('ends_at', '>', now());
+        return $this->scopeNextOfSeries($query->whereNull('cancelled_at')->whereNull('completed_at')->where('ends_at', '>', now()));
+    }
+
+    /**
+     * Of a series only the next window. One after it that exists already (a skipped
+     * window was put back before it) waits until it is announced or under way.
+     */
+    public function scopeNextOfSeries(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $q) => $q->whereNull('maintenances.maintenance_series_id')
+            ->orWhereNotNull('maintenances.announced_at')->orWhereNotNull('maintenances.started_at')
+            ->orWhereNotExists(fn ($earlier) => $earlier->selectRaw('1')->from('maintenances as earlier')
+                ->whereColumn('earlier.maintenance_series_id', 'maintenances.maintenance_series_id')
+                ->whereColumn('earlier.occurrence_on', '<', 'maintenances.occurrence_on')
+                ->whereNull('earlier.cancelled_at')->whereNull('earlier.completed_at')->where('earlier.ends_at', '>', now())));
     }
 
     /** Over and not cancelled: what the log of the public page keeps on its own day. */

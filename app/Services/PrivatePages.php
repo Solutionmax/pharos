@@ -52,7 +52,7 @@ class PrivatePages
     public const DOOR = ['private.access', 'private.unlock', 'private.leave'];
 
     /** Readers that cannot type a password bring the page's key in the address. */
-    public const KEYED = ['public.feed', 'public.badge', 'public.widget', 'public.embed'];
+    public const KEYED = ['public.feed', 'public.badge', 'public.widget', 'public.status', 'public.embed'];
 
     public function __construct(private PrivatePass $pass) {}
 

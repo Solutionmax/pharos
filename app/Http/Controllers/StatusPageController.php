@@ -181,7 +181,7 @@ class StatusPageController extends Controller
             : collect();
 
         // Planned work of this page that is still to come or under way.
-        $maintenances = Maintenance::visible()->with(['components' => $publicComponents])->orderBy('starts_at')->get();
+        $maintenances = Maintenance::visible()->with(['components' => $publicComponents, 'series'])->orderBy('starts_at')->get();
         $live = $maintenances->filter(fn (Maintenance $m) => $m->starts_at->lte(now()))->values();
         $planned = $maintenances->diff($live)->values();
 

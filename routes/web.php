@@ -155,10 +155,13 @@ Route::prefix('admin')->name('admin.')->middleware(NoStore::class)->group(functi
 
         Route::get('maintenance', [MaintenanceController::class, 'index'])->name('maintenance');
         Route::get('maintenance/create', [MaintenanceController::class, 'create'])->name('maintenance.create');
+        Route::get('maintenance/windows', [MaintenanceController::class, 'windows'])->name('maintenance.windows');
         Route::post('maintenance', [MaintenanceController::class, 'store'])->name('maintenance.store');
         Route::get('maintenance/{maintenance}/edit', [MaintenanceController::class, 'edit'])->name('maintenance.edit');
         Route::put('maintenance/{maintenance}', [MaintenanceController::class, 'update'])->name('maintenance.update');
         Route::post('maintenance/{maintenance}/cancel', [MaintenanceController::class, 'cancel'])->name('maintenance.cancel');
+        Route::post('maintenance/{maintenance}/put-back', [MaintenanceController::class, 'putBack'])->name('maintenance.put-back');
+        Route::post('maintenance/{maintenance}/stop', [MaintenanceController::class, 'stop'])->name('maintenance.stop');
 
         Route::get('status-page', [StatusPageSettingsController::class, 'edit'])->name('status-page');
         Route::get('status-page/preview', [StatusPageController::class, 'preview'])->name('status-page.preview');
@@ -286,7 +289,7 @@ require __DIR__.'/monitoring.php';
 
 // Register explicit page routes from the same actions, so legacy and page routes
 // cannot drift in validation or middleware. Account/install routes remain central.
-$pageRouteNames = ['status', 'subscribe', 'subscribe.token', 'subscribe.confirm', 'unsubscribe', 'public.badge', 'public.feed', 'public.incident', 'public.widget', 'public.embed', 'subscribe.preferences', 'subscribe.preferences.update', 'public.reports', 'public.reports.csv', 'public.reports.pdf', 'api.features.metrics.web', 'private.access', 'private.unlock', 'private.leave', 'subscribe.open'];
+$pageRouteNames = ['status', 'subscribe', 'subscribe.token', 'subscribe.confirm', 'unsubscribe', 'public.badge', 'public.feed', 'public.incident', 'public.widget', 'public.status', 'public.embed', 'subscribe.preferences', 'subscribe.preferences.update', 'public.reports', 'public.reports.csv', 'public.reports.pdf', 'api.features.metrics.web', 'private.access', 'private.unlock', 'private.leave', 'subscribe.open'];
 $pageAdminPrefixes = ['overview', 'components', 'groups', 'incidents', 'maintenance', 'status-page', 'subscribers', 'integrations', 'branding', 'mail-templates', 'mail', 'reports'];
 $originalRoutes = Route::getRoutes()->getRoutes();
 foreach ($originalRoutes as $original) {

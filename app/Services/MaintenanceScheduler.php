@@ -5,15 +5,17 @@ namespace App\Services;
 use App\Enums\ComponentStatus;
 use App\Models\Component;
 use App\Models\Maintenance;
+use App\Models\MaintenanceSeries;
 use App\Models\StatusPage;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Moves maintenance windows along: announce, start, complete. Every step claims
- * its own timestamp with a conditional update first, so a run that is late, or
- * one that overlaps another, finds the step already taken and does nothing.
+ * Moves maintenance windows along: announce, start, complete, and for one that
+ * repeats, plan the next. Every step claims its own timestamp (planning: its
+ * day) with a conditional update first, so a run that is late, or one that
+ * overlaps another, finds the step already taken and does nothing.
  */
 class MaintenanceScheduler
 {
@@ -33,6 +35,11 @@ class MaintenanceScheduler
                 app(PageContext::class)->run($pageId, function () use (&$counts) {
                     foreach (Maintenance::whereNull('cancelled_at')->whereNull('completed_at')->orderBy('starts_at')->get() as $maintenance) {
                         $this->advance($maintenance, $counts);
+                    }
+                    foreach (MaintenanceSeries::orderBy('id')->get() as $series) {
+                        if ($next = $this->plan($series)) {
+                            $this->advance($next, $counts);
+                        }
                     }
                 });
             }
@@ -71,6 +78,52 @@ class MaintenanceScheduler
         if ($maintenance->started_at === null && $maintenance->starts_at->lte($now) && $this->start($maintenance)) {
             $counts['started']++;
         }
+    }
+
+    /**
+     * Makes the next window of a series once it is needed: when none is left
+     * open, or when it is time to announce it. Only a window that is still to
+     * end counts, so after weeks without a scheduler there is one, not a pile.
+     */
+    public function plan(MaintenanceSeries $series): ?Maintenance
+    {
+        $next = $series->next();
+        $open = $series->windows()->whereNull('cancelled_at')->whereNull('completed_at')->where('ends_at', '>', now())->exists();
+        if ($next === null) {
+            if (! $open) {
+                $series->delete();
+            }
+
+            return null;
+        }
+        if ($open && $next['start']->subMinutes($series->announce_minutes)->gt(now())) {
+            return null;
+        }
+
+        return DB::transaction(function () use ($series, $next) {
+            $first = $series->planned_on === null;
+            $claimed = MaintenanceSeries::whereKey($series->id)->where('planned_on', $series->planned_on)
+                ->update(['planned_on' => $next['date']]) === 1;
+            if (! $claimed) {
+                return null;
+            }
+            $series->refresh();
+            $maintenance = new Maintenance([
+                'status_page_id' => $series->status_page_id,
+                'maintenance_series_id' => $series->id,
+                'occurrence_on' => $next['date'],
+                'title' => $series->title,
+                'message' => $series->message,
+                'announce_minutes' => $series->announce_minutes,
+                'starts_at' => $next['start'],
+                'ends_at' => $next['end'],
+            ]);
+            // The first is what someone just scheduled; the ones after it are nobody's action in the audit log.
+            $first ? $maintenance->save() : $maintenance->saveQuietly();
+            $maintenance->components()->sync($series->components()->pluck('components.id'));
+
+            return $maintenance;
+        });
     }
 
     public function announce(Maintenance $maintenance): bool
@@ -143,12 +196,17 @@ class MaintenanceScheduler
             if ($fresh->started_at !== null) {
                 $this->restore($fresh);
             }
+            $fresh->series?->skip((string) $fresh->occurrence_on);
 
             return true;
         });
         // Only worth telling if anyone was told it would happen.
         if ($cancelled && ($fresh->announced_at !== null || $fresh->started_at !== null)) {
-            $this->webhook->maintenanceChanged($fresh->fresh('components'), 'maintenance.cancelled');
+            // The moment is part of it: a skipped window can be put back and skipped once more.
+            $this->webhook->maintenanceChanged($fresh->fresh('components'), 'maintenance.cancelled', (string) $fresh->cancelled_at?->timestamp);
+        }
+        if ($cancelled && $fresh->series !== null) {
+            $this->plan($fresh->series);
         }
 
         return $cancelled;

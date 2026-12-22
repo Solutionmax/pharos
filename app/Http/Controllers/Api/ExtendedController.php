@@ -174,7 +174,7 @@ class ExtendedController extends Controller
 
     public function maintenanceIndex()
     {
-        return response()->json(['data' => Maintenance::with('components')->latest('starts_at')->limit(100)->get()->map($this->maintenanceData(...))]);
+        return response()->json(['data' => Maintenance::with(['components', 'series'])->nextOfSeries()->latest('starts_at')->limit(100)->get()->map($this->maintenanceData(...))]);
     }
 
     public function maintenance(Maintenance $maintenance)
@@ -235,6 +235,14 @@ class ExtendedController extends Controller
 
     private function maintenanceData(Maintenance $maintenance): array
     {
-        return ['id' => $maintenance->id, 'title' => $maintenance->title, 'message' => $maintenance->message, 'state' => $maintenance->state(), 'starts_at' => $maintenance->starts_at->toIso8601String(), 'ends_at' => $maintenance->ends_at->toIso8601String(), 'announce_minutes' => $maintenance->announce_minutes, 'component_ids' => $maintenance->components()->pluck('components.id')->all()];
+        return ['id' => $maintenance->id, 'title' => $maintenance->title, 'message' => $maintenance->message, 'state' => $maintenance->state(), 'starts_at' => $maintenance->starts_at->toIso8601String(), 'ends_at' => $maintenance->ends_at->toIso8601String(), 'announce_minutes' => $maintenance->announce_minutes, 'component_ids' => $maintenance->components()->pluck('components.id')->all(), 'repeat' => $this->repeatData($maintenance)];
+    }
+
+    /** Read only: a series is made and changed in the admin. Null for a window nothing follows. */
+    private function repeatData(Maintenance $maintenance): ?array
+    {
+        $series = $maintenance->series;
+
+        return $maintenance->repeats() ? ['frequency' => $series->frequency, 'every' => $series->every, 'month_day' => $series->month_day, 'timezone' => $series->timezone, 'until' => $series->until, 'label' => $series->label()] : null;
     }
 }

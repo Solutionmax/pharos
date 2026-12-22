@@ -65,12 +65,14 @@ class StatelessEndpointsTest extends TestCase
 
         $paths = [
             '/widget.json' => 200,
+            '/status.json' => 200,
             '/embed.js' => 200,
             '/feed.xml' => 200,
             '/badges/components/'.$component->id.'.svg' => 200,
             '/badges/groups/'.$group->id.'.svg' => 200,
             '/reports.csv?month=2026-09' => 200,
             '/status/second/widget.json' => 200,
+            '/status/second/status.json' => 200,
             '/status/second/feed.xml' => 200,
             '/status/second/embed.js' => 200,
             '/storage/'.$name => 200,

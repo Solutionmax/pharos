@@ -20,6 +20,17 @@ enum IncidentStatus: int
         };
     }
 
+    /** The word for a machine (/status.json). It never changes, also when the label does. */
+    public function key(): string
+    {
+        return match ($this) {
+            self::Investigating => 'investigating',
+            self::Identified => 'identified',
+            self::Watching => 'monitoring',
+            self::Resolved => 'resolved',
+        };
+    }
+
     public static function fromName(string $name): self
     {
         if (strcasecmp($name, 'Monitoring') === 0) {
