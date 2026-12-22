@@ -60,6 +60,9 @@ class CheckRunner
         if (! $probe->ok && ! $probe->inconclusive && $check->consecutive_failures === 0 && ! $check->type->isPushed()) {
             $probe = $this->probe->run($check);
         }
+        if ($check->type === CheckType::Ping) {
+            app(Ping::class)->remember($probe, $check->interval_seconds);
+        }
         $result = app(ProbeQuorum::class)->combine($check, $probe);
 
         if ($result->inconclusive) {
@@ -294,7 +297,7 @@ class CheckRunner
      */
     protected function slowStatus(Check $check, ProbeResult $result, \DateTimeInterface $now): ?ComponentStatus
     {
-        if ($check->slow_ms === null || ! in_array($check->type, [CheckType::Http, CheckType::Tcp], true)) {
+        if ($check->slow_ms === null || ! in_array($check->type, [CheckType::Http, CheckType::Ping, CheckType::Tcp], true)) {
             return null;
         }
         $key = 'slow:'.$check->component_id;

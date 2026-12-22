@@ -85,7 +85,7 @@ class RunChecks extends Command
                 $this->line(sprintf(
                     '  %-28s %s  %s',
                     $check->component->name,
-                    $result->ok ? '<fg=green>up  </>' : '<fg=red>down</>',
+                    $result->inconclusive ? '<fg=yellow>n/a </>' : ($result->ok ? '<fg=green>up  </>' : '<fg=red>down</>'),
                     $result->message ?? '',
                 ));
             }

@@ -36,6 +36,9 @@ final class CheckTrial
     /** @return array{state: 'up'|'down'|'unknown', label: string, facts: list<string>, note: string} */
     public static function describe(Check $check, ProbeResult $result): array
     {
+        if ($result->message === Ping::UNAVAILABLE) {
+            return ['state' => 'unknown', 'label' => __('Unknown'), 'facts' => [__('Ping is not available')], 'note' => ''];
+        }
         $state = $result->inconclusive ? 'unknown' : ($result->ok ? 'up' : 'down');
         $answered = $result->ok || $result->httpStatus !== null;
 
@@ -52,6 +55,9 @@ final class CheckTrial
 
     private static function note(ProbeResult $result): string
     {
+        if ($result->ok && preg_match('/^(\d+) of (\d+) answers$/', (string) $result->message, $pings) === 1) {
+            return __(':received of :sent answers', ['received' => $pings[1], 'sent' => $pings[2]]);
+        }
         if ($result->ok) {
             return $result->tlsExpiresAt === null ? '' : __('certificate until :date', ['date' => Carbon::instance($result->tlsExpiresAt)->translatedFormat('j M Y')]);
         }

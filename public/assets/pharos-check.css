@@ -55,3 +55,11 @@
   .ck-x{grid-column:2;grid-row:1}
   .ck-go{margin-left:0}
 }
+
+.ck-ok{display:flex;gap:9px;align-items:center;font-size:13px;color:var(--ink-2)}
+.ck-ok i{width:8px;height:8px;border-radius:50%;background:var(--green);flex:none}
+.ck-noping{display:flex;gap:10px;align-items:flex-start}
+.ck-noping b{color:inherit}
+.ck-noping code{font:12.5px/1.6 var(--mono);display:block;margin-top:6px;overflow-wrap:anywhere}
+.ck-noping .btn{margin-left:auto;flex:none}
+@media(max-width:700px){.ck-noping{flex-wrap:wrap}.ck-noping .btn{margin-left:0}}

@@ -57,6 +57,7 @@ class Probe
     {
         return match ($check->type) {
             CheckType::Http => $this->http($check),
+            CheckType::Ping => $this->ping($check),
             CheckType::Tcp => $this->tcp($check),
             CheckType::Dns => $this->dns($check),
             CheckType::Heartbeat => $this->heartbeat($check),
@@ -310,6 +311,22 @@ class Probe
         } catch (\Throwable $e) {
             return new ProbeResult(false, null, 'DNS lookup failed');
         }
+    }
+
+    /** Resolved and approved here, so ping goes to the address that was approved and not to a second answer. */
+    protected function ping(Check $check): ProbeResult
+    {
+        $host = PrivateTargets::host('ping', $check->target);
+        if ($host === null) {
+            return new ProbeResult(false, null, 'Target must be a host name or an IP address');
+        }
+        try {
+            $address = $this->privateAllowed($check) ? $this->safe->resolveOwn($host) : $this->safe->resolvePublic($host);
+        } catch (\RuntimeException $e) {
+            return new ProbeResult(false, null, $this->refusal($e));
+        }
+
+        return app(Ping::class)->run($address, $check->timeout_seconds);
     }
 
     protected function tcp(Check $check): ProbeResult

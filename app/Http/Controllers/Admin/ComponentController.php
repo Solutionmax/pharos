@@ -318,9 +318,12 @@ class ComponentController extends Controller
 
                 return $rules;
             }
-            $rules['check_target'] = $request->input('check_type') === 'tcp'
-                ? ['bail', 'required', 'string', 'max:255', 'regex:/^[A-Za-z0-9._-]+:\d{1,5}$/']
-                : ['bail', 'required', 'url:http,https', 'max:255'];
+            $rules['check_target'] = match ($request->input('check_type')) {
+                'tcp' => ['bail', 'required', 'string', 'max:255', 'regex:/^[A-Za-z0-9._-]+:\d{1,5}$/'],
+                'ping' => ['bail', 'required', 'string', 'max:253', fn (string $attribute, mixed $value, \Closure $fail) => PrivateTargets::host('ping', (string) $value) === null
+                    ? $fail(__('A ping check needs a host name or an IP address, without a port.')) : null],
+                default => ['bail', 'required', 'url:http,https', 'max:255'],
+            };
             // Trying asks the same rules at the moment it runs, and names no address when they say no.
             if (! $trying) {
                 $rules['check_target'][] = $this->privateTargetRule($request, $component);
@@ -366,7 +369,7 @@ class ComponentController extends Controller
     protected function privateTargetRule(Request $request, ?Component $component): \Closure
     {
         return function (string $attribute, mixed $value, \Closure $fail) use ($request, $component) {
-            $type = $request->input('check_type') === 'tcp' ? 'tcp' : 'http';
+            $type = in_array($request->input('check_type'), ['ping', 'tcp'], true) ? $request->input('check_type') : 'http';
             $host = PrivateTargets::host($type, (string) $value);
             if ($type === 'tcp' && ! PrivateTargets::validPort((string) $value)) {
                 $fail(__('The port must be a number from 1 to 65535.'));
@@ -471,7 +474,7 @@ class ComponentController extends Controller
             'dns_type' => $isDns ? ($data['dns_type'] ?? null) : null,
             'dns_expected' => $isDns ? ($data['dns_expected'] ?? null) : null,
             // A DNS lookup and a heartbeat have no response time worth a limit.
-            'slow_ms' => in_array($type, [CheckType::Http, CheckType::Tcp], true) ? ($data['slow_ms'] ?? null) : null,
+            'slow_ms' => in_array($type, [CheckType::Http, CheckType::Ping, CheckType::Tcp], true) ? ($data['slow_ms'] ?? null) : null,
             'slow_runs' => $data['slow_runs'] ?? 3,
             'slow_status' => (int) ($data['slow_status'] ?? ComponentStatus::PerformanceIssues->value),
         ] + ($type === CheckType::Http ? CheckRequest::columns($data, $saved, $target, $savedBy?->id) : CheckRequest::none());

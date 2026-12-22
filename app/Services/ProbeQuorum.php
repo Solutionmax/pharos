@@ -15,8 +15,10 @@ class ProbeQuorum
         if ($locations->isEmpty()) {
             return $local;
         }
+        // Neither has this server when it could not measure anything itself.
+        $voters = $locations->count() + ($local->inconclusive ? 0 : 1);
         $up = $local->ok ? 1 : 0;
-        $down = $local->ok ? 0 : 1;
+        $down = $local->ok || $local->inconclusive ? 0 : 1;
         $stale = 0;
         foreach ($locations as $location) {
             if (! $location->canProbe()) {
@@ -31,7 +33,7 @@ class ProbeQuorum
                 continue;
             } $sample->ok ? $up++ : $down++;
         }
-        $needed = (int) floor(($locations->count() + 1) / 2) + 1;
+        $needed = intdiv($voters, 2) + 1;
         $summary = "$up healthy, $down failed, $stale missing or stale; $needed required";
         $check->update(['quorum_summary' => $summary]);
         if ($up >= $needed) {

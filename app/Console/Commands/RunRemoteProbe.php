@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\Check;
 use App\Models\ProbeLocation;
 use App\Services\CheckRequest;
+use App\Services\Ping;
 use App\Services\Probe;
 use App\Services\SafeHttp;
 use App\Services\TransferLimits;
@@ -16,7 +17,7 @@ class RunRemoteProbe extends Command
 
     protected $description = 'Fetch and run checks assigned to this remote location';
 
-    public function handle(SafeHttp $safe, Probe $probe): int
+    public function handle(SafeHttp $safe, Probe $probe, Ping $ping): int
     {
         $hub = rtrim((string) config('monitoring.probe_hub'), '/');
         $token = (string) config('monitoring.probe_token');
@@ -30,9 +31,11 @@ class RunRemoteProbe extends Command
         }
         try {
             $deadline = microtime(true) + 50;
+            // What this release and this server can do; the hub hands out no other checks.
+            $features = implode(',', array_filter(ProbeLocation::FEATURES, fn (string $feature) => $feature !== 'ping' || $ping->isAvailable()));
             for ($claimed = 0; $claimed < 20 && $deadline - microtime(true) >= 44; $claimed++) {
                 $url = $hub.'/api/v1/probe/jobs';
-                $response = $safe->to($url)->withToken($token)->withHeaders(['Accept-Encoding' => 'identity', 'Pharos-Probe-Features' => implode(',', ProbeLocation::FEATURES)])
+                $response = $safe->to($url)->withToken($token)->withHeaders(['Accept-Encoding' => 'identity', 'Pharos-Probe-Features' => $features])
                     ->withOptions(TransferLimits::options(262144, 6, $deadline))->get($url);
                 if (! $response->successful() || strlen($response->body()) > 262144) {
                     throw new \RuntimeException;
@@ -44,12 +47,16 @@ class RunRemoteProbe extends Command
                 if ($jobs === []) {
                     break;
                 }
-                $data = validator($jobs[0], ['id' => 'required|uuid', 'type' => 'required|in:http,tcp,dns', 'target' => 'required|string|max:255', 'timeout_seconds' => 'required|integer|min:1|max:30', 'expected_keyword' => 'nullable|string|max:1000', 'dns_type' => 'nullable|in:A,AAAA,CNAME,MX,TXT', 'dns_expected' => 'nullable|string|max:1000', 'allow_private' => 'sometimes|boolean', 'request' => 'nullable|array'])->validate();
+                $data = validator($jobs[0], ['id' => 'required|uuid', 'type' => 'required|in:http,ping,tcp,dns', 'target' => 'required|string|max:255', 'timeout_seconds' => 'required|integer|min:1|max:30', 'expected_keyword' => 'nullable|string|max:1000', 'dns_type' => 'nullable|in:A,AAAA,CNAME,MX,TXT', 'dns_expected' => 'nullable|string|max:1000', 'allow_private' => 'sometimes|boolean', 'request' => 'nullable|array'])->validate();
                 $check = new Check(collect($data)->except('id', 'request')->all() + CheckRequest::fromHub($data['request'] ?? []));
                 // The hub says whether the check may reach a private network. A hub
                 // older than 1.2.0 does not say, and private targets were allowed then.
                 $check->allow_private = (bool) ($data['allow_private'] ?? true);
                 $result = $probe->run($check);
+                // Not measured is not an answer: without a vote from here the hub waits or decides without it.
+                if ($result->inconclusive) {
+                    continue;
+                }
                 $url = $hub.'/api/v1/probe/results';
                 $sent = $safe->to($url)->withToken($token)->withOptions(TransferLimits::options(16384, 6, $deadline))
                     ->post($url, ['job' => $data['id'], 'ok' => $result->ok, 'latency_ms' => $result->latencyMs]);

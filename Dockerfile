@@ -18,9 +18,14 @@ ENV PHAROS_VERSION=${VERSION}
 # the Cachet import promises; these take every upload the app states, with room.
 # The image has no php.ini, so PHP printed its warning about a form over the limit
 # before any header: the 413 went out as a 200 with that warning on top. Logged now.
+# Debian leaves it to the host whether www-data may ping, and Docker inside an LXC
+# container or without root says no. With this capability on the program it works with
+# Docker's own defaults. Only "permitted": with "effective" the program would not even
+# start where NET_RAW is dropped, while the sysctl in compose.yaml can still allow it.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends unzip libzip-dev libpng-dev libjpeg62-turbo-dev libwebp-dev \
+ && apt-get install -y --no-install-recommends unzip iputils-ping libcap2-bin libzip-dev libpng-dev libjpeg62-turbo-dev libwebp-dev \
  && rm -rf /var/lib/apt/lists/* \
+ && setcap cap_net_raw+p "$(command -v ping)" \
  && a2enmod rewrite headers \
  && docker-php-ext-configure gd --with-jpeg --with-webp \
  && docker-php-ext-install -j"$(nproc)" pdo_mysql bcmath zip gd \

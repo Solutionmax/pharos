@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\CheckType;
 use App\Models\Concerns\BelongsToStatusPage;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -12,7 +13,7 @@ class ProbeLocation extends Model
     use BelongsToStatusPage;
 
     /** What a location can announce, in the header Pharos-Probe-Features. */
-    public const FEATURES = ['request'];
+    public const FEATURES = ['request', 'ping'];
 
     protected $guarded = [];
 
@@ -45,9 +46,13 @@ class ProbeLocation extends Model
      */
     public function obstacle(Check $check): ?string
     {
+        $features = $this->last_seen_at === null ? self::FEATURES : explode(',', (string) $this->features);
+
         return match (true) {
-            ! $check->hasRequestOptions() => null,
-            $this->last_seen_at !== null && ! in_array('request', explode(',', (string) $this->features), true) => __('Not checked from here: this location needs Pharos 1.6 or later.'),
+            ! $check->hasRequestOptions() && $check->type !== CheckType::Ping => null,
+            // Every release that knows about ping checks knows about request options as well.
+            ! in_array('request', $features, true) => __('Not checked from here: this location needs Pharos 1.6 or later.'),
+            $check->type === CheckType::Ping => in_array('ping', $features, true) ? null : __('Not checked from here: the server there cannot send pings.'),
             ! $check->requestIsReadable() => __('The saved request options cannot be read any more. Type the header values and the body again.'),
             ! $this->mayHaveValuesOf($check) => __('Not checked from here: this location belongs to someone else than the one who saved the header value.'),
             default => null,

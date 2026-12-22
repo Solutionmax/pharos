@@ -23,9 +23,21 @@ On a [private address](#private-network-targets) that an installation administra
 
 **Try it now** runs the check once with what is in the form, without saving it. It shows whether the check is up, the status code, the time and, when it is down, why. It never shows a part of the answer. It follows the same rules for private addresses, changes nothing on the component and is limited to ten tries a minute.
 
+## Ping
+
+A ping check only asks whether a machine is there. Fill in a host name or an IPv4 or IPv6 address, without a port. Pharos looks the name up, applies the same rules for [private addresses](#private-network-targets) as for every other check, and sends 3 pings to the address it approved. One answer is enough to count as up.
+
+Pharos uses the `ping` program of the server. The component form says whether this server can use it. If it cannot, that says nothing about the machine you watch: the component keeps its status, no result is recorded and nobody is notified.
+
+- **Docker.** The image has the program and it works with Docker's defaults. Where it does not, for example because the containers run without `NET_RAW`, uncomment the `sysctls` lines in `compose.yaml`, under `app` as well as under `scheduler`, and run `docker compose up -d`.
+- **Own server.** Install the package `iputils-ping` (Debian and Ubuntu) or `iputils` (most others). PHP must be allowed to start programs: `proc_open` may not be in `disable_functions`.
+- **Shared hosting** usually does not allow ping. Use a TCP check instead, for example on port 443 or 22.
+
+Many firewalls drop pings while the service behind them works. When you watch a service, check the service: HTTP or its TCP port.
+
 ## Slow limit
 
-A service that answers, but too slowly, is not healthy. Since 1.4.0 an HTTP or TCP check can carry a slow limit. Open the component, and under **How it is checked** fill in:
+A service that answers, but too slowly, is not healthy. Since 1.4.0 an HTTP or TCP check can carry a slow limit, and since 1.6.0 a ping check as well, on the average time of its answers. Open the component, and under **How it is checked** fill in:
 
 | Field | Meaning |
 |---|---|
@@ -54,7 +66,7 @@ Things to know:
 
 ## Private network targets
 
-A check (HTTP or TCP) or a notification destination on a private network turns the server into a scanner for its own LAN in the wrong hands: a TCP check answers which ports are open, a keyword check reads a page nobody outside can see. So since 1.2.0:
+A check (HTTP, ping or TCP) or a notification destination on a private network turns the server into a scanner for its own LAN in the wrong hands: a TCP check answers which ports are open, a keyword check reads a page nobody outside can see. So since 1.2.0:
 
 - An installation administrator may always save private targets (RFC 1918, carrier grade NAT and Tailscale, IPv6 unique local and the like).
 - A page editor or page admin may only when **Settings → General → Let page editors check private network addresses** is on. It is off on a new installation. An installation updated from 1.1 has it on when one of its checks or destinations already reached a private address at the time of the update, so nothing stops working.
@@ -73,7 +85,7 @@ A page admin creates a location and selects which checks it may run. Download th
 
 The local probe counts as one location. With two remote locations, two healthy votes out of three mean healthy even when the third fails. Results older than twice the interval (minimum 120 seconds) are stale and do not vote. A strict majority of configured enabled locations is required; insufficient fresh results show Degraded performance without manufacturing healthy uptime or opening an outage incident. The administration location page shows stale/missing counts and each location's last connection. Results are retained two days; jobs are pruned after a day. Size each location for its aggregate check duration: a single every-minute worker can process only one 30-second check per run under the conservative reservation. For many slow checks, add independently scheduled workers using the same location credential (claims are serialized in the hub), increase check intervals so samples remain fresh, or split checks across locations. Fair rotation prevents starvation but cannot create throughput or guarantee every assignment meets its freshness deadline. Concurrent worker capacity at production scale has not been load tested.
 
-A check with [request options](#request-options) needs Pharos 1.6 or later at the location too. The worker says what it can do in the header `Pharos-Probe-Features`. A location that does not say so never gets such a check, because it would send a plain GET and report a wrong result. It has no vote on that check then, and the location page says why. Whoever holds the credential of a location can read the jobs it gets, so header values only go to a location that an installation administrator added, or that was added by the person who saved those values. Both screens refuse a combination that could never run.
+A check with [request options](#request-options) needs Pharos 1.6 or later at the location too. The worker says what it can do in the header `Pharos-Probe-Features`. A location that does not say so never gets such a check, because it would send a plain GET and report a wrong result. It has no vote on that check then, and the location page says why. The same goes for a ping check and a location whose server cannot send pings. Whoever holds the credential of a location can read the jobs it gets, so header values only go to a location that an installation administrator added, or that was added by the person who saved those values. Both screens refuse a combination that could never run.
 
 ## Alertmanager and Grafana
 

@@ -3114,7 +3114,7 @@
           "Probe locations"
         ],
         "summary": "Fetch the next check to run",
-        "description": "For another Pharos installation acting as a probe location of this one. Returns at most one job, or none when no check is due. A check with request options is only handed to a location that announces it can run them, and its header values only to a location of an installation administrator or of the person who saved them. Only at the first page address; the location's token decides the page. Rate limit: 120 requests a minute per calling address.",
+        "description": "For another Pharos installation acting as a probe location of this one. Returns at most one job, or none when no check is due. A ping check, or a check with request options, is only handed to a location that announces it can run it, and header values only to a location of an installation administrator or of the person who saved them. Only at the first page address; the location's token decides the page. Rate limit: 120 requests a minute per calling address.",
         "security": [
           {
             "probeToken": []
@@ -3125,11 +3125,11 @@
             "name": "Pharos-Probe-Features",
             "in": "header",
             "required": false,
-            "description": "What this location can do, separated by commas. `request`: it applies the request options of an HTTP check. Without it such a check is not handed out.",
+            "description": "What this location can do, separated by commas. `request`: it applies the request options of an HTTP check. `ping`: its server can send pings. Without the word such a check is not handed out.",
             "schema": {
               "type": "string"
             },
-            "example": "request"
+            "example": "request,ping"
           }
         ],
         "responses": {
@@ -5049,6 +5049,7 @@
             "type": "string",
             "enum": [
               "http",
+              "ping",
               "tcp",
               "dns"
             ]

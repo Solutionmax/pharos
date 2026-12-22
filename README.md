@@ -27,7 +27,7 @@
 
 <br>
 
-Pharos polls HTTP endpoints, TCP ports and DNS records, watches certificate expiry and listens
+Pharos polls HTTP endpoints, hosts, TCP ports and DNS records, watches certificate expiry and listens
 for heartbeats from jobs it cannot see from outside. A failing check opens an incident and posts
 the first update; a recovered check closes it and posts the closing update. Nobody has to press
 a button.
@@ -96,7 +96,7 @@ gets a role per page. The first page is free; more pages come with a
 ## Why it exists
 
 Pharos brings automated incident publishing to compatible PHP shared hosting. It runs HTTP,
-TCP, DNS and heartbeat checks, groups affected components into one incident, and notifies customers.
+ping, TCP, DNS and heartbeat checks, groups affected components into one incident, and notifies customers.
 Host it separately from the services it watches so the status page survives their outage.
 
 The API follows parts of Cachet 2.x's shape. Component updates accept the same status integers
@@ -108,7 +108,7 @@ and token header; incident creation needs changes. See the compatibility guide b
 
 | | |
 |---|---|
-| **Checks** | HTTP (with optional expected text, method, headers, body and accepted status codes, and a warning before the certificate expires), TCP, DNS (A, AAAA, CNAME, MX, TXT) and heartbeat. Two failures turn a component red, three healthy checks in a row close the incident. Optional remote probe locations vote on the result, and each service keeps a 24 hour latency chart. An optional slow limit turns a service that answers too slowly to degraded, without a single extra request. |
+| **Checks** | HTTP (with optional expected text, method, headers, body and accepted status codes, and a warning before the certificate expires), ping, TCP, DNS (A, AAAA, CNAME, MX, TXT) and heartbeat. Two failures turn a component red, three healthy checks in a row close the incident. Optional remote probe locations vote on the result, and each service keeps a 24 hour latency chart. An optional slow limit turns a service that answers too slowly to degraded, without a single extra request. |
 | **Incidents** | Opened and closed by the checks themselves, or by hand. One incident can span several components, each with its own status. Templates with `{{variables}}` for the API. A postmortem under a resolved incident: what happened, the root cause and what changes. |
 | **Uptime** | Daily roll-ups into a 90 day chart and a percentage. Each day is coloured by what happened, not by a percentage: a brief blip (under 5 minutes lost, no incident) stays light green, Slow is a degraded performance incident, Disruption a partial outage or 5 to 59 minutes lost, Outage a major outage or an hour or more. A day grows taller with the time lost. Pharos measures the services it checks itself and counts the status that the API, Uptime Kuma, Alertmanager or Grafana reports for the others (marked as reported); services set by hand are not measured. Days without data are grey and left out of the average, never counted as green. |
 | **Public page** | Every section is a switch (banner, uptime bar, services, per-component bars, incident history, empty days, API link, monthly reports), per-service visibility, light and dark theme, and a live preview in the admin that renders the real page from values you have not saved yet. Visitors without a session get no cookie, so a proxy or CDN may cache the page for 30 seconds. A security contact under Settings → General publishes `/.well-known/security.txt`. |
@@ -469,6 +469,7 @@ scheduler.
 | Type | What it does | Good for |
 |---|---|---|
 | **HTTP** | Requests a URL, expects a 2xx or the status codes you choose and, if you set one, a piece of text in the response. Can send HEAD, POST or PUT with your own headers and body. Warns before the certificate expires | Websites, APIs, control panels |
+| **Ping** | Sends 3 pings to a host name or IP address; one answer is enough | Machines without a service to ask |
 | **TCP** | Opens a socket to host:port | Mail, databases, anything without HTTP |
 | **DNS** | Resolves an A, AAAA, CNAME, MX or TXT record and compares the answer | Domains, mail routing, records someone else can change |
 | **Heartbeat** | Waits for *your* job to call in; silence is the failure. Judged from the first call on, so a new heartbeat is no outage while the job has not run yet | Backups, cron scripts, anything you cannot poll from outside |

@@ -54,9 +54,15 @@ final class PrivateTargets
         return $port >= 1 && $port <= 65535;
     }
 
-    /** The host of an HTTP URL or a TCP host:port target, or null for anything else. */
+    /** Dot separated labels that do not begin with a hyphen, so no name is ever an option of a program. */
+    private const HOST_NAME = '/^(?=.{1,253}$)(?:[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9_])?\.)*[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9_])?\.?$/iD';
+
+    /** The host of an HTTP URL, a TCP host:port target or a ping target, or null for anything else. */
     public static function host(string $type, string $target): ?string
     {
+        if ($type === 'ping') {
+            return filter_var($target, FILTER_VALIDATE_IP) !== false || preg_match(self::HOST_NAME, $target) === 1 ? $target : null;
+        }
         if ($type === 'tcp') {
             return preg_match('/^(\[[^\]]+\]|[^:]+):\d{1,5}$/', $target, $m) ? trim($m[1], '[]') : null;
         }
