@@ -300,6 +300,19 @@ class OutsideWatchTest extends TestCase
         $this->get(self::SCREEN)->assertOk()->assertSee('Last check in 21 Dec 20:20:07');
     }
 
+    public function test_the_card_names_our_own_watch_only_while_no_address_is_set(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => UserRole::Admin]));
+        $this->get(route('admin.system-monitoring'))->assertOk()->assertSee('href="https://pharosstatus.app/account/watch"', false);
+
+        config(['pharos.watch_url' => '']);
+        $this->get(route('admin.system-monitoring'))->assertDontSee('No address yet?');
+
+        config(['pharos.watch_url' => 'https://pharosstatus.app/account/watch']);
+        app(OutsideWatch::class)->save('https://watch.example.com/in/secret');
+        $this->get(route('admin.system-monitoring'))->assertDontSee('No address yet?');
+    }
+
     public function test_check_in_now_sends_one_and_tells_how_it_went(): void
     {
         Http::fake([self::URL => Http::sequence()->push('OK')->push('', 404)]);

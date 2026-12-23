@@ -69,7 +69,13 @@ class ServerAgent extends Model
     public function isSilent(?\DateTimeInterface $now = null): bool
     {
         return $this->reported_at === null
-            || $this->reported_at->addMinutes(max(1, (int) $this->silent_minutes))->lt($now ?? now());
+            || $this->reported_at->addSeconds($this->silentSeconds())->lt($now ?? now());
+    }
+
+    /** "No report for", in seconds. */
+    public function silentSeconds(): int
+    {
+        return max(1, (int) $this->silent_minutes) * 60;
     }
 
     /** The last report carried the container list: Docker answered in time, or the server has none. */

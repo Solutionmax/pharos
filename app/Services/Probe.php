@@ -403,11 +403,18 @@ class Probe
             return new ProbeResult(false, null, 'Never reported in');
         }
 
-        $late = $check->last_run_at->addSeconds($check->interval_seconds * 2)->isPast();
+        $grace = $check->interval_seconds * 2;
+        if (! $check->last_run_at->addSeconds($grace)->isPast()) {
+            return new ProbeResult(true, null, 'Heartbeat received');
+        }
 
-        return $late
-            ? new ProbeResult(false, null, 'No heartbeat since '.$check->last_run_at->diffForHumans())
-            : new ProbeResult(true, null, 'Heartbeat received');
+        return $this->silent('No heartbeat since '.$check->last_run_at->diffForHumans(), $grace);
+    }
+
+    /** Down because nothing was heard, unless Pharos itself was away: then nobody could have been heard. */
+    protected function silent(string $message, int $seconds): ProbeResult
+    {
+        return new ProbeResult(false, null, $message, inconclusive: app(OwnDowntime::class)->excuses($seconds));
     }
 
     /**
@@ -418,9 +425,11 @@ class Probe
     {
         $agent = ServerAgent::where('component_id', $check->component_id)->first();
 
-        return $agent === null || $agent->isSilent()
-            ? new ProbeResult(false, null, 'No report from the agent')
-            : new ProbeResult(true, null, 'Report received');
+        return match (true) {
+            $agent === null => new ProbeResult(false, null, 'No report from the agent'),
+            $agent->isSilent() => $this->silent('No report from the agent', $agent->silentSeconds()),
+            default => new ProbeResult(true, null, 'Report received'),
+        };
     }
 
     /**
@@ -435,9 +444,9 @@ class Probe
 
         return match (true) {
             $container === null || $agent === null || $container->isGone() => new ProbeResult(false, null, 'Container is gone'),
-            $agent->isSilent() => new ProbeResult(false, null, 'No report from the server'),
+            $agent->isSilent() => $this->silent('No report from the server', $agent->silentSeconds()),
             // A busy Docker leaves the list out of a report; the last known state counts until it is silent as long as a server may be.
-            ! $agent->dockerAnswered() && $container->seen_at->addMinutes(max(1, (int) $agent->silent_minutes))->lt(now()) => new ProbeResult(false, null, 'Docker did not answer'),
+            ! $agent->dockerAnswered() && $container->seen_at->addSeconds($agent->silentSeconds())->lt(now()) => $this->silent('Docker did not answer', $agent->silentSeconds()),
             in_array($container->state, ServerContainer::STOPPED, true) => new ProbeResult(false, null, 'Container stopped'),
             $container->state === 'restarting' => new ProbeResult(true, null, 'Container is restarting', degraded: true),
             $container->state === 'paused' => new ProbeResult(true, null, 'Container is paused', degraded: true),

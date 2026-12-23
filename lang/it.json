@@ -3218,5 +3218,7 @@
     "{headline}\n\n# {maintenance}\n\n{timeline}\n\n{message}\n\nAffects **{components}**\n\n[View this maintenance]({link})": "{headline}\n\n# {maintenance}\n\n{timeline}\n\n{message}\n\nInteressa **{components}**\n\n[Vedi questa manutenzione]({link})",
     "This check opens a page you may not open yourself, so only an installation administrator can change the text it looks for.": "Questo controllo apre una pagina che tu non puoi aprire, quindi solo un amministratore dell’installazione può cambiare il testo che cerca.",
     "The saved headers and body cannot be read any more. Type them again, or tick that they can be removed.": "Gli header e il corpo salvati non si possono più leggere. Scrivili di nuovo, oppure spunta che si possono rimuovere.",
-    "Remove the saved headers and body": "Rimuovi gli header e il corpo salvati"
+    "Remove the saved headers and body": "Rimuovi gli header e il corpo salvati",
+    "No address yet? :link gives you one and also opens your status page every minute. A paid service, included with Supported.": "Non hai ancora un indirizzo? :link te ne dà uno e apre anche la tua pagina di stato ogni minuto. Un servizio a pagamento, incluso con Supported.",
+    "Outside watch from the makers of Pharos": "Outside watch, dai creatori di Pharos"
 }

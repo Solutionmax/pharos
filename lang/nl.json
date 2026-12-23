@@ -3218,5 +3218,7 @@
     "{headline}\n\n# {maintenance}\n\n{timeline}\n\n{message}\n\nAffects **{components}**\n\n[View this maintenance]({link})": "{headline}\n\n# {maintenance}\n\n{timeline}\n\n{message}\n\nBetreft **{components}**\n\n[Dit onderhoud bekijken]({link})",
     "This check opens a page you may not open yourself, so only an installation administrator can change the text it looks for.": "Deze controle opent een pagina die je zelf niet mag openen, dus alleen een installatiebeheerder kan de gezochte tekst wijzigen.",
     "The saved headers and body cannot be read any more. Type them again, or tick that they can be removed.": "De opgeslagen headers en body zijn niet meer te lezen. Typ ze opnieuw, of vink aan dat ze weg mogen.",
-    "Remove the saved headers and body": "De opgeslagen headers en body verwijderen"
+    "Remove the saved headers and body": "De opgeslagen headers en body verwijderen",
+    "No address yet? :link gives you one and also opens your status page every minute. A paid service, included with Supported.": "Nog geen adres? :link geeft je er een en opent ook elke minuut je statuspagina. Een betaalde dienst, inbegrepen bij Supported.",
+    "Outside watch from the makers of Pharos": "Outside watch van de makers van Pharos"
 }

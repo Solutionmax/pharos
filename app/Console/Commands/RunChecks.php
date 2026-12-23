@@ -8,6 +8,7 @@ use App\Models\Setting;
 use App\Models\StatusPage;
 use App\Services\CheckRunner;
 use App\Services\OutsideWatch;
+use App\Services\OwnDowntime;
 use App\Services\PageContext;
 use App\Services\Probe;
 use App\Services\ProbeResult;
@@ -158,6 +159,7 @@ class RunChecks extends Command
         }
 
         try {
+            app(OwnDowntime::class)->runStarts();
             Setting::put('checks.last_started_at', now()->toIso8601String());
             $result = self::SUCCESS;
             foreach (StatusPage::query()->whereNull('archived_at')->orderBy('id')->pluck('id') as $pageId) {

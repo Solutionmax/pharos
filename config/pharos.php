@@ -84,6 +84,8 @@ return [
     // Where an administrator can register this install for security updates (App\Services\Registration).
     // Only called after someone pressed Register. Empty takes it out of the admin.
     'register_url' => env('PHAROS_REGISTER_URL', 'https://pharosstatus.app/account/register'),
+    // Our own Outside watch, a paid service: the card under Scheduler and backups links here while no address is set. Empty takes the line out.
+    'watch_url' => env('PHAROS_WATCH_URL', 'https://pharosstatus.app/account/watch'),
     // The commercial licence is quoted individually (see legal.html), not sold at checkout.
     'quote_url' => env('PHAROS_QUOTE_URL', 'mailto:support@solutionmax.net?subject=Pharos%20commercial%20licence'),
     'docs_url' => env('PHAROS_DOCS_URL', 'https://pharosstatus.app/docs'),

@@ -41,6 +41,9 @@
             </div>
           @endif
           <p class="op-dim" id="outside-watch-help">{{ __('One GET request to this address, nothing else: no names, checks or data leave this server. Any heartbeat service works here. Leave the field empty to turn this off.') }}</p>
+          @if ($watch['state'] === 'off' && filled(config('pharos.watch_url')))
+            <p class="op-dim">{!! __('No address yet? :link gives you one and also opens your status page every minute. A paid service, included with Supported.', ['link' => '<a href="'.e(config('pharos.watch_url')).'" target="_blank" rel="noopener">'.e(__('Outside watch from the makers of Pharos')).'</a>']) !!}</p>
+          @endif
           <div class="op-acts"><button class="btn">{{ __('Save') }}</button>@if ($watch['state'] !== 'off')<button class="btn op-sm" form="outside-watch-check-in">{{ __('Check in now') }}</button>@endif</div>
         </form>
         @if ($watch['state'] !== 'off')<form method="post" id="outside-watch-check-in" action="{{ route('admin.system-monitoring.outside-watch.check-in') }}" hidden>@csrf</form>@endif
