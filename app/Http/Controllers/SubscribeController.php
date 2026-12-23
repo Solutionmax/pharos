@@ -186,7 +186,7 @@ class SubscribeController extends Controller
     {
         $this->guardToken($request, $subscriber);
 
-        return view('public.preferences', ['subscriber' => $subscriber, 'title' => $subscriber->isWebhook() ? __('Preferences') : __('Email preferences'), 'label' => $subscriber->label, 'leave' => $subscriber->unsubscribeUrl(), 'components' => PublicComponents::inPageOrder(PublicComponents::query())->get(), 'action' => $request->getRequestUri()]);
+        return view('public.preferences', ['subscriber' => $subscriber, 'title' => $subscriber->isWebhook() ? __('Preferences') : __('Email preferences'), 'label' => $subscriber->label, 'leave' => $subscriber->unsubscribeUrl(), 'components' => PublicComponents::inPageOrder(PublicComponents::query()->with('group'))->get(), 'action' => $request->getRequestUri()]);
     }
 
     public function updatePreferences(Request $request, Subscriber $subscriber)

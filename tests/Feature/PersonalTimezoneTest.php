@@ -198,10 +198,10 @@ class PersonalTimezoneTest extends TestCase
             ];
         });
 
-        $this->assertStringContainsString('28 August 2026, 10:24', $incidentHtml);
+        $this->assertStringContainsString('10:24', $incidentHtml);
         $this->assertStringNotContainsString('17:24', $incidentHtml);
-        $this->assertStringContainsString('30 August 2026, 22:00', $maintenanceHtml);
-        $this->assertStringNotContainsString('31 August 2026, 05:00', $maintenanceHtml);
+        $this->assertStringContainsString('30 Aug, 22:00', $maintenanceHtml);
+        $this->assertStringNotContainsString('05:00', $maintenanceHtml);
     }
 
     public function test_mail_template_previews_use_the_installation_zone(): void
@@ -210,8 +210,8 @@ class PersonalTimezoneTest extends TestCase
             ->assertSee('Times are in Europe/Madrid, like the mails subscribers get.');
 
         $this->get('/admin/mail-templates/preview?template=incident_updated')->assertOk()
-            ->assertSee('28 August 2026, 14:00')
-            ->assertDontSee('28 August 2026, 21:00');
+            ->assertSee('28 August 2026')->assertSee('14:00')
+            ->assertDontSee('21:00');
     }
 
     public function test_webhook_payloads_built_in_a_tokyo_request_use_the_installation_zone(): void

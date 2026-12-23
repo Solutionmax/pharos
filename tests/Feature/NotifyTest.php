@@ -144,7 +144,7 @@ class NotifyTest extends TestCase
         $this->assertSame('Acme Cloud', $mail->envelope()->from->name);
         $this->assertStringContainsString('Acme Cloud', $html);
         $this->assertStringContainsString('#ff6600', $html);
-        $this->assertStringContainsString('Identified', $html);
+        $this->assertStringContainsString('We found the cause', $html);
         $this->assertStringContainsString('Working on it.', $html);
         $this->assertStringContainsString('web-01', $html);
         $this->assertStringContainsString(route('status'), $html);
@@ -183,7 +183,7 @@ class NotifyTest extends TestCase
         $mail->render();
         $text = (string) view($mail->textView, $mail->buildViewData());
 
-        $this->assertStringContainsString("Investigating\n\nMail queue backed up", $text);
+        $this->assertStringContainsString("We are investigating\n\nMail queue backed up", $text);
         $this->assertStringNotContainsString('<', $text);
         $this->assertStringContainsString('Working on it.', $text);
         $this->assertStringContainsString('/unsubscribe/'.$subscriber->id, $text);
@@ -199,17 +199,19 @@ class NotifyTest extends TestCase
     }
 
     /** The status page colours an incident by its state; the mail about it must not say blue. */
-    public function test_the_mail_rule_follows_the_incident_state(): void
+    public function test_the_head_and_a_quote_follow_the_incident_state(): void
     {
-        $render = fn (string $key, string $tone) => app(MailTemplates::class)->render($key, [
-            'brand' => 'B', 'incident' => 'I', 'status' => 'S', 'message' => 'm', 'components' => 'c',
+        $render = fn (string $key, string $tone, ?string $body = null) => app(MailTemplates::class)->render($key, [
+            'brand' => 'B', 'headline' => 'H', 'incident' => 'I', 'status' => 'S', 'message' => 'm', 'components' => 'c',
             'link' => 'https://x.test', 'unsubscribe' => 'https://x.test/u', 'when' => 'now', 'name' => 'n', 'tone' => $tone,
-        ])['html'];
+        ], null, $body)['html'];
 
-        $this->assertStringContainsString('border-left:3px solid #12b76a', $render('incident_resolved', 'ok'));
-        $this->assertStringContainsString('border-left:3px solid #f04438', $render('incident_updated', 'b'));
-        $this->assertStringContainsString('border-left:4px solid #e86b1c', $render('incident_opened', 'p'));
+        $this->assertStringContainsString('bgcolor="#e6f7ef"', $render('incident_resolved', 'ok'));
+        $this->assertStringContainsString('bgcolor="#fee4e2"', $render('incident_updated', 'b'));
+        $this->assertStringContainsString('bgcolor="#fdeee2"', $render('incident_opened', 'p'));
         $this->assertStringNotContainsString('{tone}', $render('incident_opened', 'p'));
+        // A template from before 1.6 quotes the message.
+        $this->assertStringContainsString('border-left:3px solid #f04438', $render('incident_updated', 'b', '> {message}'));
     }
 
     /** The status word wears the colour of the state, like the label on the status page. */
@@ -221,14 +223,15 @@ class NotifyTest extends TestCase
             'link' => 'https://x.test', 'unsubscribe' => 'https://x.test/u', 'when' => 'now', 'name' => 'n', 'tone' => $tone,
         ], null, $body);
 
-        $open = $render('incident_opened', 'p', 'Investigating');
+        // The head only takes an opening line with a heading right under it; elsewhere the word is the label.
+        $apart = "Hello,\n\n{status}\n\n{message}";
+        $open = $render('incident_opened', 'p', 'Investigating', $apart);
         $this->assertMatchesRegularExpression('/<span style="[^"]*background:#fdeee2;color:#b34b0c[^"]*border-radius:999px">.*Investigating<\/span>/s', $open['html']);
-        $this->assertStringNotContainsString('<p style="margin:0 0 14px">Investigating</p>', $open['html']);
         // The plain text alternative has no colour to give; the word stays where it was.
-        $this->assertStringStartsWith("Investigating\n", $open['text']);
+        $this->assertStringContainsString("Hello,\n\nInvestigating\n", $open['text']);
 
-        $this->assertStringContainsString('background:#fee4e2;color:#b42318', $render('incident_updated', 'b', 'Identified')['html']);
-        $this->assertStringContainsString('background:#e6f7ef;color:#027a48', $render('incident_resolved', 'ok', 'Resolved')['html']);
+        $this->assertStringContainsString('background:#fee4e2;color:#b42318', $render('incident_updated', 'b', 'Identified', $apart)['html']);
+        $this->assertStringContainsString('background:#e6f7ef;color:#027a48', $render('incident_resolved', 'ok', 'Resolved', $apart)['html']);
 
         // Own wording: the status inside a sentence stays a word, on a line of its own it is the label.
         $this->assertStringNotContainsString('border-radius:999px', $render('incident_opened', 'p', 'Investigating', "Status: {status}\n\n# {incident}")['html']);
@@ -242,13 +245,13 @@ class NotifyTest extends TestCase
         $user = User::factory()->create();
 
         $maintenance = $templates->render('maintenance_scheduled', $templates->sample('maintenance_scheduled', $user))['html'];
-        $this->assertStringContainsString('border-left:4px solid #2e90fa', $maintenance);
-        $this->assertMatchesRegularExpression('/background:#e8f1fd;color:#175cd3[^>]*>.*Scheduled maintenance<\/span>/s', $maintenance);
+        $this->assertStringContainsString('bgcolor="#e8f1fd"', $maintenance);
+        $this->assertMatchesRegularExpression('/color:#175cd3[^>]*>Maintenance on [^<]+<\/p>/', $maintenance);
         $this->assertStringNotContainsString('#f79009', $maintenance);
 
         $postmortem = $templates->render('incident_postmortem', $templates->sample('incident_postmortem', $user))['html'];
-        $this->assertStringContainsString('border-left:4px solid #98a2b3', $postmortem);
-        $this->assertMatchesRegularExpression('/background:#f2f6fb;color:#475467[^>]*>.*Postmortem<\/span>/s', $postmortem);
+        $this->assertStringContainsString('bgcolor="#f2f6fb"', $postmortem);
+        $this->assertMatchesRegularExpression('/color:#475467[^>]*>Postmortem<\/p>/', $postmortem);
         $this->assertStringNotContainsString('#12b76a', $postmortem);
     }
 }

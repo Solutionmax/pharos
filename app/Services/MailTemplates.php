@@ -4,9 +4,11 @@ namespace App\Services;
 
 use App\Enums\IncidentStatus;
 use App\Models\IncidentUpdate;
+use App\Models\Maintenance;
 use App\Models\Setting;
 use App\Models\Subscriber;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Str;
 
 /**
@@ -31,20 +33,41 @@ class MailTemplates
     /** Tags whose value is an address. */
     protected const LINK_TAGS = ['link', 'unsubscribe', 'preferences'];
 
-    protected const INCIDENT_TAGS = ['brand', 'incident', 'status', 'message', 'components', 'link', 'unsubscribe', 'preferences', 'when', 'name'];
+    /** Tags Pharos draws itself. They need a line of their own; a template saved before 1.6 does without. */
+    protected const BLOCK_TAGS = ['timeline', 'earlier'];
+
+    protected const INCIDENT_TAGS = ['brand', 'headline', 'incident', 'status', 'timeline', 'message', 'components', 'link', 'earlier', 'unsubscribe', 'preferences', 'when', 'name'];
 
     protected const INCIDENT_BODY = <<<'MD'
-    {status}
+    {headline}
 
     # {incident}
 
+    {timeline}
+
+    {message}
+
     Affects **{components}**
 
-    > {message}
+    [View this incident]({link})
 
-    {when}
+    {earlier}
+    MD;
 
-    [View status page]({link})
+    protected const RESOLVED_BODY = <<<'MD'
+    {headline}
+
+    # {incident}
+
+    {timeline}
+
+    {message}
+
+    Affected **{components}**
+
+    [View this incident]({link})
+
+    {earlier}
     MD;
 
     /** @var array<string, array{label: string, tags: list<string>, subject: string, body: string}> */
@@ -79,7 +102,7 @@ class MailTemplates
             'label' => 'Incident resolved',
             'tags' => self::INCIDENT_TAGS,
             'subject' => '[{brand}] {incident}: {status}',
-            'body' => self::INCIDENT_BODY,
+            'body' => self::RESOLVED_BODY,
         ],
         'incident_postmortem' => [
             'label' => 'Postmortem',
@@ -99,20 +122,20 @@ class MailTemplates
         ],
         'maintenance_scheduled' => [
             'label' => 'Maintenance scheduled',
-            'tags' => ['brand', 'maintenance', 'message', 'components', 'starts', 'ends', 'link', 'unsubscribe', 'preferences', 'name'],
+            'tags' => ['brand', 'headline', 'maintenance', 'timeline', 'message', 'components', 'starts', 'ends', 'link', 'unsubscribe', 'preferences', 'name'],
             'subject' => '[{brand}] Scheduled maintenance: {maintenance}',
             'body' => <<<'MD'
-            Scheduled maintenance
+            {headline}
 
             # {maintenance}
 
-            From **{starts}** until **{ends}**
+            {timeline}
+
+            {message}
 
             Affects **{components}**
 
-            > {message}
-
-            [View status page]({link})
+            [View this maintenance]({link})
             MD,
         ],
     ];
@@ -204,39 +227,105 @@ class MailTemplates
      * and stay text; only {message} is Markdown, because the operator wrote it
      * as Markdown. Unknown tags are left as typed.
      *
-     * @param  array<string, mixed>  $vars  tag name (without braces) => value
+     * @param  array<string, mixed>  $vars  tag name (without braces) => value; a MailBlock for what Pharos draws
      * @return array{subject: string, html: string, text: string}
      */
     public function render(string $key, array $vars, ?string $subject = null, ?string $body = null): array
     {
+        // What Pharos draws comes in as a mark nobody can type, and is put in its place at the very end:
+        // a message that holds the word {timeline} stays that message.
+        $blocks = [];
+        foreach (array_intersect(self::BLOCK_TAGS, self::TEMPLATES[$key]['tags']) as $tag) {
+            $block = $vars[$tag] ?? null;
+            $vars[$tag] = '';
+            if ($block instanceof MailBlock) {
+                $blocks[$vars[$tag] = 'block'.bin2hex(random_bytes(12))] = $block;
+            }
+        }
         $vars = array_map(fn ($v) => str_replace("\r\n", "\n", (string) $v), $vars);
         $frame = self::frame($vars['unsubscribe'] ?? null, $vars['preferences'] ?? null, $vars['home'] ?? null);
-        // Not a tag either: the frame's own link to the page, personal on a private page.
-        unset($vars['home']);
+        // Not tags either: the frame's own link to the page (personal on a private page), the time it takes
+        // so far, the date above the card and the reason this mail came.
+        $frame += ['date' => $vars['date'] ?? '', 'why' => $vars['why'] ?? '', 'preheader' => ''];
+        $elapsed = $vars['elapsed'] ?? '';
+        unset($vars['home'], $vars['date'], $vars['why'], $vars['elapsed']);
 
         // Not a tag: the state colour is the frame's business, never something to type.
         $tone = (string) ($vars['tone'] ?? '');
         $line = self::TONES[$tone] ?? null;
         unset($vars['tone']);
 
-        $subject = strtr($subject ?? $this->subject($key), self::pairs($vars, escape: false));
+        $subject = strtr($subject ?? $this->subject($key), self::pairs(array_fill_keys(self::BLOCK_TAGS, '') + $vars, escape: false));
         $markdown = self::substitute(str_replace("\r\n", "\n", $body ?? $this->body($key)), $vars);
         $html = Str::markdown($markdown, self::MARKDOWN);
+        if (($vars['message'] ?? '') !== '') {
+            // The line an inbox shows behind the subject.
+            $frame['preheader'] = Str::limit(preg_replace('/\s+/', ' ', MailMarkup::text(Str::markdown($vars['message'], self::MARKDOWN))), 140);
+        }
 
-        // What this mail reports, on a line of its own: the status, or the opening line of the built in
-        // wording ("Scheduled maintenance"). It becomes a label in the state colour, as on the status page.
-        $label = $vars['status'] ?? Str::before(self::defaultBody($key), "\n");
-
-        $footer = "\n\n{$frame['brand']} ".__('status page').": {$frame['link']}"
-            .($frame['unsubscribe'] ? "\n".__('Unsubscribe').": {$frame['unsubscribe']}" : '')
-            .($frame['preferences'] ? "\n".__('Manage subscription').": {$frame['preferences']}" : '');
+        $head = null;
+        $styled = $html;
+        if ($line) {
+            ['head' => $head, 'body' => $styled] = MailMarkup::head($html);
+            // Only words fit in the head: what Pharos draws is left out there, and is no opening line of its own.
+            $head = $head ? array_map(fn (string $part) => trim(str_replace(array_keys($blocks), '', $part)), $head) : null;
+            if ($head && ($head['line'] === '' || $head['title'] === '')) {
+                [$head, $styled] = [null, $html];
+            }
+            // Without a heading under it, the status on a line of its own is a label in the state colour.
+            $styled = $head ? $styled : MailMarkup::label($styled, $vars['status'] ?? '', $tone, $line);
+        }
+        $styled = MailMarkup::style(MailMarkup::fact($styled, $vars['components'] ?? ''), $frame['accent'], $line);
 
         return [
             // A newline in a subject is a header injection; the line is folded instead.
             'subject' => trim(preg_replace('/\s*\n\s*/', ' ', $subject)),
-            'html' => view('mail.template', $frame + ['tone' => $line, 'body' => MailMarkup::style($line ? MailMarkup::label($html, $label, $tone, $line) : $html, $frame['accent'], $line)])->render(),
-            'text' => MailMarkup::text($html).$footer,
+            'html' => view('mail.template', $frame + [
+                'head' => $head ? $head + ['elapsed' => $elapsed, 'ground' => MailMarkup::LABELS[$tone][0], 'ink' => MailMarkup::LABELS[$tone][1]] : null,
+                'body' => self::place($styled, $blocks, fn (MailBlock $block) => $block->html),
+            ])->render(),
+            'text' => MailMarkup::text(self::place($html, $blocks, fn (MailBlock $block) => '<p>'.nl2br(e($block->text), false).'</p>'))
+                .self::textFoot($frame),
         ];
+    }
+
+    /**
+     * Puts each block where its mark stands. In the middle of a sentence there is no room for one, so it is left out.
+     *
+     * @param  array<string, MailBlock>  $blocks  mark => block
+     * @param  callable(MailBlock): string  $draw
+     */
+    protected static function place(string $html, array $blocks, callable $draw): string
+    {
+        foreach ($blocks as $mark => $block) {
+            $html = preg_replace_callback('/<p[^>]*>'.$mark.'<\/p>/', fn () => $draw($block), $html);
+            $html = str_replace($mark, '', $html);
+        }
+
+        return $html;
+    }
+
+    /** @param  array<string, mixed>  $frame */
+    protected static function textFoot(array $frame): string
+    {
+        return "\n\n".($frame['why'] !== '' ? $frame['why']."\n" : '')
+            ."{$frame['brand']} ".__('status page').": {$frame['link']}"
+            .($frame['unsubscribe'] ? "\n".__('Unsubscribe').": {$frame['unsubscribe']}" : '')
+            .($frame['preferences'] ? "\n".__('Email preferences').": {$frame['preferences']}" : '');
+    }
+
+    /**
+     * "You get this mail because ... follows ...", and the zone its times are in: the offset of $moment,
+     * because maintenance next week can be on the other side of summer time.
+     */
+    public static function why(Subscriber $subscriber, CarbonInterface $moment): string
+    {
+        $names = ['email' => $subscriber->email, 'brand' => app(Branding::class)->name()];
+
+        return ($subscriber->all_services ?? true
+            ? __('You get this mail because :email follows all services of :brand.', $names)
+            : trans_choice('You get this mail because :email follows :count service of :brand.|You get this mail because :email follows :count services of :brand.', $subscriber->components()->whereIn('components.id', PublicComponents::query()->select('id'))->count(), $names))
+            .' '.__('Times in :zone.', ['zone' => str_replace('UTC+00:00', 'UTC', 'UTC'.$moment->format('P'))]);
     }
 
     /**
@@ -269,7 +358,7 @@ class MailTemplates
      * Sample values for the preview and the test mail, so an admin sees a real
      * incident rather than a row of braces.
      *
-     * @return array<string, string|int>
+     * @return array<string, string|int|MailBlock|null>
      */
     public function sample(string $key, User $user): array
     {
@@ -277,10 +366,11 @@ class MailTemplates
         return Clock::withInstallationZone(fn () => $this->sampleVars($key, $user));
     }
 
-    /** @return array<string, string|int> */
+    /** @return array<string, string|int|MailBlock|null> */
     protected function sampleVars(string $key, User $user): array
     {
         $name = self::nameFor($user->email);
+        $why = fn (CarbonInterface $moment) => self::why(new Subscriber(['email' => $user->email, 'all_services' => true]), $moment);
 
         if ($key === 'subscribe_confirm') {
             return [
@@ -292,7 +382,8 @@ class MailTemplates
         }
 
         if ($key === 'maintenance_scheduled') {
-            $start = Clock::now()->addDay()->setTime(22, 0);
+            $start = Clock::now()->addDays(6)->setTime(22, 0);
+            $planned = new Maintenance(['starts_at' => $start, 'ends_at' => $start->copy()->addHours(2)]);
 
             return [
                 'brand' => self::frame()['brand'],
@@ -305,8 +396,9 @@ class MailTemplates
                 'unsubscribe' => PageUrls::onPage('unsubscribe/preview'),
                 'preferences' => PageUrls::onPage('subscribe/preferences/preview'),
                 'name' => $name,
-                'tone' => 'm',
-            ];
+                'why' => $why($start),
+                'date' => Clock::now()->translatedFormat('j F Y'),
+            ] + MailCourse::forMaintenance($planned, Clock::now());
         }
 
         if ($key === 'incident_postmortem') {
@@ -320,29 +412,40 @@ class MailTemplates
                 'preferences' => PageUrls::onPage('subscribe/preferences/preview'),
                 'when' => Clock::now()->translatedFormat('j F Y, H:i'),
                 'name' => $name,
+                'why' => $why(Clock::now()),
+                'date' => Clock::now()->translatedFormat('j F Y'),
                 'tone' => 'n',
             ];
         }
 
-        $status = match ($key) {
-            'incident_opened' => IncidentStatus::Investigating,
-            'incident_resolved' => IncidentStatus::Resolved,
-            default => IncidentStatus::Identified,
-        };
+        // The same sample incident, as far along as this mail is.
+        $now = Clock::now();
+        $points = array_slice([
+            ['status' => IncidentStatus::Investigating, 'at' => $now->copy()->subMinutes($key === 'incident_resolved' ? 15 : 4), 'message' => 'Mail leaves the queue slower than it arrives. We are looking into it.'],
+            ['status' => IncidentStatus::Identified, 'at' => $now->copy()->subMinutes($key === 'incident_resolved' ? 11 : 0), 'message' => 'A full disk on the queue server holds the mail up. We are making room.'],
+            ['status' => IncidentStatus::Watching, 'at' => $now->copy()->subMinutes(6), 'message' => 'The queue drains again. We keep an eye on it before we close this.'],
+            ['status' => IncidentStatus::Resolved, 'at' => $now, 'message' => ''],
+        ], 0, ['incident_opened' => 1, 'incident_updated' => 2][$key] ?? 4);
+        $last = array_key_last($points);
+        $points[$last]['at'] = $now;
+        $began = $points[0]['at'];
 
         return [
             'brand' => self::frame()['brand'],
             'incident' => 'Outbound email delayed',
-            'status' => $status->label(),
-            'message' => "We are seeing **delays of up to 20 minutes** on outbound mail while the queue drains.\n\n- Incoming mail is not affected\n- No messages are lost",
+            'status' => __($points[$last]['status']->label()),
+            'message' => $key === 'incident_resolved'
+                ? "Outbound mail is **delivered on time** again, and the queue is empty.\n\nNo messages were lost."
+                : "We are seeing **delays of up to 20 minutes** on outbound mail while the queue drains.\n\n- Incoming mail is not affected\n- No messages are lost",
             'components' => 'Mail, Outbound queue',
             'link' => PageUrls::route('status'),
             'unsubscribe' => PageUrls::onPage('unsubscribe/preview'),
             'preferences' => PageUrls::onPage('subscribe/preferences/preview'),
-            'when' => Clock::now()->translatedFormat('j F Y, H:i'), // the customer's zone, like a real notice
+            'when' => $now->translatedFormat('j F Y, H:i'), // the customer's zone, like a real notice
             'name' => $name,
-            'tone' => $key === 'incident_resolved' ? 'ok' : 'p',
-        ];
+            'why' => $why($now),
+            'date' => $now->translatedFormat('j F Y'),
+        ] + MailCourse::incident($points, $began, null, 'p', StatusTimeline::outageWords('p', '')['start']);
     }
 
     /** @param  array<string, string>  $vars */
@@ -357,13 +460,15 @@ class MailTemplates
         }
 
         // "> {message}" must quote the whole message, not just its first line:
-        // whatever precedes the tag on its line is repeated for every line.
+        // whatever precedes the tag on its line is repeated for every line. A tag of its own per prefix,
+        // so the message goes in with all other values: a {tag} typed in it stays as typed.
+        $quoted = [];
         if (isset($vars['message'])) {
-            $body = preg_replace_callback(
-                '/^([ >]+)\{message\}/m',
-                fn ($m) => $m[1].str_replace("\n", "\n".$m[1], $vars['message']),
-                $body,
-            );
+            $body = preg_replace_callback('/^([ >]+)\{message\}/m', function ($m) use ($vars, &$quoted) {
+                $quoted[$tag = '{message|'.$m[1].'}'] = str_replace("\n", "\n".$m[1], $vars['message']);
+
+                return $m[1].$tag;
+            }, $body);
         }
 
         // A link tag written bare in the text becomes an autolink. Escaped like the other
@@ -375,7 +480,7 @@ class MailTemplates
             }
         }
 
-        return strtr($body, self::pairs($vars, escape: true));
+        return strtr($body, self::pairs($vars, escape: true) + $quoted);
     }
 
     /**

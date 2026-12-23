@@ -126,7 +126,9 @@ class MaintenanceTest extends TestCase
             $this->scheduler();
             $this->artisan('pharos:notify');
             Mail::assertSent(MaintenanceNoticeMail::class, $i + 2);
-            $this->assertStringContainsString("2 October 2026, {$clock}", Mail::sent(MaintenanceNoticeMail::class)->last()->render());
+            $html = Mail::sent(MaintenanceNoticeMail::class)->last()->render();
+            $this->assertStringContainsString('Maintenance on 2 October', $html);
+            $this->assertStringContainsString($clock, $html);
             $this->assertSame($i + 2, WebhookDelivery::count());
         }
 
@@ -352,7 +354,7 @@ class MaintenanceTest extends TestCase
             $html = $mail->render();
 
             return $mail->hasTo('a@example.test') && str_contains($html, 'Database upgrade') && str_contains($html, 'Database')
-                && str_contains($html, '2 October 2026, 22:00') && $mail->envelope()->subject === '[Pharos] Scheduled maintenance: Database upgrade';
+                && str_contains($html, 'Maintenance on 2 October') && str_contains($html, '22:00') && $mail->envelope()->subject === '[Pharos] Scheduled maintenance: Database upgrade';
         });
         $this->assertNotNull(MaintenanceNotification::sole()->sent_at);
         $this->artisan('pharos:notify')->assertSuccessful();

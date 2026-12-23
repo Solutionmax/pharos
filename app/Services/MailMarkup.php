@@ -33,6 +33,33 @@ class MailMarkup
         );
     }
 
+    /**
+     * An opening line with a heading right under it is the head of the mail: the coloured panel at the top
+     * of the card. Taken from the body, so the words stay the customer's.
+     *
+     * @return array{head: ?array{line: string, title: string}, body: string} both as HTML
+     */
+    public static function head(string $html): array
+    {
+        if (! preg_match('/\A\s*<p>([^<]+)<\/p>\s*<h1>(.*?)<\/h1>\s*/s', $html, $m)) {
+            return ['head' => null, 'body' => $html];
+        }
+
+        return ['head' => ['line' => $m[1], 'title' => $m[2]], 'body' => substr($html, strlen($m[0]))];
+    }
+
+    /** "Affects **Mail, Website**" on a line of its own is a fact beside the message: smaller, and only the names in ink. */
+    public static function fact(string $html, string $names): string
+    {
+        $names = htmlspecialchars($names, ENT_COMPAT | ENT_HTML5, 'UTF-8');
+
+        return $names === '' ? $html : preg_replace(
+            '/<p>([^<]*)<strong>'.preg_quote($names, '/').'<\/strong><\/p>/',
+            '<p style="margin:0 0 22px;font-size:14px;color:#667085">$1<strong style="font-weight:600;color:#0e1726">'.addcslashes($names, '\\$').'</strong></p>',
+            $html,
+        );
+    }
+
     /** Mail clients ignore stylesheets, so every tag carries its own style. */
     /** $line colours the quote rule; the status page colours an incident by its state, and the mail follows. */
     public static function style(string $html, string $accent, ?string $line = null): string
@@ -42,14 +69,14 @@ class MailMarkup
         // thing Markdown has no word for.
         $html = preg_replace(
             '/<p><a href="([^"]*)">([^<]*)<\/a><\/p>/',
-            '<p style="margin:0 0 22px"><a href="$1" style="display:inline-block;background:'.$accent.';color:#ffffff;text-decoration:none;font-weight:600;padding:11px 20px;border-radius:10px">$2</a></p>',
+            '<p style="margin:0 0 18px"><a href="$1" class="btn" style="display:inline-block;background:'.$accent.';color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;line-height:1.2;padding:13px 22px;border-radius:10px">$2</a></p>',
             $html,
         );
 
         $styles = [
-            'h1' => 'margin:0 0 14px;font-size:20px;font-weight:700;letter-spacing:-.02em',
-            'h2' => 'margin:0 0 12px;font-size:17px;font-weight:700;letter-spacing:-.02em',
-            'h3' => 'margin:0 0 10px;font-size:15px;font-weight:700',
+            'h1' => 'margin:0 0 14px;font-size:22px;line-height:1.3;font-weight:700;letter-spacing:-.02em',
+            'h2' => 'margin:24px 0 8px;font-size:17px;font-weight:700;letter-spacing:-.02em',
+            'h3' => 'margin:24px 0 6px;font-size:16px;font-weight:700',
             'p' => 'margin:0 0 14px',
             'ul' => 'margin:0 0 14px;padding-left:22px',
             'ol' => 'margin:0 0 14px;padding-left:22px',

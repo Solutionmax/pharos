@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Component;
+use App\Models\ComponentGroup;
 use App\Models\Incident;
 use App\Models\IncidentUpdate;
 use App\Models\Maintenance;
@@ -56,11 +57,59 @@ class ServiceSubscriptionsTest extends TestCase
         $foreign = app(PageContext::class)->run($page->id, fn () => Component::create(['name' => 'Foreign']));
         $this->post($url, ['all_services' => false, 'component_ids' => [$foreign->id]])->assertSessionHasErrors('component_ids.0');
         // Not "The component ids field is required when all services is 0."
-        $this->post($url, ['all_services' => false, 'component_ids' => []])->assertSessionHasErrors(['component_ids' => 'Choose at least one service, or tick All services.']);
-        $this->post($url, ['all_services' => '0'])->assertSessionHasErrors(['component_ids' => 'Choose at least one service, or tick All services.']);
+        $this->post($url, ['all_services' => false, 'component_ids' => []])->assertSessionHasErrors(['component_ids' => 'Choose at least one service']);
+        $this->post($url, ['all_services' => '0'])->assertSessionHasErrors(['component_ids' => 'Choose at least one service']);
         $subscriber->update(['token' => Subscriber::freshToken()]);
         $this->get($url)->assertForbidden();
         $this->get('/subscribe/preferences/'.$subscriber->id)->assertForbidden();
+    }
+
+    public function test_the_preferences_page_groups_services_and_says_what_was_saved(): void
+    {
+        $a = Component::create(['name' => 'Website']);
+        $group = ComponentGroup::create(['name' => 'Shared hosting', 'visible' => true]);
+        $b = Component::create(['name' => 'Mail', 'component_group_id' => $group->id]);
+        $subscriber = Subscriber::create(['email' => 'a@example.com', 'token' => Subscriber::freshToken(), 'verified_at' => now()]);
+        $url = $subscriber->preferencesUrl();
+
+        $page = $this->get($url)->assertOk()->assertSeeInOrder(['Every service', 'Website', 'Shared hosting', 'Mail', 'What arrives', 'Unsubscribe from all mail'])
+            ->assertSee('name="robots" content="noindex"', false);
+        $this->assertMatchesRegularExpression('/name="all_services" value="1"\s+checked/', $page->getContent());
+
+        $this->followingRedirects()->post($url, ['all_services' => '0', 'component_ids' => [$b->id]])
+            ->assertSee('Saved. You get mail about 1 of 2 services.');
+        $page = $this->get($url)->assertDontSee('Saved.');
+        $this->assertMatchesRegularExpression('/value="'.$b->id.'"\s+checked/', $page->getContent());
+        $this->assertDoesNotMatchRegularExpression('/name="component_ids\[\]" value="'.$a->id.'"\s+checked/', $page->getContent());
+
+        $this->followingRedirects()->post($url, ['all_services' => '1', 'component_ids' => [$b->id]])->assertSee('Saved. You get mail about every service.');
+        $this->assertSame(0, $subscriber->components()->count());
+    }
+
+    public function test_the_preferences_page_shows_what_was_sent_when_it_is_refused(): void
+    {
+        $a = Component::create(['name' => 'Website']);
+        $hidden = Component::create(['name' => 'Old', 'enabled' => false]);
+        $subscriber = Subscriber::create(['email' => 'a@example.com', 'token' => Subscriber::freshToken(), 'verified_at' => now(), 'all_services' => false]);
+        $subscriber->components()->attach([$a->id, $hidden->id]);
+        $url = $subscriber->preferencesUrl();
+
+        $page = $this->from($url)->followingRedirects()->post($url, ['all_services' => '0'])->assertSee('Choose at least one service');
+        $this->assertDoesNotMatchRegularExpression('/value="'.$a->id.'"\s+checked/', $page->getContent());
+        $page->assertSee('class="pref-save on"', false);
+
+        // A service that left the page is not counted.
+        $this->followingRedirects()->post($url, ['all_services' => '0', 'component_ids' => [$a->id]])->assertSee('about 1 of 1 services');
+        $this->get($url)->assertSee('class="pref-save"', false);
+    }
+
+    public function test_a_webhook_does_not_read_about_mail_on_its_preferences_page(): void
+    {
+        Component::create(['name' => 'Website']);
+        $hook = Subscriber::create(['channel' => 'webhook', 'webhook_url' => 'https://hooks.example.com/x', 'webhook_key' => 'k', 'token' => Subscriber::freshToken(), 'verified_at' => now()]);
+
+        $this->get($hook->fresh()->preferencesUrl())->assertOk()->assertSee('You follow every service')
+            ->assertDontSee('What arrives')->assertDontSee('mail about');
     }
 
     public function test_preferences_changed_after_queueing_skip_irrelevant_mail(): void

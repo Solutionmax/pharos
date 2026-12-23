@@ -18,7 +18,11 @@
 </head>
 <body>
   <main class="document @yield('document-class')">
+    @hasSection('nav')
+      @yield('nav')
+    @else
     <nav class="document-nav"><a href="{{ \App\Services\PageUrls::route('status') }}">← {{ __('Status page') }}</a><span>{{ $documentPage->name }}</span>@include('partials.theme-toggle')</nav>
+    @endif
     <header class="document-head"><h1>@yield('title')</h1>@yield('subtitle')</header>
     @yield('content')
   </main>

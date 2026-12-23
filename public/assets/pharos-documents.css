@@ -29,3 +29,42 @@ a{color:inherit}button,input,select,textarea{font:inherit}button{cursor:pointer}
 .document-message{overflow-wrap:anywhere}.document-message p+p{margin-top:14px}.document-message img{max-width:100%;height:auto}.document-message pre{overflow:auto;padding:14px;background:var(--bg-tint);border-radius:10px}.document-message table{display:block;overflow:auto;max-width:100%}
 .theme-toggle{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;border:1px solid var(--line);color:var(--ink-3);background:var(--card);flex:none}
 @media(max-width:650px){.document{padding:20px 18px 44px}.document h1{font-size:24px}.document-card{padding:18px}.document-nav{gap:10px;margin-bottom:24px}}
+/* The preferences of a subscriber. .js is on <html> when scripts run: only then does anything fold or hide. */
+.js .pref{padding-bottom:130px}
+.document-nav .home{margin-right:auto;display:flex;align-items:center;gap:10px;color:var(--ink);font-size:15px;font-weight:800}
+.pref .document-head{margin:14px 0 30px}.pref .document-head h1{margin-bottom:6px}.pref .document-head p{font-size:14px;color:var(--ink-2);overflow-wrap:anywhere}
+.pref .document-flash,.pref .document-errors{margin:0 0 28px;font-size:14px;font-weight:600}.pref .document-errors{list-style:none}
+.pref-row{display:grid;grid-template-columns:176px minmax(0,1fr);gap:8px 32px;padding:28px 0;border-top:1px solid var(--line)}
+.pref-row h2{font-size:14.5px;font-weight:700;letter-spacing:-.01em;margin:0;line-height:1.5}
+.document .pref-why{font-size:13px;color:var(--ink-3);margin-top:3px;line-height:1.55}
+.pref fieldset{border:0;margin:0;padding:0;min-width:0}
+.pref-opt{display:flex;gap:12px;align-items:flex-start;padding:0 0 16px;cursor:pointer}
+.pref-opt input,.pref-services input{accent-color:var(--brand);width:18px;height:18px;margin:3px 0 0;flex:none}
+.pref-opt b{display:block;font-size:14.5px;font-weight:600;line-height:1.5}.pref-opt small{display:block;font-size:13px;color:var(--ink-3);line-height:1.5}
+.js .pref-pick{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s var(--ease)}.js .pref-pick.on{grid-template-rows:1fr}
+.js .pref-pick>div{overflow:hidden;min-height:0;visibility:hidden;transition:visibility .28s}.js .pref-pick.on>div{visibility:visible}
+.pref-list{margin-left:30px;border-left:2px solid var(--line);padding:2px 4px 4px 20px}
+.pref-services{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}
+.pref-services label{display:flex;gap:11px;align-items:flex-start;padding:9px 0;font-size:14px;cursor:pointer;min-width:0}
+.pref-services span{overflow-wrap:anywhere;padding-top:1px;min-width:0}
+.document .pref-group{font-size:13px;font-weight:600;color:var(--ink-3);margin:16px 0 2px}.document .pref-group:first-child{margin-top:0}
+.pref-all{font-size:13px;font-weight:600;color:var(--link);background:none;border:0;padding:6px 0 0}.pref-all[hidden],.pref-undo[hidden]{display:none}
+.pref-all:hover,.pref-leave:hover{text-decoration:underline}
+.pref-line{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr auto;max-width:500px;font-size:13px;line-height:1.4}
+.pref-line li{position:relative;padding:22px 14px 0 0}.pref-line li:last-child{padding-right:0}
+.pref-line i{position:absolute;left:0;top:0;width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 0 4px var(--soft)}
+.pref-line li:not(:last-child)::after{content:"";position:absolute;left:20px;right:8px;top:3px;height:6px;border-radius:3px;background:var(--c)}
+.pref-line b{font-weight:600;color:var(--on)}
+.pref-line .r{--c:var(--red);--soft:var(--red-soft);--on:var(--red-ink)}.pref-line .b{--c:var(--blue);--soft:var(--blue-soft);--on:var(--blue-ink)}.pref-line .g{--c:var(--green);--soft:var(--green-soft);--on:var(--green-ink)}
+.document .pref-also{font-size:13px;color:var(--ink-2);margin-top:16px}
+.pref-leave{font-size:14px;font-weight:600;color:var(--red-ink);text-decoration:none}
+.pref-save>div{display:flex;align-items:center;gap:12px;padding-top:24px;border-top:1px solid var(--line)}
+.pref-save p{margin:0 auto 0 0!important;font-size:14px;font-weight:600}.pref-save p.bad{color:var(--red-ink)}
+.pref .btn{align-self:center;font-size:14px;padding:11px 18px}.pref .btn:hover{filter:brightness(.94)}.pref .btn[disabled]{opacity:.45;cursor:not-allowed}
+.pref-undo{background:none;border:0;color:var(--ink-2);font-size:14px;font-weight:600;padding:11px 10px;border-radius:10px}.pref-undo:hover{color:var(--ink)}
+.js .pref-save{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -10px 30px -18px #10182833;transform:translateY(105%);visibility:hidden;transition:transform .3s var(--ease),visibility .3s}
+.js .pref-save.on{transform:none;visibility:visible}
+.js .pref-save>div{max-width:800px;margin:0 auto;padding:14px 24px;border:0}
+:root[data-theme=dark]{color-scheme:dark}
+@media(max-width:650px){.pref-row{grid-template-columns:1fr;gap:16px;padding:24px 0}.pref-services{grid-template-columns:1fr}.pref-list{margin-left:8px}.js .pref-save>div{padding:12px 18px;flex-wrap:wrap}.pref-save p{flex:1 0 100%}.pref-save .btn{flex:1}.js .pref{padding-bottom:160px}}
+@media(prefers-reduced-motion:reduce){.js .pref-pick,.js .pref-pick>div,.js .pref-save{transition:none}}

@@ -99,11 +99,17 @@ because a cron run has no request to read the host from.
 
 ## The mail
 
-By default (see **Templates** below) the subject is `[Brand] Incident name: Status` and the body is: the status label, the update
-text (Markdown rendered with the same escaping as the status page: anything that
-looks like a tag is shown, never run), the affected components, the time in the
-install's time zone, a button to the status page and an unsubscribe link. A
-plain-text alternative goes with it.
+By default (see **Templates** below) the subject is `[Brand] Incident name: Status`. The mail
+opens with a coloured head that says where things stand ("We are investigating", "We found the
+cause", "We are watching the recovery", "Resolved after 15 min") and how long it has lasted.
+Under it: the course of the incident as a line, the update text (Markdown rendered with the
+same escaping as the status page: anything that looks like a tag is shown, never run), the
+affected components, a button to the incident and up to five earlier messages. Below the card
+it says why this mail came and which time zone its times are in, with links to the preferences
+and to unsubscribe. A plain-text alternative goes with it.
+
+The head takes the colour of the state: blue while monitoring, green when resolved, and before
+that red or orange by impact. A mail only tells what was known when it was sent.
 
 ## Templates
 
@@ -112,17 +118,18 @@ plain-text alternative goes with it.
 | Template | Sent when | Tags |
 |---|---|---|
 | Subscribe confirmation | someone signs up | `{brand}` `{link}` `{hours}` `{name}` |
-| Incident opened | the first update of an incident | `{brand}` `{incident}` `{status}` `{message}` `{components}` `{link}` `{unsubscribe}` `{preferences}` `{when}` `{name}` |
+| Incident opened | the first update of an incident | `{brand}` `{headline}` `{incident}` `{status}` `{timeline}` `{message}` `{components}` `{link}` `{earlier}` `{unsubscribe}` `{preferences}` `{when}` `{name}` |
 | Incident updated | any later update that is not Resolved | same as above |
 | Incident resolved | an update with status Resolved | same as above |
 | Postmortem | a published postmortem is mailed, once per incident and only when the operator ticks it | `{brand}` `{incident}` `{message}` `{components}` `{link}` `{unsubscribe}` `{preferences}` `{when}` `{name}` |
-| Maintenance scheduled | a maintenance window is announced | `{brand}` `{maintenance}` `{message}` `{components}` `{starts}` `{ends}` `{link}` `{unsubscribe}` `{preferences}` `{name}` |
+| Maintenance scheduled | a maintenance window is announced | `{brand}` `{headline}` `{maintenance}` `{timeline}` `{message}` `{components}` `{starts}` `{ends}` `{link}` `{unsubscribe}` `{preferences}` `{name}` |
 
 Tag meanings: `{brand}` the name from Branding · `{link}` the confirmation link on the
 confirmation mail, the status page on the incident mails · `{hours}` how long the
 confirmation link is good for · `{name}` the part of the subscriber's address before
 the `@` · `{incident}` the incident's name · `{status}` Investigating, Identified,
-Monitoring or Resolved · `{message}` the update text · `{components}` the affected
+Monitoring or Resolved · `{headline}` the sentence for the head, written by Pharos ·
+`{timeline}` the course as a line · `{earlier}` the messages before this one · `{message}` the update text · `{components}` the affected
 components, comma separated · `{unsubscribe}` the subscriber's signed unsubscribe link ·
 `{preferences}` the link to the subscriber's service preferences · `{when}` the update's
 time in the install's time zone · `{maintenance}`, `{starts}` and `{ends}` the title and
@@ -139,8 +146,14 @@ shown, never run. `> {message}` quotes the whole message, not just its first lin
 A line whose only tag is empty is left out, so `Affects {components}` disappears
 when no component is affected. A tag that does not exist stays as typed.
 
-**Body, not frame.** The logo, the accent colour, the link to the status page and
-(on every incident mail) the unsubscribe link sit in the frame around the body and
+**The coloured head** is made from the body: an opening line with a `# heading` right under it.
+The default starts with `{headline}` and `# {incident}`; any words of your own work the same.
+`{timeline}` and `{earlier}` are drawn by Pharos and need a line of their own; inside a sentence
+or in a subject they are left out. A template saved before 1.6 keeps its own words and gets the
+new frame around them; reset it to get the new default.
+
+**Body, not frame.** The logo, the date, the accent colour, the link to the status page and
+(on every subscriber mail) the reason, the preferences and the unsubscribe link sit in the frame around the body and
 are always there. A template therefore cannot lose the unsubscribe link, and
 `{unsubscribe}` in the body is optional. The plain-text part is derived from the
 same Markdown with the links written out raw.

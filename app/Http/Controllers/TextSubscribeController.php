@@ -82,7 +82,7 @@ class TextSubscribeController extends Controller
             'title' => __('Preferences'),
             'label' => $textRecipient->masked(),
             'leave' => null,
-            'components' => PublicComponents::inPageOrder(PublicComponents::query())->get(),
+            'components' => PublicComponents::inPageOrder(PublicComponents::query()->with('group'))->get(),
             'action' => $request->getRequestUri(),
         ]);
     }

@@ -93,10 +93,11 @@ class LocalizationTest extends TestCase
         $subscriber = Subscriber::create(['email' => 'visitor@example.net', 'token' => Subscriber::freshToken(), 'verified_at' => now()]);
 
         $html = (new IncidentNoticeMail($update, $subscriber))->render();
-        $this->assertStringContainsString('In onderzoek', $html);
+        $this->assertStringContainsString('We zoeken het uit', $html);
         $this->assertStringContainsString('Unchanged customer message', $html);
         $this->assertStringContainsString('/subscribe/preferences/'.$subscriber->id.'?', $html);
-        $this->assertStringContainsString('Abonnement beheren', $html);
+        $this->assertStringContainsString('E-mailvoorkeuren', $html);
+        $this->assertStringContainsString('Je krijgt deze mail omdat visitor@example.net alle diensten van', $html);
     }
 
     public function test_validation_uses_the_admin_language_and_readable_field_names(): void
@@ -133,8 +134,8 @@ class LocalizationTest extends TestCase
         $subscriber = Subscriber::create(['email' => 'visitor@example.net', 'token' => Subscriber::freshToken(), 'verified_at' => now()]);
         $maintenance = Maintenance::create(['title' => 'Database', 'starts_at' => '2026-10-08 10:00:00', 'ends_at' => '2026-10-08 12:00:00']);
         $html = (new MaintenanceNoticeMail($maintenance, $subscriber))->render();
-        $this->assertStringContainsString('oktober 2026', $html);
-        $this->assertStringNotContainsString('October 2026', $html);
+        $this->assertStringContainsString('Onderhoud op 8 oktober', $html);
+        $this->assertStringNotContainsString('October', $html);
     }
 
     public function test_component_counts_use_the_account_language_plural(): void

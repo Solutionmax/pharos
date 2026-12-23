@@ -77,7 +77,7 @@ class MailTemplatesTest extends TestCase
 
         foreach (['incident_opened', 'incident_updated', 'incident_resolved'] as $key) {
             $this->assertSame(
-                ['{brand}', '{incident}', '{status}', '{message}', '{components}', '{link}', '{unsubscribe}', '{preferences}', '{when}', '{name}'],
+                ['{brand}', '{headline}', '{incident}', '{status}', '{timeline}', '{message}', '{components}', '{link}', '{earlier}', '{unsubscribe}', '{preferences}', '{when}', '{name}'],
                 MailTemplates::tags($key),
             );
         }
@@ -105,7 +105,7 @@ class MailTemplatesTest extends TestCase
         $this->assertStringContainsString('The link is good for 24 hours.', $text);
     }
 
-    /** A red "Monitoring" read as a step back: the colour of a mail follows its status, the impact only while it is open. */
+    /** A red "Monitoring" read as a step back: the head follows the status, the impact only while it is open. The line below it keeps its past. */
     public function test_the_colour_of_an_incident_mail_follows_its_status(): void
     {
         $subscriber = $this->subscriber();
@@ -113,14 +113,14 @@ class MailTemplatesTest extends TestCase
         $incident->components()->updateExistingPivot($incident->components->first()->id, ['status' => 4]);
         $colour = fn (IncidentStatus $status) => (new IncidentNoticeMail($this->update($incident->fresh(), 'x', $status), $subscriber))->render();
 
-        $this->assertStringContainsString('#f04438', $colour(IncidentStatus::Identified));
+        $this->assertStringContainsString('bgcolor="#fee4e2"', $colour(IncidentStatus::Identified));
         $monitoring = $colour(IncidentStatus::Watching);
-        $this->assertStringContainsString('#2e90fa', $monitoring);
-        $this->assertStringNotContainsString('#f04438', $monitoring);
-        $this->assertStringContainsString('#12b76a', $colour(IncidentStatus::Resolved));
+        $this->assertStringContainsString('bgcolor="#e8f1fd"', $monitoring);
+        $this->assertStringNotContainsString('bgcolor="#fee4e2"', $monitoring);
+        $this->assertStringContainsString('bgcolor="#e6f7ef"', $colour(IncidentStatus::Resolved));
     }
 
-    public function test_the_default_incident_mail_says_what_phase_one_said(): void
+    public function test_the_default_incident_mail_says_what_there_is_to_know(): void
     {
         Setting::put('brand.name', 'Acme Cloud');
         Setting::put('brand.accent', '#ff6600');
@@ -131,13 +131,14 @@ class MailTemplatesTest extends TestCase
         $html = $mail->render();
 
         $this->assertSame('[Acme Cloud] Mail queue backed up: Identified', $mail->envelope()->subject);
-        $this->assertStringContainsString('Identified', $html);
+        $this->assertStringContainsString('We found the cause', $html);
         $this->assertStringContainsString('Mail queue backed up', $html);
         $this->assertStringContainsString('web-01, smtp-01', $html);
         $this->assertStringContainsString('Working on it.', $html);
-        $this->assertStringContainsString('View status page', $html);
+        $this->assertStringContainsString('View this incident', $html);
         $this->assertStringContainsString('#ff6600', $html);
-        $this->assertStringContainsString($update->created_at->format('j F Y, H:i'), $html);
+        $this->assertStringContainsString($update->created_at->format('j F Y'), $html);
+        $this->assertStringContainsString($update->created_at->format('H:i'), $html);
         $this->assertStringContainsString('/unsubscribe/'.$subscriber->id, $html);
         $this->assertStringContainsString(route('status'), $html);
     }

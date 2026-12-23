@@ -5,6 +5,7 @@ namespace App\Mail;
 use App\Mail\Concerns\Branded;
 use App\Models\Incident;
 use App\Models\Subscriber;
+use App\Services\Clock;
 use App\Services\MailTemplates;
 use App\Services\PublicComponents;
 use Illuminate\Mail\Mailable;
@@ -61,6 +62,8 @@ class PostmortemMail extends Mailable
             'preferences' => $this->subscriber->preferencesUrl(),
             'when' => $this->incident->occurred_at->translatedFormat('j F Y, H:i'),
             'name' => MailTemplates::nameFor($this->subscriber->email),
+            'date' => Clock::now()->translatedFormat('j F Y'),
+            'why' => MailTemplates::why($this->subscriber, $this->incident->occurred_at),
             // A postmortem is not a state: grey.
             'tone' => 'n',
         ]);

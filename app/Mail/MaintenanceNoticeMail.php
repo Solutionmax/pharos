@@ -5,6 +5,8 @@ namespace App\Mail;
 use App\Mail\Concerns\Branded;
 use App\Models\Maintenance;
 use App\Models\Subscriber;
+use App\Services\Clock;
+use App\Services\MailCourse;
 use App\Services\MailTemplates;
 use App\Services\PublicComponents;
 use Illuminate\Mail\Mailable;
@@ -56,13 +58,13 @@ class MaintenanceNoticeMail extends Mailable
             'components' => PublicComponents::query()->whereIn('id', $this->maintenance->components->modelKeys())->pluck('name')->implode(', '),
             'starts' => $this->maintenance->starts_at->translatedFormat('j F Y, H:i'),
             'ends' => $this->maintenance->ends_at->translatedFormat('j F Y, H:i'),
-            'link' => $this->subscriber->pageUrl(),
+            'link' => $this->subscriber->pageUrl().'#maintenance-'.$this->maintenance->id,
             'home' => $this->subscriber->pageUrl(),
             'unsubscribe' => $this->subscriber->unsubscribeUrl(),
             'preferences' => $this->subscriber->preferencesUrl(),
             'name' => MailTemplates::nameFor($this->subscriber->email),
-            // Blue, as the status page draws maintenance.
-            'tone' => 'm',
-        ]);
+            'date' => Clock::now()->translatedFormat('j F Y'),
+            'why' => MailTemplates::why($this->subscriber, $this->maintenance->starts_at),
+        ] + MailCourse::forMaintenance($this->maintenance, Clock::now()));
     }
 }

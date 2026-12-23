@@ -16,9 +16,22 @@ class SubscriberPreferences
             'component_ids' => ['required_if:all_services,0,false', 'array', 'max:500', Rule::when($request->has('all_services') && ! $request->boolean('all_services'), ['min:1'])],
             'component_ids.*' => ['integer', 'distinct', Rule::exists('components', 'id')->where(fn ($q) => $q->whereIn('id', PublicComponents::query()->select('id')))],
         ], [
-            'component_ids.required_if' => __('Choose at least one service, or tick All services.'),
-            'component_ids.min' => __('Choose at least one service, or tick All services.'),
+            'component_ids.required_if' => __('Choose at least one service'),
+            'component_ids.min' => __('Choose at least one service'),
         ]);
+    }
+
+    /** "You get mail about 3 of 6 services": the sentence of the save bar and of the confirmation. */
+    public static function words(bool $mail, bool $every, int|string $n, int $total): string
+    {
+        $count = ['n' => $n, 'total' => $total];
+
+        return match (true) {
+            $mail && $every => __('You get mail about every service'),
+            $mail => __('You get mail about :n of :total services', $count),
+            $every => __('You follow every service'),
+            default => __('You follow :n of :total services', $count),
+        };
     }
 
     public static function save(Subscriber $subscriber, array $data): void
