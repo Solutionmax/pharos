@@ -11,9 +11,13 @@
   $watchUrl = (string) config('pharos.watch_url');
   $price = \App\Support\LicencePlan::OUTSIDE_WATCH;
   $included = $plan->multiPage;
+  $isOurs = $isSet && $ours;
+  // Someone on another service can come over, so the link stays until the address is one of ours.
+  $canGet = ! $isOurs && $watchUrl !== '' && ($included || $orderUrl !== '');
+  $cardGets = $canGet && $included && ! $isSet && $orderUrl !== '';
 
   // Which card is theirs: the licence brings a watch, the address is one of ours, or neither.
-  $at = $included ? 'supported' : ($isSet && $ours ? 'watch' : 'free');
+  $at = $included ? 'supported' : ($isOurs ? 'watch' : 'free');
   $top = \App\Support\LicencePlan::PLANS[$included ? $plan->current() : 'supported'];
   $cards = [
     'free' => ['name' => __('This server only'), 'term' => __('Always'), 'has' => true, 'includes' => ['Checks your services', 'Mails your subscribers', 'Takes the address of another heartbeat service']],
@@ -93,7 +97,7 @@
             </ul>
             @if ($at === $key && $isSet)
               <span class="{{ in_array($state, ['failed', 'stale'], true) ? 'pl-ended' : 'pl-own' }}">{{ \App\Services\OutsideWatch::label($state) }}</span>
-            @elseif ($at === $key && $key === 'supported')
+            @elseif ($at === $key && $cardGets)
               <a class="btn" href="{{ $watchUrl }}" target="_blank" rel="noopener">{{ __('Get your address') }}</a>
             @elseif ($card['has'])
               <span class="pl-own">{{ $key === 'watch' ? __('Included in your plan') : __('Included') }}</span>
@@ -131,9 +135,11 @@
             @csrf @method('PUT')<input type="hidden" name="address" value=""><button class="linkbtn" type="submit">{{ __('Turn off') }}</button>
           </form>
           <form method="POST" action="{{ route('admin.outside-watch.check-in') }}">@csrf<button class="btn ghost" type="submit">{{ __('Check in now') }}</button></form>
-          @if ($ours)<a class="btn ghost" href="{{ $watchUrl }}" target="_blank" rel="noopener">{{ __('Open your watch') }}</a>@endif
-        @elseif (! $included && $orderUrl !== '' && $watchUrl !== '')
-          <a class="btn ghost" href="{{ $watchUrl }}" target="_blank" rel="noopener">{{ __('Already ordered? Get your address') }}</a>
+        @endif
+        @if ($isOurs)
+          <a class="btn ghost" href="{{ $watchUrl }}" target="_blank" rel="noopener">{{ __('Open your watch') }}</a>
+        @elseif ($canGet && ! $cardGets)
+          <a class="btn ghost" href="{{ $watchUrl }}" target="_blank" rel="noopener">{{ $included ? __('Get your address') : __('Already ordered? Get your address') }}</a>
         @endif
       </div>
     </div>

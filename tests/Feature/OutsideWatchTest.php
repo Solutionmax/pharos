@@ -345,7 +345,7 @@ class OutsideWatchTest extends TestCase
         foreach (['https://hc.example.com/ping/secret', 'https://notpharosstatus.app/in/secret'] as $other) {
             $this->watch()->save($other);
             $this->assertSame('free', $this->currentCard()[0], $other);
-            $this->get(self::SCREEN)->assertSee('Another service')->assertSee('Order Outside watch')->assertDontSee('Open your watch');
+            $this->get(self::SCREEN)->assertSee('Another service')->assertSee('Order Outside watch')->assertSee('Already ordered?')->assertDontSee('Open your watch');
         }
     }
 
@@ -359,6 +359,27 @@ class OutsideWatchTest extends TestCase
         $this->assertStringContainsString('Get your address', $html);
         $this->get(self::SCREEN)->assertSee('Outside watch comes with your licence.')->assertSee('Included in your plan')
             ->assertDontSee('Order Outside watch')->assertDontSee('Nobody watches this server.');
+    }
+
+    public function test_a_supported_licence_can_always_get_its_address_until_it_is_set(): void
+    {
+        $this->licence(License::FEATURE_BRAND_PACK, License::FEATURE_MULTI_PAGES);
+        $this->actingAs($this->admin());
+        $link = 'href="https://pharosstatus.app/account/watch"';
+        $count = fn () => substr_count((string) $this->get(self::SCREEN)->assertOk()->getContent(), $link);
+
+        $this->assertSame(1, $count());
+        config(['pharos.watch_order_url' => '']);
+        $this->assertSame(1, $count(), 'without the offer');
+        config(['pharos.watch_order_url' => 'https://pharosstatus.app/outside-watch']);
+
+        $this->watch()->save('https://hc.example.com/ping/secret');
+        $this->assertSame(1, $count(), 'on another service');
+        $this->get(self::SCREEN)->assertSee('Get your address')->assertDontSee('Already ordered?');
+
+        $this->watch()->save(null);
+        config(['pharos.watch_url' => '']);
+        $this->get(self::SCREEN)->assertOk()->assertDontSee('href=""', false)->assertDontSee('>Get your address<', false);
     }
 
     public function test_the_offer_can_be_taken_out_and_the_address_stays(): void
