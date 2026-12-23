@@ -397,3 +397,8 @@ dialog.modal .mr-opt:has(:checked){border-color:var(--brand);box-shadow:0 0 0 1p
 /* Official partner files stay unaltered: full colour on a neutral tile, never recoloured. */
 .lg.lg-official{background:#fff;border:1px solid var(--line)}
 .lg.lg-official img{display:block}
+
+/* one line that leads to a screen of its own */
+.ow-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;padding:12px 4px;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:14px}
+.ow-row>span:not(.op-pill){color:var(--ink-3);font-size:13px} .ow-row .op-pill{margin-left:auto} .ow-row:hover b{color:var(--link)}
+.ow-row:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:8px}

@@ -9,8 +9,10 @@ use App\Models\Setting;
 use App\Models\StatusPage;
 use App\Models\User;
 use App\Services\CheckRunner;
+use App\Services\License;
 use App\Services\Localization;
 use App\Services\OutsideWatch;
+use App\Services\SafeHttp;
 use Illuminate\Encryption\Encrypter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
@@ -28,11 +30,11 @@ class OutsideWatchTest extends TestCase
 
     private const URL = 'https://203.0.113.30/ping/s3cret-address';
 
-    private const SCREEN = '/admin/system-monitoring';
+    private const SCREEN = '/admin/outside-watch';
 
-    private const SAVE = '/admin/system-monitoring/outside-watch';
+    private const SAVE = '/admin/outside-watch';
 
-    private const NOW = '/admin/system-monitoring/outside-watch/check-in';
+    private const NOW = '/admin/outside-watch/check-in';
 
     protected function setUp(): void
     {
@@ -300,17 +302,114 @@ class OutsideWatchTest extends TestCase
         $this->get(self::SCREEN)->assertOk()->assertSee('Last check in 21 Dec 20:20:07');
     }
 
-    public function test_the_card_names_our_own_watch_only_while_no_address_is_set(): void
+    /** @return array{0: string, 1: string} the card marked as theirs, and its html */
+    private function currentCard(): array
     {
-        $this->actingAs(User::factory()->create(['role' => UserRole::Admin]));
-        $this->get(route('admin.system-monitoring'))->assertOk()->assertSee('href="https://pharosstatus.app/account/watch"', false);
+        $html = (string) $this->get(self::SCREEN)->assertOk()->getContent();
+        $this->assertSame(1, preg_match_all('/data-card="(\w+)"\s+aria-current="true"/', $html, $found));
 
-        config(['pharos.watch_url' => '']);
-        $this->get(route('admin.system-monitoring'))->assertDontSee('No address yet?');
+        return [$found[1][0], explode('data-card="', explode('data-card="'.$found[1][0].'"', $html)[1])[0]];
+    }
 
-        config(['pharos.watch_url' => 'https://pharosstatus.app/account/watch']);
-        app(OutsideWatch::class)->save('https://watch.example.com/in/secret');
-        $this->get(route('admin.system-monitoring'))->assertDontSee('No address yet?');
+    private function licence(string ...$features): void
+    {
+        $license = $this->partialMock(License::class);
+        $license->shouldReceive('payload')->andReturn(['features' => $features]);
+        $license->shouldReceive('statusPageLimit')->andReturn(5);
+    }
+
+    public function test_without_an_address_it_says_so_and_offers_ours_with_its_price(): void
+    {
+        $this->actingAs($this->admin());
+
+        $this->get(self::SCREEN)->assertOk()->assertSee('Not watched')->assertSee('Nobody watches this server.')
+            ->assertSee('€4 a month · €39 a year')
+            ->assertSee('href="https://pharosstatus.app/outside-watch"', false)
+            ->assertSee('href="https://pharosstatus.app/account/watch"', false)->assertSee('Already ordered?')
+            ->assertDontSee('Turn off');
+        $this->assertSame('free', $this->currentCard()[0]);
+    }
+
+    public function test_the_card_that_is_theirs_follows_the_address(): void
+    {
+        Http::fake(['*' => Http::response('OK')]);
+        $this->actingAs($this->admin());
+
+        $this->watch()->save('https://watch.pharosstatus.app/in/secret');
+        [$card, $html] = $this->currentCard();
+        $this->assertSame('watch', $card);
+        $this->assertStringContainsString('Waiting for the next run', $html);
+        $this->get(self::SCREEN)->assertSee('Open your watch')->assertSee('Turn off')->assertDontSee('Order Outside watch')->assertDontSee('Already ordered?');
+
+        // Another heartbeat service: nothing of ours to open, and ours can still be ordered.
+        foreach (['https://hc.example.com/ping/secret', 'https://notpharosstatus.app/in/secret'] as $other) {
+            $this->watch()->save($other);
+            $this->assertSame('free', $this->currentCard()[0], $other);
+            $this->get(self::SCREEN)->assertSee('Another service')->assertSee('Order Outside watch')->assertDontSee('Open your watch');
+        }
+    }
+
+    public function test_a_supported_licence_has_it_included(): void
+    {
+        $this->licence(License::FEATURE_BRAND_PACK, License::FEATURE_MULTI_PAGES);
+        $this->actingAs($this->admin());
+
+        [$card, $html] = $this->currentCard();
+        $this->assertSame('supported', $card);
+        $this->assertStringContainsString('Get your address', $html);
+        $this->get(self::SCREEN)->assertSee('Outside watch comes with your licence.')->assertSee('Included in your plan')
+            ->assertDontSee('Order Outside watch')->assertDontSee('Nobody watches this server.');
+    }
+
+    public function test_the_offer_can_be_taken_out_and_the_address_stays(): void
+    {
+        config(['pharos.watch_order_url' => '']);
+        $this->actingAs($this->admin());
+
+        $this->get(self::SCREEN)->assertOk()->assertDontSee('a month')->assertDontSee('Order')->assertDontSee('Already ordered?')->assertSee('Check in address');
+        $this->get(route('admin.branding'))->assertOk()->assertDontSee('See Outside watch');
+    }
+
+    public function test_our_own_watch_that_no_longer_knows_the_address_says_what_to_do(): void
+    {
+        Http::fake(['*' => Http::response('', 404)]);
+        $this->mock(SafeHttp::class)->shouldReceive('toPublic')->andReturnUsing(fn () => Http::withHeaders([]));
+        $this->watch()->save('https://watch.pharosstatus.app/in/secret');
+        $this->watch()->checkIn();
+
+        $this->actingAs($this->admin())->get(self::SCREEN)->assertOk()->assertSee('answered 404')->assertSee('Copy the address again from your watch.');
+    }
+
+    public function test_branding_and_the_scheduler_screen_lead_to_it(): void
+    {
+        $to = 'href="'.route('admin.outside-watch').'"';
+        $row = 'data-item="outside_watch"';
+        $this->actingAs($this->admin());
+
+        $this->get(route('admin.branding'))->assertOk()->assertSee($row, false)->assertSee('€4 a month')->assertSee('Outside watch included');
+        $this->get(route('admin.system-monitoring'))->assertOk()->assertSee('class="ow-row" '.$to, false)->assertDontSee('Check in address');
+
+        // Someone who runs one page cannot open the screen, so Branding does not send them there.
+        $member = User::factory()->create(['role' => UserRole::User]);
+        $member->statusPages()->attach(StatusPage::default()->id, ['role' => 'admin']);
+        $this->actingAs($member)->get(route('page.admin.branding', StatusPage::default()->id))->assertOk()->assertDontSee($row, false)->assertDontSee($to, false);
+    }
+
+    public function test_the_menu_shows_a_dot_when_the_check_ins_go_wrong(): void
+    {
+        $this->travelTo('2026-12-21 20:14:07');
+        Http::fake([self::URL => Http::sequence()->push('OK')->push('', 500)]);
+        $this->assertNull($this->watch()->dot());
+        $this->watch()->save(self::URL);
+        $this->assertNull($this->watch()->dot());
+        $this->artisan('pharos:check')->assertSuccessful();
+        $this->assertNull($this->watch()->dot());
+
+        $this->travel(6)->minutes();
+        $this->assertSame(['level' => 'recommended', 'label' => 'No recent run'], $this->watch()->dot());
+        $this->artisan('pharos:check')->assertSuccessful();
+        $this->assertSame(['level' => 'required', 'label' => 'Check in failed'], $this->watch()->dot());
+        $this->actingAs($this->admin())->get('/admin/users')->assertOk()->assertSee('data-level="required" role="img" aria-label="Check in failed"', false);
     }
 
     public function test_check_in_now_sends_one_and_tells_how_it_went(): void
@@ -348,7 +447,7 @@ class OutsideWatchTest extends TestCase
     {
         $this->watch()->save(self::URL);
         $texts = ['Check in address', 'Checking in', 'Check in failed', 'No recent run', 'Waiting for the next run', 'Check in now',
-            'One GET request to this address, nothing else: no names, checks or data leave this server. Any heartbeat service works here. Leave the field empty to turn this off.'];
+            'Nobody watches this server.', 'The scheduler opens this address after every run. No names, checks or data go with it.', 'Turn off Outside watch?'];
 
         foreach (array_diff(array_keys(Localization::LANGUAGES), ['en']) as $locale) {
             foreach ($texts as $text) {

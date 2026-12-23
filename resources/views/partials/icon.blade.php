@@ -17,6 +17,9 @@
     @case('report')
       <path d="M4 4v14.5A1.5 1.5 0 0 0 5.5 20H20"/><path d="M8.5 16v-4M13 16V8M17.5 16v-6"/>
       @break
+    @case('watch')
+      <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/>
+      @break
     @case('services')
       <rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/>
       <path d="M7 7h.01M7 17h.01"/>

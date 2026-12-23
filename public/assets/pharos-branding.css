@@ -254,3 +254,20 @@ dialog.ow::backdrop{background:#0a1729;opacity:.5}
 dialog.ow{width:720px}
 .ow .box{max-height:calc(100dvh - 32px);overflow:auto}
 .ow h3.route{margin:12px 0 0;font:inherit}
+
+/* ---------- Outside watch: the same ladder, three steps, and the address ---------- */
+.ow{max-width:1000px}
+.ow .panel-bd{display:flex;flex-direction:column;gap:18px}
+.ow .bx-term.ok{border-left-color:var(--green);background:var(--green-soft)}
+.ow .bx-term a{color:var(--link);font-weight:600}
+.ow .pl{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ow .pl .pl-c:nth-child(3){border-top:0;border-left:1px solid var(--line)}
+.ow [data-card=watch] .pl-term{color:var(--ink);font-size:11px}
+.ow-address label{font:inherit;color:inherit;margin:0}
+.ow-in{display:flex;gap:8px;flex:1.1;min-width:0} .ow-in input{flex:1;min-width:0}
+.ow-acts{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center} .ow-acts .btn{margin-left:0}
+@media(max-width:760px){
+  .ow .pl{grid-template-columns:1fr}
+  .ow .pl .pl-c:nth-child(n){border-left:0} .ow .pl .pl-c+.pl-c:nth-child(n){border-top:1px solid var(--line)}
+  .ow-address{flex-direction:column;align-items:stretch} .ow-address .ow-in .btn{width:auto}
+}

@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\User;
+use App\Services\OutsideWatch;
 use App\Services\PageContext;
 use App\Services\PageUrls;
 use App\Services\Subscriptions;
@@ -100,12 +101,15 @@ class AdminMenu
 
         // Required, recommended or available: the dot takes the colour of the level.
         $notice = app(UpdateNotice::class)->dot();
+        $watch = app(OutsideWatch::class)->dot();
 
         return array_values(array_filter([
             self::link('Status pages', route('admin.pages.index'), Str::is('admin.pages.*', $current), 'pages'),
             self::link('Users', route('admin.users'), Str::is(['admin.users', 'admin.users.*'], $current), 'users'),
             self::group('settings', 'Settings', 'settings', $settings),
             Route::has('admin.system-monitoring') ? self::link('Scheduler and backups', route('admin.system-monitoring'), Str::is('admin.system-monitoring*', $current), 'recent') : null,
+            self::link('Outside watch', route('admin.outside-watch'), Str::is('admin.outside-watch*', $current), 'watch',
+                dot: $watch['label'] ?? null, dotLevel: $watch['level'] ?? null),
             self::link('Audit log', route('admin.audit'), Str::is('admin.audit*', $current), 'audit'),
             self::link('Updates', route('admin.updates'), Str::is('admin.updates*', $current), 'update',
                 dot: $notice['label'] ?? null, dotLevel: $notice['level'] ?? null),

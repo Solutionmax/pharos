@@ -156,7 +156,8 @@ class BrandingScreenTest extends TestCase
             // Commercial is quoted individually (legal.html), so it asks for a quote instead of a checkout.
             $this->assertStringNotContainsString($portal.'commercial', $html);
             $this->assertSame($current !== 'commercial', str_contains($html, 'Request a quote'), "commercial quote while $current");
-            $this->assertStringNotContainsString('€', $html);
+            // Outside watch is the one thing with its price in the app (LicencePlan::OUTSIDE_WATCH).
+            $this->assertStringNotContainsString('€', str_replace('€4 a month', '', $html));
         }
     }
 

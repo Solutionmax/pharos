@@ -45,6 +45,7 @@ class SearchCommands
         'General' => 'settings name time zone installation',
         'Central mail' => 'smtp mail email server',
         'Single sign on' => 'sso oidc oauth login',
+        'Outside watch' => 'heartbeat check in scheduler alert dead man',
         'Audit log' => 'history activity changes',
         'Updates' => 'upgrade version backup release',
         'Your profile' => 'account password two factor sessions theme',

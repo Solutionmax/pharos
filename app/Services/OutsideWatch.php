@@ -57,6 +57,15 @@ final class OutsideWatch
         return filled(Setting::get(self::KEY));
     }
 
+    /** Whether the address is one of our own Outside watch, and not of another heartbeat service. */
+    public function isOurs(): bool
+    {
+        $host = strtolower((string) parse_url((string) $this->address(), PHP_URL_HOST));
+        $home = strtolower((string) parse_url((string) config('pharos.watch_url'), PHP_URL_HOST));
+
+        return $home !== '' && ($host === $home || str_ends_with($host, '.'.$home));
+    }
+
     public function save(?string $address): void
     {
         $address = (string) $address;
@@ -99,7 +108,7 @@ final class OutsideWatch
     }
 
     /**
-     * What the card shows.
+     * What the screen shows.
      *
      * @return array{state: 'off'|'waiting'|'ok'|'stale'|'failed', at: Carbon|null, code: int|null, ms: int|null, reason: string|null}
      */
@@ -120,6 +129,30 @@ final class OutsideWatch
             },
             'at' => $at, 'code' => $last['code'], 'ms' => $last['ms'], 'reason' => $last['reason'],
         ];
+    }
+
+    public static function label(string $state): string
+    {
+        return match ($state) {
+            'ok' => __('Checking in'),
+            'failed' => __('Check in failed'),
+            'stale' => __('No recent run'),
+            'waiting' => __('Waiting for the next run'),
+            default => __('Off'),
+        };
+    }
+
+    /**
+     * The dot on the menu entry: something is wrong with the check ins.
+     *
+     * @return array{level: string, label: string}|null
+     */
+    public function dot(): ?array
+    {
+        $state = $this->status()['state'];
+        $level = ['failed' => 'required', 'stale' => 'recommended'][$state] ?? null;
+
+        return $level === null ? null : ['level' => $level, 'label' => self::label($state)];
     }
 
     private function recent(Carbon|string|null $moment): bool

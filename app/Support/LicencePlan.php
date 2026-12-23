@@ -22,7 +22,7 @@ final class LicencePlan
     public const PLANS = [
         'free' => ['name' => 'Free', 'term' => 'Always', 'slug' => null, 'includes' => ['1 status page', 'Name and accent colour', 'Powered by Pharos in the footer']],
         'brand_pack' => ['name' => 'Brand pack', 'term' => 'One time', 'slug' => 'brand-pack', 'includes' => ['Your logo for light and dark', 'Favicon, email header and wording', 'No footer credit']],
-        'supported' => ['name' => 'Supported', 'term' => 'Yearly', 'slug' => 'supported', 'includes' => ['Up to 5 status pages', 'Private pages with a password', 'Support by email, within a working day', 'Brand pack included, yours to keep']],
+        'supported' => ['name' => 'Supported', 'term' => 'Yearly', 'slug' => 'supported', 'includes' => ['Up to 5 status pages', self::WATCH_INCLUDED, 'Private pages with a password', 'Support by email, within a working day', 'Brand pack included, yours to keep']],
         'commercial' => ['name' => 'Commercial', 'term' => 'Yearly · quoted', 'slug' => 'commercial', 'includes' => ['Unlimited status pages', 'Your own changes may stay private', 'Everything in Supported']],
     ];
 
@@ -33,6 +33,15 @@ final class LicencePlan
      * @var array{name: string, term: string, slug: string, includes: list<string>}
      */
     public const PAGES_PACK = ['name' => 'Pages pack', 'term' => 'One time', 'slug' => 'pages-pack', 'includes' => ['Three extra status pages, bought once. For when you need more pages and no yearly plan.']];
+
+    public const WATCH_INCLUDED = 'Outside watch included';
+
+    /**
+     * The one price in the app: Outside watch is a small service of its own, and its
+     * screen says what it costs. ponytail: fixed text, so an install shows a new price
+     * only after its next update; ask the shop for it when the price starts to move.
+     */
+    public const OUTSIDE_WATCH = ['month' => '€4', 'year' => '€39'];
 
     /**
      * What each plan means for the things a buyer compares. Wording only, for

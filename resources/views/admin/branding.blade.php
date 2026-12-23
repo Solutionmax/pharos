@@ -213,6 +213,17 @@
           </div>
         @endif
 
+        {{-- Its own screen has the offer; only an installation administrator can open that. --}}
+        @if ($isAdmin && filled(config('pharos.watch_order_url')))
+          <div class="pk" data-item="outside_watch">
+            <div class="pk-txt">
+              <p class="pk-hd"><strong>{{ __('Outside watch') }}</strong><span class="pl-term">{{ $plan->multiPage ? __('Included in your plan') : __(':price a month', ['price' => \App\Support\LicencePlan::OUTSIDE_WATCH['month']]) }}</span></p>
+              <p>{{ __('Mail from outside when this server goes quiet. Included with Supported.') }}</p>
+            </div>
+            <a class="btn ghost" href="{{ route('admin.outside-watch') }}">{{ __('See Outside watch') }}</a>
+          </div>
+        @endif
+
         @if ($plan->extraPages > 0)
           @if ($plan->pageLimit !== null && $plan->activePages > $plan->pageLimit)
             <p class="bx-fine">{{ __('This installation has :n active status pages, more than its limit of :limit. They keep running, but no page can be added or reactivated.', ['n' => $plan->activePages, 'limit' => $plan->pageLimit]) }}</p>
