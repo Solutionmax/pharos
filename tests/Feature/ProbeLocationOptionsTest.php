@@ -173,15 +173,20 @@ class ProbeLocationOptionsTest extends TestCase
         Http::assertSent(fn ($request) => str_ends_with($request->url(), '/results') && $request['ok'] === true && ! str_contains($request->body(), self::HIDDEN));
     }
 
-    public function test_the_worker_refuses_options_it_cannot_send(): void
+    /** One check it cannot send is no reason to leave the others unmeasured. */
+    public function test_the_worker_skips_options_it_cannot_send_and_goes_on(): void
     {
         config(['monitoring.probe_hub' => 'https://203.0.113.10', 'monitoring.probe_token' => str_repeat('x', 40)]);
         $job = ['id' => '550e8400-e29b-41d4-a716-446655440000', 'type' => 'http', 'target' => 'https://203.0.113.20/', 'timeout_seconds' => 5];
+        $good = ['id' => '550e8400-e29b-41d4-a716-446655440001', 'target' => 'https://203.0.113.21/'] + $job;
         foreach ([['method' => 'DELETE'], ['headers' => [['name' => 'Host', 'value' => 'x']]], ['headers' => [['name' => 'X', 'value' => "a\r\nb"]]], ['accepted_codes' => 'all']] as $request) {
             Http::swap(new HttpFactory);
-            Http::fake(['*/jobs' => Http::response(['jobs' => [$job + ['request' => $request]]]), '*' => Http::response('', 200)]);
-            $this->assertSame(1, Artisan::call('pharos:probe-remote'), (string) json_encode($request));
-            Http::assertSentCount(1);
+            Http::fake(['*/jobs' => Http::sequence()->push(['jobs' => [$job + ['request' => $request]]])->push(['jobs' => [$good]])->push(['jobs' => []]), '*' => Http::response('', 200)]);
+            $this->assertSame(0, Artisan::call('pharos:probe-remote'), (string) json_encode($request));
+            $this->assertStringContainsString('cannot send', Artisan::output());
+            Http::assertNotSent(fn ($sent) => $sent->url() === $job['target']);
+            Http::assertSent(fn ($sent) => str_ends_with($sent->url(), '/results') && $sent['job'] === $good['id']);
+            Http::assertSentCount(5);
         }
     }
 

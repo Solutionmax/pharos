@@ -14,7 +14,8 @@
 <details class="ck-req" data-request-options data-kind-for="http" {{ $onlyKind('http') }} @if ($isOpen) open @endif>
   <summary><strong>{{ __('Request options') }}</strong><span class="ck-sum" data-request-summary>{{ $method }} · {{ $named ? trans_choice(':count header|:count headers', $named) : __('no extra headers') }} · {{ __('up on :codes', ['codes' => $upOn]) }}</span><span class="ck-go"><span class="ck-when-closed">{{ __('Change') }}</span><span class="ck-when-open">{{ __('Close') }}</span></span></summary>
   <div class="ck-in">
-    @if ($unreadable)<div class="ck-warn">{{ __('The saved request options cannot be read any more. Type the header values and the body again.') }}</div>@endif
+    @if ($unreadable)<div class="ck-warn">{{ __('The saved request options cannot be read any more. Type the header values and the body again.') }}
+      <label class="check"><input type="checkbox" name="forget_request" value="1" @checked(old('forget_request'))> {{ __('Remove the saved headers and body') }}</label></div>@endif
     <fieldset>
       <legend class="ck-lab">{{ __('Method') }}</legend>
       <div class="ck-seg">

@@ -47,6 +47,7 @@
 .ck-res{font-size:13px;color:var(--ink-2);display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;min-width:0}
 .ck-res b{font:600 13px var(--mono);color:var(--ink)}
 .ck-warn{padding:12px 14px;border-radius:12px;background:var(--amber-soft);color:var(--amber-ink);font-size:13px;line-height:1.55}
+.ck-warn .check{margin-top:8px}
 
 @media(max-width:700px){.ck-seg{display:flex}.ck-seg label{flex:1 1 auto}.ck-seg span{padding:9px 11px;font-size:12.5px}}
 @media(max-width:640px){

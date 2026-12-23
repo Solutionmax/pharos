@@ -256,15 +256,32 @@ class ComponentController extends Controller
         foreach (CheckRequest::headerProblems($request->all(), $saved, $target) as $field => $problem) {
             $errors->add($field, $problem);
         }
-        if ($trying || $errors->hasAny(['header_names', 'header_names.*', 'header_values.*', 'request_method', 'request_body', 'request_content_type', 'accepted_codes'])) {
+        if ($errors->hasAny(['header_names', 'header_names.*', 'header_values.*', 'request_method', 'request_body', 'request_content_type', 'accepted_codes'])) {
             return;
         }
         $check = new Check(['type' => CheckType::Http, 'target' => $target] + CheckRequest::columns($request->all(), $saved, $target, $request->user()?->id));
+        $private = $saved?->allow_private && $saved->target === $target && ! PrivateTargets::mayChoose($request->user())
+            ? PrivateTargets::problem((string) PrivateTargets::host('http', $target)) : null;
 
+        // A yes or no about any text, on a page this person cannot open: enough of them read that page.
+        $text = (string) $request->input('expected_keyword');
+        $borrowed = ! $request->user()?->isAdmin()
+            && collect($check->request_headers)->contains(fn (array $header) => $header['by'] !== $request->user()?->id);
+        if ($text !== '' && $text !== (string) $saved?->expected_keyword && ($private !== null || $borrowed)) {
+            $errors->add('expected_keyword', __('This check opens a page you may not open yourself, so only an installation administrator can change the text it looks for.'));
+        }
+        if ($trying) {
+            return;
+        }
+        // What nobody can read any more would silently be gone after saving something else.
+        $lost = $saved !== null && collect(['request_headers', 'request_body'])->contains(fn (string $key) => ($saved->getAttributes()[$key] ?? null) !== null
+            && $saved->getAttribute($key) === null && $check->getAttribute($key) === null);
+        if ($lost && ! $request->boolean('forget_request')) {
+            $errors->add('header_names', __('The saved headers and body cannot be read any more. Type them again, or tick that they can be removed.'));
+        }
         // What an administrator approved on a private address is that request, not any request there.
-        if ($saved?->allow_private && $saved->target === $target && ! PrivateTargets::mayChoose($request->user()) && ! CheckRequest::sendsTheSame($saved, $check)
-            && ($problem = PrivateTargets::problem((string) PrivateTargets::host('http', $target))) !== null) {
-            $errors->add('check_target', $problem);
+        if ($private !== null && ! CheckRequest::sendsTheSame($saved, $check)) {
+            $errors->add('check_target', $private);
         }
         // Whoever holds the key of a location reads what it is sent, so it would never get these values.
         $refused = $saved?->locations()->where('enabled', true)->get()->first(fn (ProbeLocation $location) => ! $location->mayHaveValuesOf($check));

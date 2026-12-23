@@ -110,6 +110,18 @@ class PingTest extends TestCase
         }
     }
 
+    /** "No route to host" and every other wording: a server that can ping itself can ping, so it is about the target. */
+    public function test_a_failure_it_does_not_know_is_down_when_this_server_can_ping(): void
+    {
+        $path = $this->folder.'/ping';
+        file_put_contents($this->folder.'/self', $this->stats(1));
+        file_put_contents($path, "#!/bin/sh\nfor last; do :; done\nif [ \"\$last\" = 127.0.0.1 ]; then cat {$this->folder}/self; exit 0; fi\necho 'ping: sendmsg: No route to host' >&2\nexit 2\n");
+        chmod($path, 0700);
+        $result = $this->probe('db-01.example.net', new Ping($path));
+
+        $this->assertSame([false, false, 'No response'], [$result->ok, $result->inconclusive, $result->message]);
+    }
+
     /** About this server, so it says nothing about the one that is watched. */
     public function test_a_server_that_cannot_ping_says_nothing_about_the_target(): void
     {

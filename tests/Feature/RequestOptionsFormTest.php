@@ -252,14 +252,20 @@ class RequestOptionsFormTest extends TestCase
         $component = Component::firstOrFail();
         $same = ['check_target' => 'http://nas.lan.test/api'];
 
-        $this->edit($component, $same + ['name' => 'Renamed', 'accepted_codes' => '2xx,401', 'expected_keyword' => 'x'], $this->editor)->assertSessionHasNoErrors();
+        $this->edit($component, $same + ['name' => 'Renamed', 'accepted_codes' => '2xx,401'], $this->editor)->assertSessionHasNoErrors();
         $this->assertTrue($component->check()->firstOrFail()->allow_private);
+
+        // Another text to look for is a question about a page the editor cannot open.
+        $this->edit($component, $same + ['expected_keyword' => 'x'], $this->editor)->assertSessionHasErrors('expected_keyword');
+        $this->edit($component, $same + ['expected_keyword' => 'x'])->assertSessionHasNoErrors();
+        $this->edit($component, $same + ['name' => 'Again', 'expected_keyword' => 'x'], $this->editor)->assertSessionHasNoErrors();
 
         foreach ([['request_method' => 'POST', 'request_body' => 'reboot=1'], ['request_method' => 'HEAD'], ['header_names' => ['X-Role'], 'header_values' => ['admin']]] as $change) {
             $this->edit($component, $same + $change, $this->editor)->assertSessionHasErrors('check_target');
         }
 
         Setting::put(InstallSettings::EDITOR_PRIVATE_TARGETS, '1');
+        $this->edit($component, $same + ['expected_keyword' => 'y'], $this->editor)->assertSessionHasNoErrors();
         $this->edit($component, $same + ['request_method' => 'HEAD'], $this->editor)->assertSessionHasNoErrors();
         $this->assertFalse($component->check()->firstOrFail()->allow_private, 'the editor took the check over');
     }
@@ -269,9 +275,20 @@ class RequestOptionsFormTest extends TestCase
         $component = $this->withSavedValue();
         DB::table('checks')->update(['request_headers' => 'made with another APP_KEY']);
 
-        $this->get('/admin/components/'.$component->id.'/edit')->assertOk();
+        $this->get('/admin/components/'.$component->id.'/edit')->assertOk()->assertSee('Remove the saved headers and body');
+        // Renaming the component must not quietly turn the check into one without its header.
+        $this->edit($component, ['name' => 'Renamed'])->assertSessionHasErrors('header_names');
+        $this->assertSame('made with another APP_KEY', DB::table('checks')->value('request_headers'));
         $this->edit($component, ['header_names' => ['Authorization'], 'header_values' => ['fixture-new']])->assertSessionHasNoErrors();
         $this->assertSame(['Authorization' => 'fixture-new'], $this->saved($component));
+
+        // One of the two typed again is not both.
+        DB::table('checks')->update(['request_method' => 'POST', 'request_headers' => 'made with another APP_KEY', 'request_body' => 'made with another APP_KEY']);
+        $this->edit($component, ['request_method' => 'POST', 'header_names' => ['X-Key'], 'header_values' => ['new']])->assertSessionHasErrors('header_names');
+
+        $this->edit($component, ['forget_request' => '1'])->assertSessionHasNoErrors();
+        $this->assertNull(DB::table('checks')->value('request_headers'));
+        $this->get('/admin/components/'.$component->id.'/edit')->assertOk()->assertDontSee('Remove the saved headers and body');
     }
 
     public function test_the_saved_options_are_what_the_check_sends(): void

@@ -156,6 +156,30 @@ class TryCheckTest extends TestCase
         $this->attempt($approved + ['check_target' => 'http://nas.lan.test/other'], $this->editor)->assertJsonPath('state', 'down');
     }
 
+    /** One yes or no per try, ten a minute, would read a page nobody may see letter by letter. */
+    public function test_an_editor_cannot_search_what_only_an_administrator_opened_up(): void
+    {
+        Http::fake(['*' => Http::response('INTERNAL-BODY', 200)]);
+        $private = $this->savedComponent('http://nas.lan.test/status', header: false);
+        $private->check->update(['expected_keyword' => 'BODY']);
+        $try = ['component' => $private->id, 'check_target' => 'http://nas.lan.test/status'];
+
+        $this->attempt($try + ['expected_keyword' => 'INTERNAL-B'], $this->editor)->assertUnprocessable()->assertJsonValidationErrors('expected_keyword');
+        Http::assertNothingSent();
+        $this->attempt($try + ['expected_keyword' => 'BODY'], $this->editor)->assertOk()->assertJsonPath('state', 'up');
+        $this->attempt($try, $this->editor)->assertOk()->assertJsonPath('state', 'up');
+        $this->attempt($try + ['expected_keyword' => 'INTERNAL-B'])->assertOk()->assertJsonPath('state', 'up');
+
+        // The same for a page that only opens with a header value the editor never saw.
+        $behind = ['component' => $this->savedComponent()->id, 'header_names' => ['Authorization'], 'expected_keyword' => 'INTERNAL-B'];
+        $this->attempt($behind + ['header_values' => ['']], $this->editor)->assertUnprocessable()->assertJsonValidationErrors('expected_keyword');
+        $this->attempt($behind + ['header_values' => ['typed by the editor']], $this->editor)->assertOk()->assertJsonPath('state', 'up');
+
+        // A public page anyone can open is no secret, whoever saved the check.
+        $public = $this->savedComponent('https://api.example.test/open', header: false);
+        $this->attempt(['component' => $public->id, 'check_target' => 'https://api.example.test/open', 'expected_keyword' => 'INTERNAL-B'], $this->editor)->assertOk()->assertJsonPath('state', 'up');
+    }
+
     public function test_it_only_runs_the_checks_of_this_form(): void
     {
         Http::fake();

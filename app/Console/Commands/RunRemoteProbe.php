@@ -48,7 +48,15 @@ class RunRemoteProbe extends Command
                     break;
                 }
                 $data = validator($jobs[0], ['id' => 'required|uuid', 'type' => 'required|in:http,ping,tcp,dns', 'target' => 'required|string|max:255', 'timeout_seconds' => 'required|integer|min:1|max:30', 'expected_keyword' => 'nullable|string|max:1000', 'dns_type' => 'nullable|in:A,AAAA,CNAME,MX,TXT', 'dns_expected' => 'nullable|string|max:1000', 'allow_private' => 'sometimes|boolean', 'request' => 'nullable|array'])->validate();
-                $check = new Check(collect($data)->except('id', 'request')->all() + CheckRequest::fromHub($data['request'] ?? []));
+                try {
+                    $request = CheckRequest::fromHub($data['request'] ?? []);
+                } catch (\RuntimeException) {
+                    // One check it cannot send says nothing about the others. No answer for it: no vote from here.
+                    $this->warn("Skipped job {$data['id']}: it asks for a request this release cannot send.");
+
+                    continue;
+                }
+                $check = new Check(collect($data)->except('id', 'request')->all() + $request);
                 // The hub says whether the check may reach a private network. A hub
                 // older than 1.2.0 does not say, and private targets were allowed then.
                 $check->allow_private = (bool) ($data['allow_private'] ?? true);

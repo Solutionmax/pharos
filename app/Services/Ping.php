@@ -21,6 +21,8 @@ class Ping
 
     public const UNAVAILABLE = 'Ping is not available on this server';
 
+    private const SELF = '127.0.0.1';
+
     /** Seconds between two pings. Under 0.2 the program refuses it to anyone but root. */
     private const INTERVAL = 0.3;
 
@@ -53,18 +55,20 @@ class Ping
             return new ProbeResult(true, isset($time[1]) ? (int) max(1, round((float) $time[1])) : null, "{$received} of {$count} answers");
         }
         $error = $process->getErrorOutput();
-        // No route to the network of the target: an outage for this check, like for a TCP check.
-        $answered = $received === 0 || str_contains($error, 'unreachable');
+        if (str_contains($error, 'not permitted')) {
+            return $this->unavailable();
+        }
+        // No route to the target is an outage for this check, like for a TCP check. Any other wording is
+        // about the target as well when this server can ping itself; the ping to itself does not ask again.
+        $aboutTarget = $received === 0 || str_contains($error, 'unreachable') || ($ip !== self::SELF && $this->isAvailable());
 
-        return $answered && ! str_contains($error, 'not permitted')
-            ? new ProbeResult(false, null, 'No response')
-            : $this->unavailable();
+        return $aboutTarget ? new ProbeResult(false, null, 'No response') : $this->unavailable();
     }
 
     /** Can this process send a ping? Asks this machine itself, so it costs a few milliseconds. */
     public function isAvailable(): bool
     {
-        return ! $this->run('127.0.0.1', 1, 1)->inconclusive;
+        return ! $this->run(self::SELF, 1, 1)->inconclusive;
     }
 
     /** For the form: can the website ping, and could the scheduler the last time it tried? */

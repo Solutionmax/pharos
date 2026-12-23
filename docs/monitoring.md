@@ -13,13 +13,13 @@ An HTTP check sends a plain GET and counts any 2xx answer as up. Since 1.6.0 you
 | **Headers** | At most 10, with values of at most 4096 plain characters on one line. |
 | **Counts as up** | Single codes such as `401`, and whole ranges such as `2xx`. Any other answer is a failure. With a redirect code here, such as `301`, Pharos stops at that redirect instead of following it. |
 
-**Header values are secrets.** They are stored encrypted with APP_KEY and never shown again: not on the form, in the audit log, in an error, in the API or in an export. Leave a value empty to keep the stored one. The stored value belongs to the host and port it was saved for, so point the check at another host and Pharos asks for it again. The body is stored encrypted too, but the form does show it: put a password in a header. After APP_KEY changed, the check pauses without marking anything down, and the form asks for the values again.
+**Header values are secrets.** They are stored encrypted with APP_KEY and never shown again: not on the form, in the audit log, in an error, in the API or in an export. Leave a value empty to keep the stored one. The stored value belongs to the host and port it was saved for, so point the check at another host and Pharos asks for it again. The body is stored encrypted too, but the form does show it: put a password in a header. After APP_KEY changed, the check pauses without marking anything down, and the form asks for the values again: it cannot be saved until they are typed again or you tick that they can be removed.
 
 **On a redirect** the headers and the body stay with the host they were meant for. As soon as the redirects leave that host and port, or go from https to http, the headers are no longer sent, also not when a later redirect comes back. A redirect that would send the body to another host makes the check fail. A 303 is followed with GET, a 301 or 302 turns POST into GET, and a 307 or 308 keeps the method, as in a browser.
 
 **Headers you cannot set** are the ones Pharos and the connection need themselves: `Host`, `Content-Length`, `Content-Type` (choose it next to the body), `Transfer-Encoding`, `Connection` and the like, `Accept-Encoding`, `Expect` and the `Proxy-` headers.
 
-On a [private address](#private-network-targets) that an installation administrator approved, a page editor may still change which codes count as up, but not the method, the headers or the body: that would be another request than the one that was approved.
+On a [private address](#private-network-targets) that an installation administrator approved, a page editor may still change which codes count as up, but not the method, the headers or the body: that would be another request than the one that was approved. The same goes for **Expected HTTP text** there, and on any check that sends a header value someone else typed: looking for one text after another would read a page the editor cannot open. Clearing the text is fine.
 
 **Try it now** runs the check once with what is in the form, without saving it. It shows whether the check is up, the status code, the time and, when it is down, why. It never shows a part of the answer. It follows the same rules for private addresses, changes nothing on the component and is limited to ten tries a minute.
 
@@ -28,6 +28,8 @@ On a [private address](#private-network-targets) that an installation administra
 A ping check only asks whether a machine is there. Fill in a host name or an IPv4 or IPv6 address, without a port. Pharos looks the name up, applies the same rules for [private addresses](#private-network-targets) as for every other check, and sends 3 pings to the address it approved. One answer is enough to count as up.
 
 Pharos uses the `ping` program of the server. The component form says whether this server can use it. If it cannot, that says nothing about the machine you watch: the component keeps its status, no result is recorded and nobody is notified.
+
+A server without IPv6 cannot reach a target that only has an IPv6 address. Such a check is down, for ping as well as for HTTP and TCP: give the target an IPv4 address too, or watch it from a [probe location](#probe-locations) that has IPv6.
 
 - **Docker.** The image has the program and it works with Docker's defaults. Where it does not, for example because the containers run without `NET_RAW`, uncomment the `sysctls` lines in `compose.yaml`, under `app` as well as under `scheduler`, and run `docker compose up -d`.
 - **Own server.** Install the package `iputils-ping` (Debian and Ubuntu) or `iputils` (most others). PHP must be allowed to start programs: `proc_open` may not be in `disable_functions`.
