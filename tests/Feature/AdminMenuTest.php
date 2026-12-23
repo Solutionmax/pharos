@@ -159,10 +159,10 @@ class AdminMenuTest extends TestCase
         $this->assertStringContainsString('class="pdot s-b"', $dom->saveHTML($menu));
     }
 
-    public function test_settings_and_the_scheduler_have_their_own_icon(): void
+    public function test_every_item_in_the_menu_has_its_own_icon(): void
     {
         $admin = User::factory()->create(['role' => UserRole::Admin]);
-        $icons = collect(AdminMenu::build($admin, request())['installation'])->pluck('icon', 'label');
+        $icons = collect(AdminMenu::build($admin, request()))->flatten(1)->pluck('icon', 'label');
 
         $this->assertSame($icons->count(), $icons->unique()->count(), $icons->toJson());
     }

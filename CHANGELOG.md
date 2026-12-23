@@ -19,11 +19,13 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 - **The preferences page of a subscriber is easier to use.** Choose every service or only some, with services under their group, and see what arrives and when. The page says how many services you follow before you save, and it works on a phone, in dark mode and without JavaScript.
 - **Expected HTTP text on a check that opens a private page.** On a private address an installation administrator approved, a page editor can no longer change the text the check looks for: one yes or no after another would read a page they cannot open. They can still clear it, and administrators can change it.
 - **The Channels card under Subscribers says less.** A row says what subscribers get and whether it is on or off.
+- **Reports has its own icon** in the menu. It shared the document with the audit log.
 - **Outside watch links to our own service** while no address is set. Any other heartbeat service keeps working just as well.
 
 ### Fixed
 - **No false outages after Pharos itself was away.** When the server or the scheduler had been off for a while, jobs that call in, servers with an agent and their containers could turn red as soon as it came back: nobody had been able to report. They now get their normal time to report again first. An outage that was already open stays open, and a scheduler that runs every five minutes works as before.
 - **Pharos installs on MariaDB before 10.10 again**, such as the 10.5 and 10.6 many hosts run. Setting up the database stopped at "Invalid default value for 'ends_at'" since 0.7. On an install that began on such a version, the start of an incident also moved with every later change to it; that stops with this update.
+- **Installing the server agent on systemd no longer starts with a failed run.** The first report and the timer went out at the same moment, and Pharos stores one report of a server at a time.
 - **New times for announced maintenance are announced again,** to subscribers and destinations, as the form already said. Nothing went out.
 
 ## [1.5.7] — 2026-12-22

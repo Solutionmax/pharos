@@ -167,6 +167,16 @@ class ServerAgentScriptTest extends TestCase
         }
     }
 
+    public function test_the_first_report_of_an_install_is_sent_before_the_timer_starts(): void
+    {
+        $script = $this->file();
+
+        // Together they met in Pharos, which stores one report of a server at a time: the other run failed.
+        $first = strpos($script, 'report once || true');
+        $this->assertNotFalse($first);
+        $this->assertLessThan(strpos($script, 'systemctl enable --now pharos-agent.timer'), $first);
+    }
+
     public function test_the_agent_only_reads_from_docker(): void
     {
         $script = $this->file();

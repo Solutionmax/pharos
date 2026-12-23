@@ -242,6 +242,10 @@ install_agent() {
   chmod 0755 "$BIN" || fail "cannot write $BIN"
   ( umask 077 && printf "PHAROS_URL='%s'\nPHAROS_KEY='%s'\n" "$PHAROS_URL" "$key" > "$CONF" ) || fail "cannot write $CONF"
 
+  # Before the timer: it fires at once, and of two reports at the same moment Pharos refuses one.
+  PHAROS_KEY=$key
+  report once || true
+
   if [ -d /run/systemd/system ] && command -v systemctl >/dev/null 2>&1; then
     cat > "$UNIT.service" <<EOF
 [Unit]
@@ -290,8 +294,6 @@ EOF
   else
     fail 'neither systemd nor cron is here to run the agent.'
   fi
-  PHAROS_KEY=$key
-  report once || true
 }
 
 uninstall_agent() {

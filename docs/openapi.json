@@ -1659,7 +1659,7 @@
           "Maintenance"
         ],
         "summary": "Change a maintenance window",
-        "description": "Only a window the scheduler has not started yet. Only the fields sent change; components, when sent, replaces the list. The end must stay after the start and in the future. It is announced again. Of maintenance that repeats only this window changes. Rate limit: 60 requests a minute per calling address, shared by the groups, maintenance, subscribers, metrics, component create and delete, and incident delete endpoints. Body at most 256 KiB.",
+        "description": "Only a window the scheduler has not started yet. Only the fields sent change; components, when sent, replaces the list. The end must stay after the start and in the future. New times are announced again; a new title or message is not. Of maintenance that repeats only this window changes. Rate limit: 60 requests a minute per calling address, shared by the groups, maintenance, subscribers, metrics, component create and delete, and incident delete endpoints. Body at most 256 KiB.",
         "security": [
           {
             "bearerToken": [

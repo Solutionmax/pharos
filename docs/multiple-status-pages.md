@@ -166,7 +166,7 @@ lists the next windows, and each can be skipped there.
   announce it. Every window is announced once, with the lead time of the form.
 * **Skip this one** leaves one window out: nothing starts, and destinations that were told
   about it hear that it is cancelled. **Put it back** undoes that until the window would have
-  ended. **Stop repeating** keeps the next window and plans nothing after it.
+  started. **Stop repeating** keeps the next window and plans nothing after it.
 * Saving a change asks whether it is for this window only or for this one and all later
   ones. A change of the repeat itself is always for all later ones.
 * A scheduler that was down for weeks makes one next window. The windows it missed are not

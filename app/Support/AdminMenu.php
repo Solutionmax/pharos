@@ -70,7 +70,7 @@ class AdminMenu
                 self::pageLink('Components', 'admin.components', $current, ['admin.components*']),
                 $administer ? self::pageLink('Probe locations', 'admin.locations', $current, ['admin.locations*']) : null,
             ]),
-            self::pageLink('Reports', 'admin.reports', $current, ['admin.reports*'], 'audit'),
+            self::pageLink('Reports', 'admin.reports', $current, ['admin.reports*'], 'report'),
             self::pageLink('Subscribers', 'admin.subscribers', $current, ['admin.subscribers*'], 'subscribers',
                 Subscriptions::anyOn() || TextChannel::on() ? null : 'off'),
             self::group('appearance', 'Appearance', 'sliders', [

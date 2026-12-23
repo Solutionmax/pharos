@@ -125,7 +125,7 @@ that red or orange by impact. A mail only tells what was known when it was sent.
 | Maintenance scheduled | a maintenance window is announced | `{brand}` `{headline}` `{maintenance}` `{timeline}` `{message}` `{components}` `{starts}` `{ends}` `{link}` `{unsubscribe}` `{preferences}` `{name}` |
 
 Tag meanings: `{brand}` the name from Branding · `{link}` the confirmation link on the
-confirmation mail, the status page on the incident mails · `{hours}` how long the
+confirmation mail, the incident on the incident mails, the window on the maintenance mails · `{hours}` how long the
 confirmation link is good for · `{name}` the part of the subscriber's address before
 the `@` · `{incident}` the incident's name · `{status}` Investigating, Identified,
 Monitoring or Resolved · `{headline}` the sentence for the head, written by Pharos ·
