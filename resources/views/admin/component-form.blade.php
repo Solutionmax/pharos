@@ -121,7 +121,7 @@
       <div class="fields">
         <div class="field">
           <span class="lblrow"><label for="source">{{ __('Source') }}</label>
-            @include('partials.tip', ['text' => 'Who sets this status. Checked by Pharos: Pharos tests it itself, over HTTP, TCP or a heartbeat from your job. Set from outside: Uptime Kuma, n8n or a script writes it through the API. Manual only: you set it here. Pharos marks a service as set from outside by itself the first time the API or Uptime Kuma writes its status.'])</span>
+            @include('partials.tip', ['text' => 'Who sets this status. Checked by Pharos: Pharos tests it itself, over HTTP, ping, DNS or TCP, or with a heartbeat from your job. Set from outside: Uptime Kuma, n8n or a script writes it through the API. Manual only: you set it here. Pharos marks a service as set from outside by itself the first time the API or Uptime Kuma writes its status.'])</span>
           <select id="source" name="source">
             @foreach ($component->container ? ['Checked by Pharos' => ['docker' => 'Docker container']] : ['Checked by Pharos' => ['check' => 'HTTP, ping, DNS or TCP check', 'heartbeat' => 'Heartbeat from your job', 'agent' => 'Server agent'], 'Set from outside' => ['kuma' => 'Uptime Kuma', 'webhook' => 'API or webhook (n8n, scripts)', 'upstream' => 'Upstream provider'], 'Set by hand' => ['manual' => 'Manual only']] as $sourceGroup => $sourceOptions)
               <optgroup label="{{ __($sourceGroup) }}">
@@ -191,7 +191,7 @@
       <div class="src-block" data-show-for="check" {{ $onlyFor('check') }}>
       <div class="field wide">
         <span class="lblrow"><label for="check_target">{{ __('Target') }}</label>
-          @include('partials.tip', ['text' => 'What to contact: a full URL for HTTP, host:port for TCP. Only used by a Pharos check. Heartbeat generates its own address, and the other sources ignore this.'])</span>
+          @include('partials.tip', ['text' => 'What to contact: a full URL for HTTP, a host name or IP address for ping, the name to look up for DNS, host:port for TCP. Only used by a Pharos check. Heartbeat generates its own address, and the other sources ignore this.'])</span>
         <input id="check_target" name="check_target" type="text" value="{{ old('check_target', $check?->type?->value === 'heartbeat' ? '' : $check?->target) }}"
                placeholder="{{ $checkKind === 'ping' ? __('db-01.example.net or 203.0.113.12') : 'https://example.net/' }}">
         @foreach (['http' => 'A full URL, with https://.', 'ping' => 'A host name or an IP address, without a port.', 'tcp' => 'host:port, for example mail.example.net:993.', 'dns' => 'The name to look up, for example example.net.'] as $kind => $help)
