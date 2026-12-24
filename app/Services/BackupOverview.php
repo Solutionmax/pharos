@@ -32,7 +32,11 @@ class BackupOverview
         $runs = $all->reject(fn (BackupRun $run) => $run->isRunning())->values();
         $latest = $runs->first();
         $failed = $latest !== null && ! $latest->arrived();
-        $error = $current === null && ! $failed ? $destination->last_error : null;
+        // The panel names the reason of a failed run; this is for what is not a run, such as "another backup is running".
+        $error = $destination->last_error;
+        if ($current !== null || ($failed && $error !== null && str_ends_with($error, (string) $latest->error))) {
+            $error = null;
+        }
         $next = self::next();
         [$nights, $sentence] = self::nights($runs, $next->subDay());
         $never = $runs->isEmpty() && $destination->last_success_at === null;
@@ -42,7 +46,7 @@ class BackupOverview
             'panel' => $current ?? ($failed || ($fresh && $error === null) ? $latest : null),
             'runs' => $runs,
             'failed' => $runs->reject(fn (BackupRun $run) => $run->arrived())->count(),
-            'last' => self::last($destination, $current, $failed || $error !== null),
+            'last' => self::last($destination, $current, $latest),
             'stored' => $destination->stored_count ?? ($never ? 0 : null),
             'storedBytes' => Bytes::human((int) $destination->stored_bytes),
             'never' => $never,
@@ -72,11 +76,16 @@ class BackupOverview
     }
 
     /** @return array{tone: string, text: string} */
-    private static function last(BackupDestination $destination, ?BackupRun $current, bool $failed): array
+    private static function last(BackupDestination $destination, ?BackupRun $current, ?BackupRun $latest): array
     {
         if ($current) {
             return ['tone' => 'run', 'text' => __('Backing up')];
         }
+        if ($latest !== null && $latest->finished_at === null) {
+            return ['tone' => 'bad', 'text' => __('No result recorded')];
+        }
+        // Without a run on record: a failure from before the update. A backup that had to wait for another did not fail.
+        $failed = $latest !== null ? ! $latest->arrived() : $destination->last_error !== null && $destination->last_attempt_at?->gt($destination->last_success_at ?? '1970-01-01');
         if ($failed) {
             return ['tone' => 'bad', 'text' => __('Last backup failed')];
         }
@@ -102,9 +111,11 @@ class BackupOverview
      */
     private static function nights(Collection $runs, CarbonImmutable $last): array
     {
-        $key = fn (BackupRun $run): string => $run->started_at->toDateString();
-        $nightly = $runs->where('nightly', true)->groupBy($key);
-        $byHand = $runs->where('nightly', false)->groupBy($key);
+        // A night goes by the date of the schedule, so a run that had to wait its turn stays with its own night.
+        $nightly = $runs->filter(fn (BackupRun $run) => $run->nightly && $run->finished_at !== null)->groupBy(fn (BackupRun $run) => $run->started_at->utc()->toDateString());
+        $byHand = $runs->where('nightly', false)->groupBy(fn (BackupRun $run) => $run->started_at->toDateString());
+        $zone = $last->getTimezone();
+        $last = $last->utc();
         if ($last->diffInMinutes(now(), true) < self::GRACE_MINUTES && ! $nightly->has($last->toDateString())) {
             $last = $last->subDay();
         }
@@ -113,7 +124,8 @@ class BackupOverview
         $counted = 0;
         for ($i = self::NIGHTS - 1; $i >= 0; $i--) {
             $date = $last->subDays($i);
-            $day = self::day($date);
+            $local = $date->setTimezone($zone);
+            $day = self::day($local);
             $run = $nightly->get($date->toDateString())?->first();
             $counted += (int) ($first !== null && $date->toDateString() >= $first);
             if ($run === null && $first !== null && $date->toDateString() >= $first) {
@@ -126,21 +138,21 @@ class BackupOverview
                 $run->arrived() => __(':day: nightly backup, :size in :time.', ['day' => $day, 'size' => Bytes::human((int) $run->bytes_total), 'time' => $run->took()]),
                 default => __(':day: the nightly backup failed.', ['day' => $day]),
             };
-            $times = $byHand->get($date->toDateString())?->reverse()->map(fn (BackupRun $r) => $r->started_at->format('H:i'))->implode(', ');
+            $times = $byHand->get($local->toDateString())?->reverse()->map(fn (BackupRun $r) => $r->started_at->format('H:i'))->implode(', ');
             $nights[] = ['tone' => $run === null ? 'none' : ($run->arrived() ? 'ok' : 'bad'), 'text' => StatusTimeline::sentence($text).($times ? ' '.__('By hand: :times.', ['times' => $times]) : '')];
         }
         if ($first === null || $counted === 0) {
             return [$nights, null];
         }
         $arrived = $counted - count($failed) - count($missed);
-        $since = self::day($last->subDays($counted - 1));
+        $since = self::day($last->subDays($counted - 1)->setTimezone($zone));
         $sentence = match (true) {
             $arrived === self::NIGHTS => __('All of the last :n nights arrived.', ['n' => self::NIGHTS]),
             $arrived === $counted => __('Every night arrived since :day.', ['day' => $since]),
             $arrived === 0 => __('No nightly backup arrived since :day.', ['day' => $since]),
             default => __(':ok of the last :n nights arrived.', ['ok' => $arrived, 'n' => $counted]),
         };
-        foreach ($arrived === 0 ? [] : [[$failed, 'Failed: :days.'], [$missed, 'No backup ran: :days.']] as [$days, $label]) {
+        foreach ($arrived === 0 ? [] : [[$failed, 'Failed: :days.'], [$missed, 'No result: :days.']] as [$days, $label]) {
             if ($days !== [] && count($days) <= self::NAMED) {
                 $sentence .= ' '.__($label, ['days' => implode(', ', $days)]);
             }

@@ -3302,6 +3302,8 @@
     "Show all :n": "Afficher les :n",
     "Pharos does not remove old backups. Clean them up at the destination itself.": "Pharos ne supprime pas les anciennes sauvegardes. Faites le ménage directement à destination.",
     "Failed: :days.": "En échec : :days.",
-    "No backup ran: :days.": "Aucune sauvegarde lancée : :days.",
-    "Too many backups within a minute. Wait a moment, then try again.": "Trop de sauvegardes en une minute. Patientez un instant, puis réessayez."
+    "Too many backups within a minute. Wait a moment, then try again.": "Trop de sauvegardes en une minute. Patientez un instant, puis réessayez.",
+    "No result: :days.": "Sans résultat : :days.",
+    "No result recorded": "Aucun résultat enregistré",
+    "The backup did not start. Check your connection and try again.": "La sauvegarde n’a pas démarré. Vérifiez votre connexion et réessayez."
 }

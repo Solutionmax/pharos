@@ -29,6 +29,8 @@ class BackupArchive
             $locks = $connection->getTablePrefix().(config('cache.stores.database.lock_table') ?: 'cache_locks');
             if ($driver === 'sqlite') {
                 $source = new \SQLite3($sqliteSource ?? $connection->getConfig('database'), SQLITE3_OPEN_READONLY);
+                // Someone else writes now and then, the screen that follows this backup included.
+                $source->busyTimeout(5000);
                 $copy = new \SQLite3($snapshot);
                 if (! $source->backup($copy)) {
                     throw new \RuntimeException('Snapshot failed');

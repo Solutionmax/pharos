@@ -209,7 +209,7 @@ class BackupProgressTest extends TestCase
         BackupRun::begin($d, true, false);
         $this->travel(11)->minutes();
 
-        $this->get('/admin/system-monitoring')->assertOk()->assertSee('data-running=""', false)->assertSee('No result was recorded.')->assertDontSee('Backing up</button>', false);
+        $this->get('/admin/system-monitoring')->assertOk()->assertSee('data-running=""', false)->assertSee('No result recorded')->assertSee('No result was recorded.')->assertDontSee('The archive could not be made')->assertDontSee('Backing up</button>', false);
     }
 
     public function test_a_second_destination_says_that_another_backup_runs(): void
@@ -224,6 +224,28 @@ class BackupProgressTest extends TestCase
 
         $this->assertStringContainsString('Another backup is still running.', $html);
         $this->assertStringNotContainsString('The copy at the destination is the same', $html);
+        $this->assertStringNotContainsString('Last backup failed', $html, 'waiting is not failing');
+    }
+
+    public function test_the_busy_message_also_shows_next_to_an_older_failure(): void
+    {
+        $d = $this->destination();
+        $this->past($d, '2026-12-24 02:45:00', error: 'Disk full.');
+        $d->update(['last_error' => 'Backup failed. Disk full.']);
+        $this->get('/admin/system-monitoring')->assertOk()->assertSee('Disk full.')->assertDontSee('Backup failed. Disk full.');
+
+        $d->update(['last_error' => 'Another backup is still running. Try again in a few minutes.']);
+        $this->get('/admin/system-monitoring')->assertOk()->assertSee('Disk full.')->assertSee('Another backup is still running.');
+    }
+
+    public function test_a_late_nightly_run_stays_with_its_own_night(): void
+    {
+        auth()->user()->forceFill(['timezone' => 'America/Sao_Paulo'])->save(); // 02:45 UTC is 23:45 there
+        $d = $this->destination();
+        $this->past($d, '2026-12-23 03:20:00'); // twenty past midnight: the second destination in line
+        $this->past($d, '2026-12-24 03:20:00', error: 'Disk full.');
+
+        $this->get('/admin/system-monitoring')->assertOk()->assertSee('1 of the last 2 nights arrived. Failed: Wed 23 Dec.');
     }
 
     public function test_the_nights_say_what_arrived_what_failed_and_what_never_ran(): void
@@ -241,7 +263,7 @@ class BackupProgressTest extends TestCase
         $o = BackupOverview::of($d->refresh());
 
         $this->assertCount(30, $o['nights']);
-        $this->assertSame('28 of the last 30 nights arrived. Failed: Tue 8 Dec. No backup ran: Tue 15 Dec.', $o['sentence']);
+        $this->assertSame('28 of the last 30 nights arrived. Failed: Tue 8 Dec. No result: Tue 15 Dec.', $o['sentence']);
         $this->assertSame('Tue 8 Dec: the nightly backup failed. By hand: 09:12.', $o['nights'][13]['text']);
         $this->assertSame('Thu 24 Dec: nightly backup, 41.4 MB in 7 s.', $o['nights'][29]['text']);
         $this->assertSame(['none', 'bad', 'ok'], [$o['nights'][20]['tone'], $o['nights'][13]['tone'], $o['nights'][29]['tone']]);
@@ -268,7 +290,7 @@ class BackupProgressTest extends TestCase
         $this->travelTo('2026-12-25 02:50:00'); // due, and allowed to be a little late
         $this->assertSame('Every night arrived since Wed 23 Dec.', BackupOverview::of($d)['sentence']);
         $this->travelTo('2026-12-25 03:30:00');
-        $this->assertSame('2 of the last 3 nights arrived. No backup ran: Fri 25 Dec.', BackupOverview::of($d)['sentence']);
+        $this->assertSame('2 of the last 3 nights arrived. No result: Fri 25 Dec.', BackupOverview::of($d)['sentence']);
     }
 
     public function test_nights_and_times_are_in_the_zone_of_the_reader(): void

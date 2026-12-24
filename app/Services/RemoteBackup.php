@@ -181,7 +181,7 @@ class RemoteBackup
             $destination->update(['stored_count' => $count, 'stored_bytes' => $bytes]);
         } catch (\Throwable $e) {
             Log::info('Backups at the destination could not be counted.', ['destination' => $destination->id, 'error' => BackupFailureReason::details($e, self::secrets($destination))]);
-            $destination->update(['stored_count' => null, 'stored_bytes' => null]);
+            rescue(fn () => $destination->update(['stored_count' => null, 'stored_bytes' => null]));
         }
     }
 

@@ -3302,6 +3302,8 @@
     "Show all :n": "Alle :n tonen",
     "Pharos does not remove old backups. Clean them up at the destination itself.": "Pharos verwijdert geen oude back-ups. Ruim ze op de bestemming zelf op.",
     "Failed: :days.": "Mislukt: :days.",
-    "No backup ran: :days.": "Geen back-up gedraaid: :days.",
-    "Too many backups within a minute. Wait a moment, then try again.": "Dat waren te veel back-ups binnen een minuut. Wacht even en probeer het opnieuw."
+    "Too many backups within a minute. Wait a moment, then try again.": "Dat waren te veel back-ups binnen een minuut. Wacht even en probeer het opnieuw.",
+    "No result: :days.": "Geen uitslag: :days.",
+    "No result recorded": "Geen uitslag vastgelegd",
+    "The backup did not start. Check your connection and try again.": "De back-up is niet gestart. Controleer je verbinding en probeer het opnieuw."
 }

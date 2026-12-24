@@ -52,7 +52,7 @@
   // `post` is Back up now itself. A proxy may give up on it long before the backup is in;
   // the server works on, so from then on the progress says how it ended.
   function follow(el, first, post) {
-    var began = Date.now() - first.seconds * 1000, over = false, waiting = Boolean(post);
+    var began = Date.now() - first.seconds * 1000, over = false, waiting = Boolean(post), seen = !post, idle = 0;
     paint(el, first);
     busy(el);
     var clock = setInterval(tick, 500);
@@ -62,14 +62,23 @@
       one(el, 'time').textContent = Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2);
     }
     function stop() { over = true; clearInterval(clock); }
+    function say(text) {
+      stop();
+      one(el, 'title').textContent = text;
+      one(el, 'note').textContent = '';
+      setTimeout(function () { location.reload(); }, 6000);
+    }
     (function poll() {
       fetch(el.dataset.progress, {credentials: 'same-origin', headers: {Accept: 'application/json'}}).then(function (r) {
         if (r.redirected || r.status === 401 || r.status === 403 || r.status === 404) { stop(); location.reload(); return null; }
         return r.json();
       }).then(function (s) {
         if (over || !s) return;
-        if (s.running) { began = Date.now() - s.seconds * 1000; paint(el, s); return; }
-        if (!waiting && s.html) { stop(); swap(el, s.html); }
+        if (s.running) { seen = true; began = Date.now() - s.seconds * 1000; paint(el, s); return; }
+        if (waiting) return;
+        if (seen) { stop(); swap(el, s.html); return; }
+        // Back up now got no answer and nothing runs: it may still be on its way, but not for long.
+        if (++idle > 8) say(el.dataset.lost);
       }).catch(function () { /* offline or restarting: the next poll tries again */ }).then(function () {
         if (!over) setTimeout(poll, 1000);
       });
@@ -77,7 +86,7 @@
     if (!post) return;
     post.then(function (r) {
       if (r.ok && !r.redirected) return r.json().then(function (s) { if (!over) { stop(); swap(el, s.html); } });
-      if (r.status === 429) { stop(); one(el, 'title').textContent = el.dataset.wait; one(el, 'note').textContent = ''; setTimeout(function () { location.reload(); }, 6000); return; }
+      if (r.status === 429) { say(el.dataset.wait); return; }
       if (r.redirected || (r.status >= 400 && r.status < 500)) { stop(); location.reload(); return; }
       waiting = false;
     }).catch(function () { waiting = false; });

@@ -7,6 +7,7 @@
     $now = $run?->progress() ?? $start;
     $title = match (true) {
         $state === 'ok' => __('Delivered and checked'),
+        $state === 'bad' && $run->finished_at === null => __('No result recorded'),
         $state === 'bad' => ['archive' => __('The archive could not be made'), 'encrypt' => __('Encrypting did not work'), 'upload' => __('The upload did not work')][$run->step] ?? __('The copy could not be checked'),
         default => $now['title'],
     };
@@ -16,6 +17,7 @@
     data-progress="{{ route('admin.backup-destinations.progress', $destination) }}" data-running="{{ $o['current'] ? json_encode($now) : '' }}"
     data-start="{{ json_encode($start) }}"
     data-busy="{{ __('Backing up') }}" data-wait="{{ __('Too many backups within a minute. Wait a moment, then try again.') }}"
+    data-lost="{{ __('The backup did not start. Check your connection and try again.') }}"
   @endunless>
   <div class="bk-hd"><h3 id="bk-{{ $destination->getKey() }}-t">{{ $destination->name }}</h3><span class="op-pill">{{ strtoupper($destination->driver) }}</span>
     @unless ($isFallback)<span class="bk-last"><i class="{{ $o['last']['tone'] }}" aria-hidden="true"></i><span>{{ $o['last']['text'] }}</span></span>@endunless

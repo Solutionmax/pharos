@@ -3302,6 +3302,8 @@
     "Show all :n": "Show all :n",
     "Pharos does not remove old backups. Clean them up at the destination itself.": "Pharos does not remove old backups. Clean them up at the destination itself.",
     "Failed: :days.": "Failed: :days.",
-    "No backup ran: :days.": "No backup ran: :days.",
-    "Too many backups within a minute. Wait a moment, then try again.": "Too many backups within a minute. Wait a moment, then try again."
+    "Too many backups within a minute. Wait a moment, then try again.": "Too many backups within a minute. Wait a moment, then try again.",
+    "No result: :days.": "No result: :days.",
+    "No result recorded": "No result recorded",
+    "The backup did not start. Check your connection and try again.": "The backup did not start. Check your connection and try again."
 }
