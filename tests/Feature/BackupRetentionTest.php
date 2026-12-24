@@ -386,6 +386,9 @@ class BackupRetentionTest extends TestCase
         $this->assertSame(18, substr_count($page->getContent(), 'At the destination'));
         $this->assertSame(1, substr_count($page->getContent(), 'Delivered and checked'));
         $page->assertSeeInOrder(['Thu 24 Dec, 10:00', 'Tue 22 Dec, 10:00', 'Sat 5 Dec, 10:00']);
+        auth()->user()->forceFill(['locale' => 'nl'])->save(); // "dec." ends with a dot of its own
+        $this->get('/admin/system-monitoring')->assertSee('sinds do. 24 dec. Van de 18');
+        auth()->user()->forceFill(['locale' => 'en'])->save();
 
         // A run that failed after the upload has no name on record, but its file lies there: one backup, one line.
         Carbon::setTestNow(now()->addHour());

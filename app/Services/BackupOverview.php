@@ -103,7 +103,7 @@ class BackupOverview
 
         return match (true) {
             $n === 0 => '',
-            $first !== null && max(array_column($older, 'at')) < $first['at'] && $destination->runs()->where('started_at', '<', now()->subDays(BackupRun::KEEP_DAYS))->doesntExist() => trans_choice('Pharos keeps a record since :day. Of the backup from before that it only knows the date and the size.|Pharos keeps a record since :day. Of the :n backups from before that it only knows the date and the size.', $n, ['day' => self::day(CarbonImmutable::createFromTimestamp($first['at'], Clock::timezone())), 'n' => $n]),
+            $first !== null && max(array_column($older, 'at')) < $first['at'] && $destination->runs()->where('started_at', '<', now()->subDays(BackupRun::KEEP_DAYS))->doesntExist() => StatusTimeline::sentence(trans_choice('Pharos keeps a record since :day. Of the backup from before that it only knows the date and the size.|Pharos keeps a record since :day. Of the :n backups from before that it only knows the date and the size.', $n, ['day' => self::day(CarbonImmutable::createFromTimestamp($first['at'], Clock::timezone())), 'n' => $n])),
             default => __('Of some backups Pharos only knows the date and the size: another Pharos made them, or they are older than its record.'),
         };
     }
