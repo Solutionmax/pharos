@@ -36,7 +36,7 @@
 .bk-table .new td{background:color-mix(in srgb,var(--green) 9%,transparent)}
 .bk-foot{display:flex;flex-wrap:wrap;gap:4px 14px;padding:12px 16px 14px;margin:0}
 .bk-pass .bk-state{display:inline-flex;align-items:center;gap:7px;font-weight:500;font-size:13px;color:var(--ink-2)}.bk-pass .bk-state i{width:7px;height:7px;border-radius:50%;background:var(--ink-3);flex:none}.bk-pass .bk-state .ok{background:var(--green)}.bk-pass .bk-state .bad{background:var(--red)}
-.bk-pass>.backup-passphrase{padding:0 16px 18px}
+.bk-pass>.backup-passphrase{padding:0 16px 18px}.bk-pass .backup-passphrase>p{margin:0 0 18px}
 .bk-acts :focus-visible,.bk-foot :focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 @media(max-width:560px){.bk-last{margin-left:0;width:100%}.bk-facts{grid-template-columns:auto auto;gap:12px 28px}.bk-facts dd{font-size:17px}.bk-strip{gap:2px}.bk-strip i{width:6px}
  .bk-steps li:not(.at){display:none}.bk-steps{display:block}

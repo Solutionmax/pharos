@@ -316,6 +316,18 @@ class BackupProgressTest extends TestCase
         $this->assertSame(0, BackupRun::count());
     }
 
+    /** A form cannot hold a form: the button next to Save belongs to the form below it. */
+    public function test_removing_the_passphrase_sits_next_to_saving_it_and_only_when_there_is_one(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)->get(route('admin.system-monitoring'))->assertOk()->assertDontSee('backup-passphrase-remove');
+
+        BackupPassphrase::set('a long test phrase for the backup');
+        $page = $this->actingAs($admin)->get(route('admin.system-monitoring'))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#Save passphrase</button>\s*<span class="bk-rm"><button class="linkbtn" form="backup-passphrase-remove">#', $page);
+        $this->assertMatchesRegularExpression('#<form method="post" id="backup-passphrase-remove" hidden action="[^"]*passphrase"#', $page);
+    }
+
     public function test_only_an_installation_admin_follows_a_backup(): void
     {
         $d = $this->destination();

@@ -38,14 +38,17 @@
             </div>
             @error('passphrase')<p class="errors">{{ __($message) }}</p>@enderror
             <p class="op-dim">{{ __('Stored on this server, encrypted with APP_KEY, because scheduled uploads need it. Open an archive with php artisan pharos:backup:decrypt followed by the file name.') }}</p>
-            <div class="op-acts"><button class="btn op-sm">{{ __('Save passphrase') }}</button></div>
+            <div class="op-acts bk-acts">
+              <button class="btn op-sm">{{ __('Save passphrase') }}</button>
+              @if ($passphraseSet)<span class="bk-rm"><button class="linkbtn" form="backup-passphrase-remove">{{ __('Remove passphrase') }}</button></span>@endif
+            </div>
           </form>
           @if ($passphraseSet)
-            <form method="post" action="{{ route('admin.backup-passphrase.destroy') }}"
+            <form method="post" id="backup-passphrase-remove" hidden action="{{ route('admin.backup-passphrase.destroy') }}"
                   data-confirm-title="{{ __('Remove the backup passphrase?') }}"
                   data-confirm="{{ __('Remote archives are then no longer encrypted and leave .env out. Archives made before keep needing the passphrase.') }}"
                   data-confirm-action="{{ __('Remove passphrase') }}">
-              @csrf @method('DELETE')<button class="btn danger op-sm">{{ __('Remove passphrase') }}</button>
+              @csrf @method('DELETE')
             </form>
           @endif
           </div>
