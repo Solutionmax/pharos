@@ -8,6 +8,8 @@ use GuzzleHttp\Exception\RequestException;
 use League\Flysystem\PhpseclibV3\UnableToAuthenticate;
 use League\Flysystem\PhpseclibV3\UnableToConnectToSftpHost;
 use League\Flysystem\PhpseclibV3\UnableToEstablishAuthenticityOfHost;
+use League\Flysystem\UnableToCreateDirectory;
+use League\Flysystem\UnableToWriteFile;
 
 /**
  * Turns a failed remote backup into one sentence for the destination card, and a
@@ -24,6 +26,10 @@ class BackupFailureReason
             if ($reason !== null) {
                 return $reason;
             }
+        }
+        // Last, because these wrap the causes above: the server let us in and then refused the file.
+        if ($e instanceof UnableToCreateDirectory || $e instanceof UnableToWriteFile) {
+            return __('The server would not write in that folder. Check that it exists and that this user may write to it.');
         }
 
         return __('Verify destination, credentials and server access. The server log has the details.');

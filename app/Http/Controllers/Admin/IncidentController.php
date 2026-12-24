@@ -29,7 +29,7 @@ class IncidentController extends Controller
 
     public function index(Request $request)
     {
-        $search = trim((string) $request->query('q'));
+        $search = is_string($request->query('q')) ? trim($request->query('q')) : '';
         $state = $request->query('state');
         $state = in_array($state, ['open', 'resolved'], true) ? $state : null;
         $matching = fn () => Incident::with(['components', 'updates'])

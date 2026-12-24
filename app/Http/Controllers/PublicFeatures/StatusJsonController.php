@@ -46,7 +46,7 @@ class StatusJsonController extends Controller
             'groups' => $components->whereNotNull('component_group_id')->groupBy('component_group_id')->map(fn (Collection $members) => [
                 'id' => $members->first()->group->id,
                 'name' => $members->first()->group->name,
-                'status' => ComponentStatus::from((int) $members->max(fn (Component $component) => $component->status->value))->key(),
+                'status' => ComponentStatus::worst($members->pluck('status'))->key(),
                 'components' => $members->map($this->component(...))->values(),
             ])->values(),
             'incidents' => $branding->module('page.show_incidents') ? $this->incidents() : [],

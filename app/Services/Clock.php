@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Setting;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 
 /**
@@ -97,6 +98,26 @@ class Clock
     public static function offsetLabel(?string $zone = null): string
     {
         return 'UTC'.now()->setTimezone($zone ?? self::timezone())->format('P');
+    }
+
+    /**
+     * offsetLabel() for times between two moments. When the clocks changed in between, one offset
+     * would be wrong for part of them: "UTC+01:00, before 25 Oct UTC+02:00".
+     */
+    public static function offsetLabelBetween(CarbonInterface $from, CarbonInterface $to): string
+    {
+        $zone = new \DateTimeZone(self::timezone());
+        $label = fn (int $moment) => 'UTC'.Carbon::createFromTimestamp($moment, $zone)->format('P');
+        // The first entry is $from itself; ponytail: only the last change, a log of half a year or longer can hold two.
+        $changes = array_slice($zone->getTransitions($from->getTimestamp(), $to->getTimestamp()) ?: [], 1);
+        $change = end($changes);
+        $now = $label($to->getTimestamp());
+
+        return $change === false || $label($change['ts'] - 1) === $now ? $now : __(':zone, before :date :other', [
+            'zone' => $now,
+            'date' => Carbon::createFromTimestamp($change['ts'], $zone)->translatedFormat('j M'),
+            'other' => $label($change['ts'] - 1),
+        ]);
     }
 
     /**

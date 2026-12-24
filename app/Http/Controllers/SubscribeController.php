@@ -64,7 +64,7 @@ class SubscribeController extends Controller
             'email' => ['required', 'string', 'email:rfc', 'max:254'],
         ]);
 
-        $preferences = SubscriberPreferences::validate($request);
+        $preferences = SubscriberPreferences::fromSignUp($request);
 
         $email = mb_strtolower(trim($data['email']));
 
@@ -80,7 +80,7 @@ class SubscribeController extends Controller
             'url' => ['required', 'string', 'max:'.WebhookSubscribers::MAX_URL, 'url:https'],
         ], ['url.url' => __('Use an https address.')]);
 
-        $preferences = SubscriberPreferences::validate($request);
+        $preferences = SubscriberPreferences::fromSignUp($request);
 
         EqualTime::run(fn () => app(WebhookSubscribers::class)->signUp($data['url'], $preferences, (string) $request->ip()));
 
@@ -136,6 +136,13 @@ class SubscribeController extends Controller
         // A webhook proves itself with the code in its test call, never with a link.
         abort_if($subscriber->isWebhook(), 404);
         $this->guardToken($request, $subscriber);
+
+        // A link from before they left stays good for the rest of its day, and mail scanners open
+        // it again: only one made after the unsubscribe brings them back.
+        $made = (int) $request->query('expires') - Subscriber::CONFIRM_HOURS * 3600;
+        if ($subscriber->unsubscribed_at?->getTimestamp() > $made) {
+            return $this->page('unsubscribed', $subscriber);
+        }
 
         // Idempotent: mail scanners open links before the reader does, and a
         // second click must not undo or repeat anything.

@@ -44,7 +44,7 @@ class SubscriberController extends Controller
 
     public function index(Request $request)
     {
-        $search = trim((string) $request->query('q'));
+        $search = is_string($request->query('q')) ? trim($request->query('q')) : '';
 
         $subscribers = Subscriber::query()
             ->withMax('notifications', 'sent_at')

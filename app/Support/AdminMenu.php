@@ -34,7 +34,8 @@ class AdminMenu
     {
         $pageId = app(PageContext::class)->id();
         $current = preg_replace('/^page\./', '', (string) $request->route()?->getName());
-        $settingsTab = (string) ($request->query('tab') ?? $request->old('_tab') ?? 'general');
+        $tab = $request->query('tab') ?? $request->old('_tab');
+        $settingsTab = is_string($tab) ? $tab : 'general';
 
         return [
             'page' => $user->canAccessPage($pageId) ? self::pageItems($user, $pageId, $current) : [],

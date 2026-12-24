@@ -73,6 +73,9 @@ $app = Application::configure(basePath: dirname(__DIR__))
         // Proxy trust is read by Laravel from config/trustedproxy.php after
         // environment/config loading, including when config is cached.
 
+        // A password is what was typed, spaces included. The framework knows its own field names only.
+        $middleware->trimStrings(except: ['details_password']);
+
         // One-click unsubscribe is a POST from a mail provider's server, with
         // no session and no form. The signed URL is its credential.
         $middleware->validateCsrfTokens(except: ['unsubscribe/*', 'status/*/unsubscribe/*']);
@@ -89,7 +92,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
         $middleware->appendToPriorityList(ResolveStatusPage::class, EnsurePageCapability::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->dontFlash(['setup_key', 'signal_token', 'telegram_token', 'pushover_token', 'pushover_user', 'ntfy_topic', 'ntfy_token', 'url', 'header_values', 'text_token', 'text_code', 'phone']);
+        $exceptions->dontFlash(['details_password', 'setup_key', 'signal_token', 'telegram_token', 'pushover_token', 'pushover_user', 'ntfy_topic', 'ntfy_token', 'url', 'header_values', 'text_token', 'text_code', 'phone']);
         // A form posted after the session expired used to end on a bare "419 Page
         // Expired". Say what happened and put the person back at the door.
         // A visitor whose sign-up form went stale gets the 419 page instead

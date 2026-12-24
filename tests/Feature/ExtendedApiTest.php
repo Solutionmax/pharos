@@ -46,6 +46,9 @@ class ExtendedApiTest extends TestCase
     {
         $shown = ComponentGroup::create(['name' => 'Website', 'visible' => true]);
         $hidden = ComponentGroup::create(['name' => 'Back office', 'visible' => false]);
+        foreach ([$shown, $hidden] as $group) {
+            Component::create(['name' => 'web-01', 'component_group_id' => $group->id]);
+        }
 
         $this->getJson('/api/v1/groups')->assertOk()->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.name', 'Website')->assertDontSee('Back office');
@@ -55,7 +58,7 @@ class ExtendedApiTest extends TestCase
         $this->deleteJson('/api/v1/groups/'.$shown->id)->assertUnauthorized();
 
         $other = StatusPage::create(['name' => 'Other', 'slug' => 'other', 'is_published' => true]);
-        app(PageContext::class)->run($other->id, fn () => ComponentGroup::create(['name' => 'Other group']));
+        app(PageContext::class)->run($other->id, fn () => Component::create(['name' => 'web-02', 'component_group_id' => ComponentGroup::create(['name' => 'Other group', 'visible' => true])->id]));
         $this->getJson('/api/v1/pages/other/groups')->assertOk()->assertJsonPath('data.0.name', 'Other group')->assertDontSee('Website');
         $other->update(['is_published' => false]);
         $this->getJson('/api/v1/pages/other/groups')->assertNotFound();
@@ -134,5 +137,21 @@ class ExtendedApiTest extends TestCase
         StatusPage::default()->update(['is_published' => false]);
         $this->get('/metrics')->assertOk();
         $this->get('/api/v1/metrics')->assertOk();
+    }
+
+    public function test_a_service_without_a_component_in_use_stays_off_the_public_api_and_badge(): void
+    {
+        $empty = ComponentGroup::create(['name' => 'Not ready yet', 'visible' => true]);
+        $off = ComponentGroup::create(['name' => 'Old platform', 'visible' => true]);
+        Component::create(['name' => 'Old box', 'component_group_id' => $off->id, 'enabled' => false]);
+
+        $this->getJson('/api/v1/groups')->assertOk()->assertJsonCount(0, 'data');
+        foreach ([$empty, $off] as $group) {
+            $this->getJson('/api/v1/groups/'.$group->id)->assertNotFound();
+            $this->get('/badges/groups/'.$group->id.'.svg')->assertNotFound();
+        }
+
+        [, $read] = ApiToken::issue('read', User::factory()->create(['role' => UserRole::Admin]), null, 'read');
+        $this->withToken($read)->getJson('/api/v1/groups')->assertOk()->assertJsonCount(2, 'data');
     }
 }

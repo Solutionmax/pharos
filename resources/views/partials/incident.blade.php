@@ -2,7 +2,7 @@
         @php
           $tone = $incident->status === \App\Enums\IncidentStatus::Resolved
               ? 'ok'
-              : (($incident->components->max('pivot.status') ?? 0) >= 4 ? 'b' : 'p');
+              : ($incident->worstStatus() === \App\Enums\ComponentStatus::MajorOutage ? 'b' : 'p');
         @endphp
         <article class="inc {{ $tone }}" data-live-key="incident-{{ $incident->id }}" data-live-value="{{ $incident->status->value }}:{{ $incident->updates->max('id') }}" data-live-message="{{ $incident->name }}: {{ __($incident->status->label() ?? '') }}">
           <div class="inc-hd">

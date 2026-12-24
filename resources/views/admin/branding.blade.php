@@ -16,9 +16,9 @@
   $hint = function (array $spec) use ($typeNames): string {
       $names = array_values(array_unique(array_map(fn ($ext) => $typeNames[$ext] ?? strtoupper($ext), $spec['mimes'])));
       $last = array_pop($names);
-      $types = $names === [] ? $last : implode(', ', $names).' or '.$last;
+      $types = $names === [] ? $last : __(':list or :last', ['list' => implode(', ', $names), 'last' => $last]);
 
-      return $types.'. Up to '.$spec['max_kb'].' KB, at most '.$spec['max_width'].' × '.$spec['max_height'].' pixels.';
+      return __(':types. Up to :kb KB, at most :width × :height pixels.', ['types' => $types, 'kb' => $spec['max_kb'], 'width' => $spec['max_width'], 'height' => $spec['max_height']]);
   };
   $accept = fn (array $spec): string => implode(',', array_values(array_unique(array_merge(...array_map(fn ($ext) => $typeMimes[$ext] ?? [], $spec['mimes'])))));
 

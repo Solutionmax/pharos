@@ -5,7 +5,9 @@ namespace Tests\Feature;
 use App\Models\Component;
 use App\Models\Incident;
 use App\Models\IncidentUpdate;
+use App\Models\Setting;
 use App\Models\StatusPage;
+use App\Models\User;
 use App\Services\PageContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -67,5 +69,30 @@ class IncidentPageTest extends TestCase
 
         $this->get('/status/other/incidents/'.$incident->id)->assertOk()->assertSee('Fixed.')->assertSee('Other');
         $this->get('/incidents/'.$incident->id)->assertNotFound();
+    }
+
+    public function test_it_names_the_offset_the_times_were_in(): void
+    {
+        Setting::put('app.timezone', 'Europe/Madrid');
+        Carbon::setTestNow('2026-12-24 09:00:00');
+
+        $summer = $this->incident('2026-09-09 16:03:00', '2026-09-09 16:20:00', []);
+        $this->get('/incidents/'.$summer->id)->assertOk()->assertSee('9 Sep, 16:03 to 16:20')->assertSee('Times in UTC+02:00');
+
+        // Through the night the clocks went back: both offsets, and when the first one ended.
+        $across = $this->incident('2026-10-24 22:00:00', '2026-10-25 08:00:00', []);
+        $this->get('/incidents/'.$across->id)->assertOk()->assertSee('Times in UTC+01:00, before 25 Oct UTC+02:00');
+    }
+
+    public function test_the_status_page_names_both_offsets_when_its_log_reaches_back_into_summer_time(): void
+    {
+        Setting::put('app.timezone', 'Europe/Madrid');
+        Setting::put('page.incident_days', '14');
+        User::factory()->create();
+        Carbon::setTestNow('2026-10-30 09:00:00');
+        $this->get('/')->assertOk()->assertSee('Times in UTC+01:00, before 25 Oct UTC+02:00');
+
+        Carbon::setTestNow('2026-12-24 09:00:00');
+        $this->get('/')->assertOk()->assertSee('Times in UTC+01:00<', false);
     }
 }

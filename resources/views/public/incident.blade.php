@@ -34,7 +34,7 @@
 ])
 @endpush
 @section('subtitle')
-<p class="incident-facts"><b @class(['done' => ! $open])>{{ $lead }}</b>@foreach ($facts as $fact) · {{ $fact }}@endforeach</p>
+<p class="incident-facts"><b @class(['done' => ! $open])>{{ $lead }}</b>@foreach ($facts as $fact) · {{ $fact }}@endforeach <span>· {{ __('Times in :zone', ['zone' => \App\Services\Clock::offsetLabelBetween($start, $end ?? $now)]) }}</span></p>
 @endsection
 @section('content')
 @if ($count > 0)

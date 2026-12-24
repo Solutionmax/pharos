@@ -440,7 +440,7 @@ class PageManagementTest extends TestCase
 
         // Opening the form at the limit explains instead of offering a form that will be refused.
         $this->get('/admin/pages/create')->assertRedirect('/admin/pages')
-            ->assertSessionHas('status', fn (string $s) => str_contains($s, 'limit'));
+            ->assertSessionHasErrors('page')->assertSessionMissing('status');
     }
 
     protected function license(?int $limit = null, ?string $expiresAt = null): void

@@ -87,7 +87,7 @@ class SignInStatus
         $maintenances = Maintenance::visible()->orderBy('starts_at')->get();
         $live = $maintenances->filter(fn (Maintenance $m) => $m->starts_at->lte(now()))->values();
 
-        $worst = ComponentStatus::from((int) ($components->max(fn (Component $c) => $c->status->value) ?? 1));
+        $worst = ComponentStatus::worst($components->pluck('status'));
         $hero = StatusTimeline::hero($worst, $open, $live, $last, $troubled->pluck('id'), $now);
 
         // With the services list on, the public page names every service, so the
@@ -156,12 +156,16 @@ class SignInStatus
             return $hero['since'].($hero['rest'] === '.' ? '.' : ', '.$hero['rest']);
         }
 
-        $time = ['time' => $now->format('H:i')];
+        $listed = $services && $components->isNotEmpty();
+        $checked = StatusTimeline::checkedAt($now);
+        if ($checked === null) {
+            return $listed ? $this->counted($components->count(), '1 service is fine.', ':n services are fine.') : '';
+        }
 
         return match (true) {
-            ! $services || $components->isEmpty() => __('Checked at :time.', $time),
-            $components->count() === 1 => __('1 service, checked at :time.', $time),
-            default => __(':n services, checked at :time.', ['n' => $components->count(), ...$time]),
+            ! $listed => __('Checked at :time.', ['time' => $checked]),
+            $components->count() === 1 => __('1 service, checked at :time.', ['time' => $checked]),
+            default => __(':n services, checked at :time.', ['n' => $components->count(), 'time' => $checked]),
         };
     }
 

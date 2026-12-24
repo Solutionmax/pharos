@@ -58,6 +58,7 @@ class StatelessEndpointsTest extends TestCase
     {
         $component = Component::create(['name' => 'API']);
         $group = ComponentGroup::create(['name' => 'Core', 'visible' => true]);
+        Component::create(['name' => 'web-01', 'component_group_id' => $group->id]);
         StatusPage::create(['name' => 'Second', 'slug' => 'second', 'is_published' => true]);
         $name = 'stateless-'.bin2hex(random_bytes(4)).'.png';
         $this->upload = storage_path('app/public/'.$name);

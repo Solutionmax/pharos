@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\ComponentStatus;
 use App\Models\Incident;
 use App\Models\Maintenance;
+use App\Models\Setting;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -140,9 +141,9 @@ class StatusTimeline
     /** The severity an incident carried: what its components were set to when it opened. */
     public static function tone(Incident $incident): string
     {
-        $worst = (int) ($incident->components->max('pivot.status') ?? 0);
+        $worst = $incident->worstStatus();
 
-        return $worst >= 2 && $worst <= 5 ? ComponentStatus::from($worst)->tone() : 'p';
+        return $worst === ComponentStatus::Operational ? 'p' : $worst->tone();
     }
 
     /** "Major outage", "Degraded performance": the word for an incident's tone. */
@@ -349,7 +350,8 @@ class StatusTimeline
             ];
         }
 
-        $work = $live->first();
+        // Planned work leads only while nothing outside it is in trouble.
+        $work = in_array($worst, [ComponentStatus::Operational, ComponentStatus::UnderMaintenance], true) ? $live->first() : null;
         if ($work) {
             return [
                 'tone' => 'm',
@@ -448,6 +450,14 @@ class StatusTimeline
         }
 
         return implode(' ', $parts).' '.__('No incident.');
+    }
+
+    /** When the checks last ran, for "Checked at": with the date once that is not today. Null when they never ran. */
+    public static function checkedAt(CarbonInterface $now): ?string
+    {
+        $last = Setting::get('checks.last_run_at');
+
+        return blank($last) ? null : self::clock(Carbon::parse($last)->setTimezone($now->getTimezone()), $now);
     }
 
     /** Times on a strip: just the clock, or the date as well when the ends fall on different days. */

@@ -10,6 +10,7 @@ use App\Models\Maintenance;
 use App\Models\StatusPage;
 use App\Models\Subscriber;
 use App\Models\SubscriberNotification;
+use App\Models\User;
 use App\Services\MaintenanceNotifier;
 use App\Services\PageContext;
 use App\Services\SubscriberNotifier;
@@ -145,5 +146,27 @@ class ServiceSubscriptionsTest extends TestCase
         $foreign = app(PageContext::class)->run($page->id, fn () => Component::create(['name' => 'Foreign']));
         $this->post('/subscribe', ['email' => 'new@example.com', 'all_services' => false, 'component_ids' => [$foreign->id]])->assertSessionHasErrors('component_ids.0');
         $this->assertDatabaseCount('subscribers', 0);
+    }
+
+    /** "All services" stands ticked above the list; without a script it is still ticked when a service is chosen below it. */
+    public function test_a_service_chosen_on_the_sign_up_form_is_the_choice(): void
+    {
+        config(['mail.default' => 'array']);
+        User::factory()->create();
+        $a = Component::create(['name' => 'Website']);
+        Component::create(['name' => 'Mail']);
+
+        $this->post('/subscribe', ['email' => 'one@example.com', 'all_services' => '1', 'component_ids' => [$a->id]])->assertRedirect()->assertSessionHasNoErrors();
+        $one = Subscriber::where('email', 'one@example.com')->sole();
+        $this->assertFalse($one->all_services);
+        $this->assertSame([$a->id], $one->components()->pluck('components.id')->all());
+
+        $this->post('/subscribe', ['email' => 'all@example.com', 'all_services' => '1'])->assertRedirect();
+        $this->assertTrue(Subscriber::where('email', 'all@example.com')->sole()->all_services);
+
+        // Neither: the form opens again and says what is missing.
+        $page = $this->withCookie((string) config('session.cookie'), session()->getId())->from('/')->followingRedirects()->post('/subscribe', ['email' => 'none@example.com', 'all_services' => '0'])->assertSee('Choose at least one service');
+        $this->assertMatchesRegularExpression('/<details class="updates"\s+open/', (string) $page->getContent());
+        $this->assertDatabaseMissing('subscribers', ['email' => 'none@example.com']);
     }
 }

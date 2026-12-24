@@ -17,10 +17,9 @@ class PageStatus
     {
         return Component::query()->withoutGlobalScope('status_page')
             ->where('enabled', true)
+            ->distinct()->get(['status_page_id', 'status'])
             ->groupBy('status_page_id')
-            ->selectRaw('status_page_id, max(status) as worst')
-            ->pluck('worst', 'status_page_id')
-            ->map(fn ($worst) => ComponentStatus::from((int) $worst))
+            ->map(fn ($components) => ComponentStatus::worst($components->pluck('status')))
             ->all();
     }
 

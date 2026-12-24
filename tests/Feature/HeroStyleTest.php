@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Services\HeroStyle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -122,6 +123,7 @@ class HeroStyleTest extends TestCase
 
     public function test_classic_is_the_default_and_renders_as_before(): void
     {
+        Setting::put('checks.last_run_at', now()->toIso8601String());
         $hero = $this->hero($this->get('/')->assertOk()->getContent());
 
         $this->assertStringStartsWith('<section class="now is-ok" data-live-key="overall"', $hero);
@@ -322,5 +324,22 @@ class HeroStyleTest extends TestCase
         $live = $xpath->query('//*[@id="pharos-live"]')->item(0);
 
         return $dom->saveHTML($live);
+    }
+
+    /** "Checked at" was the time the page was drawn, so it kept running when nothing was checked any more. */
+    public function test_checked_at_is_when_the_checks_last_ran(): void
+    {
+        $facts = fn () => trim(strip_tags((string) preg_replace('/^.*?<p class="facts">(.*?)<\/p>.*$/s', '$1', (string) $this->get('/')->assertOk()->getContent())));
+
+        Setting::put('checks.last_run_at', now()->subMinute()->toIso8601String());
+        $this->assertStringContainsString('Checked at '.now()->subMinute()->format('H:i').'.', $facts());
+
+        Setting::put('checks.last_run_at', now()->subDays(3)->toIso8601String());
+        $this->assertStringContainsString('Checked at '.now()->subDays(3)->format('j M H:i').'.', $facts());
+
+        Setting::query()->where('key', 'checks.last_run_at')->delete();
+        Cache::flush();
+        Cache::memo()->flush();
+        $this->assertStringNotContainsString('Checked at', $facts());
     }
 }

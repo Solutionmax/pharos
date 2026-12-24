@@ -92,7 +92,7 @@ class BackupDestinationTestTest extends TestCase
         $d = $this->destination();
 
         $this->post('/admin/backup-destinations/'.$d->id.'/test')->assertRedirect()
-            ->assertSessionHas('status', 'Test failed. The reason is on the destination.');
+            ->assertSessionHasErrors(['destination' => 'Test failed. The reason is on the destination.']);
 
         $d->refresh();
         $this->assertSame('The SFTP server refused the login for pharos with [redacted].', $d->test_error);

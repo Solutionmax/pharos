@@ -82,6 +82,7 @@ class TimezoneTest extends TestCase
     public function test_the_status_page_stamp_uses_the_chosen_zone(): void
     {
         Setting::put('app.timezone', 'Europe/Amsterdam');
+        Setting::put('checks.last_run_at', now()->toIso8601String());
 
         $this->get('/')->assertOk()->assertSee('Checked at <span class="when">14:00</span>', false);
     }

@@ -97,16 +97,17 @@ class MonitoringSystemController extends Controller
         if (FallbackCopy::holds($destination)) {
             return back()->withErrors(['destination' => __('Used for the fallback copy. Backups do not go here.')]);
         }
-        $ok = $backup->run($destination);
 
-        return back()->with('status', $ok ? __('Backup delivered and verified.') : __('Backup failed. Review the destination status.'));
+        return $backup->run($destination)
+            ? back()->with('status', __('Backup delivered and verified.'))
+            : back()->withErrors(['destination' => __('Backup failed. Review the destination status.')]);
     }
 
     public function test(BackupDestination $destination, RemoteBackup $backup)
     {
-        return back()->with('status', $backup->test($destination)
-            ? __('Test passed: Pharos can write to :name.', ['name' => $destination->name])
-            : __('Test failed. The reason is on the destination.'));
+        return $backup->test($destination)
+            ? back()->with('status', __('Test passed: Pharos can write to :name.', ['name' => $destination->name]))
+            : back()->withErrors(['destination' => __('Test failed. The reason is on the destination.')]);
     }
 
     public function destroy(BackupDestination $destination)

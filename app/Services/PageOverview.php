@@ -37,7 +37,7 @@ class PageOverview
         foreach (ComponentStatus::cases() as $case) {
             $counts[$case->value] = $components->filter(fn (Component $c) => $c->status === $case)->count();
         }
-        $worst = ComponentStatus::from((int) ($components->max(fn (Component $c) => $c->status->value) ?? 1));
+        $worst = ComponentStatus::worst($components->pluck('status'));
 
         $open = Incident::query()->whereNull('resolved_at')
             ->with('updates', 'components')->orderByDesc('occurred_at')->get();

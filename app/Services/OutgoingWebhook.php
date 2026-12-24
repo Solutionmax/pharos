@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Enums\ComponentStatus;
 use App\Enums\IncidentStatus;
 use App\Models\Check;
 use App\Models\Incident;
@@ -231,7 +230,7 @@ class OutgoingWebhook
                 // muted. A service that is merely slow is never an alarm, whatever status
                 // its limit was told to show.
                 $event === 'incident.created' && ! str_starts_with((string) $incident->grouping_key, 'slow:')
-                    && (int) $incident->components->max('pivot.status') >= ComponentStatus::PartialOutage->value,
+                    && $incident->worstStatus()->isDown(),
             ),
             default => $this->generic($incident, $event),
         };

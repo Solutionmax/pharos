@@ -73,8 +73,19 @@
               <input class="ix-input" id="email" name="email" type="email" value="{{ old('email', $user->email) }}" required autocomplete="username"></div>
           </div>
           <p class="pf-help">{{ __('This is what you sign in with.') }}</p>
+          <div id="details-password-row" style="margin-top:14px"><label class="ix-lbl" for="details-password">{{ __('Current password') }}</label>
+            <input class="ix-input" id="details-password" name="details_password" type="password" autocomplete="current-password" @error('details_password') aria-invalid="true" @enderror>
+            <p class="pf-help">{{ __('Only needed when you change your email address.') }}</p></div>
           <button class="btn" type="submit" style="margin-top:14px">{{ __('Save details') }}</button>
         </form>
+        <script @nonce>
+          // Without a script the field is simply there; with one it comes when the address changes.
+          (function () {
+            var email = document.getElementById('email'), row = document.getElementById('details-password-row'), mine = @json($user->email);
+            function ask() { row.hidden = email.value === mine; document.getElementById('details-password').required = !row.hidden; }
+            email.addEventListener('input', ask); ask();
+          })();
+        </script>
       </div>
     </section>
 

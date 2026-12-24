@@ -3,7 +3,7 @@
   @if ($hero['since'])
     <b>{{ $hero['since'] }}</b>@if ($hero['rest'] === '.').@else, <span class="when">{{ $hero['rest'] }}</span>@endif
   @else
-    @if ($checked ?? true){{ __('Checked at') }} <span class="when">{{ $now->format('H:i') }}</span>.@endif
+    @if (($checked ?? true) && ($checkedAt = \App\Services\StatusTimeline::checkedAt($now)) !== null){{ __('Checked at') }} <span class="when">{{ $checkedAt }}</span>.@endif
     @if ($hero['ago'] !== null)
       <span class="when">{{ match (true) {
         $hero['ago'] === 0 => __('The last problem ended today and lasted :duration.', ['duration' => $hero['lasted']]),

@@ -80,9 +80,21 @@ class BackupArchive
                     continue;
                 }
                 $relative = substr($file->getPathname(), strlen($root) + 1);
-                if (($relative === '.env' && $includeEnv) || ! str_starts_with(basename($relative), '.env')) {
+                if (! str_starts_with(basename($relative), '.env')) {
                     $zip->addFile($file->getPathname(), $relative);
                 }
+            }
+            // By its own path and not from the walk above: that skips links, and a deploy tool links .env.
+            $env = app()->environmentPath().'/.env';
+            $envFile = is_file($env);
+            if ($includeEnv && $envFile) {
+                $zip->addFile($env, '.env');
+            }
+            // A Docker install has no .env inside the container: without this its archive would
+            // promise APP_KEY and not hold it, and the encrypted fields would be lost with the server.
+            if ($includeEnv && ! $envFile) {
+                $previous = implode(',', array_filter((array) config('app.previous_keys')));
+                $zip->addFromString('.env', 'APP_KEY='.config('app.key')."\n".($previous === '' ? '' : 'APP_PREVIOUS_KEYS='.$previous."\n"));
             }
             // One authoritative public tree, independent of a split-hosting application layout.
             $publicFiles = new \RecursiveIteratorIterator(new \RecursiveCallbackFilterIterator(new \RecursiveDirectoryIterator($publicRoot, \FilesystemIterator::SKIP_DOTS), function ($file) {
@@ -94,10 +106,11 @@ class BackupArchive
                 }
             }
             $zip->addFromString('BACKUP-LAYOUT.json', json_encode(['public_prefix' => 'public/', 'public_source' => $publicRoot, 'application_source' => $root], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
-            $zip->addFromString('BACKUP-README.txt', ($includeEnv
-                ? 'Pharos backup. Restore application files and .env (preserves APP_KEY), '
-                : 'Pharos backup WITHOUT .env: it was not encrypted, so .env and its APP_KEY were left out. Restore .env with the original APP_KEY from your own copy; without it the encrypted fields in the database cannot be read. Restore application files, ')
-                ."uploaded storage/app/public; restore the public/ archive prefix into the CURRENT configured document root (see BACKUP-LAYOUT.json), then restore database/database.sqlite or import database/database.sql. Install Composer dependencies from composer.lock. Keep this archive private: it contains credentials and account data.\n");
+            $zip->addFromString('BACKUP-README.txt', match (true) {
+                $includeEnv && $envFile => 'Pharos backup. Restore application files and .env (preserves APP_KEY), ',
+                $includeEnv => 'Pharos backup of an install without an .env file, such as Docker. The .env in here holds only APP_KEY: put it in the environment of the new container (the .env next to compose.yaml) before the first start. Your compose file and its other settings are not in this archive. Restore application files, ',
+                default => 'Pharos backup WITHOUT .env: it was not encrypted, so .env and its APP_KEY were left out. Restore .env with the original APP_KEY from your own copy; without it the encrypted fields in the database cannot be read. Restore application files, ',
+            }."uploaded storage/app/public; restore the public/ archive prefix into the CURRENT configured document root (see BACKUP-LAYOUT.json), then restore database/database.sqlite or import database/database.sql. Install Composer dependencies from composer.lock. Keep this archive private: it contains credentials and account data.\n");
             if (! $zip->close()) {
                 throw new \RuntimeException('Archive failed');
             }chmod($path, 0600);

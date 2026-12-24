@@ -316,4 +316,33 @@ class BackupEncryptionTest extends TestCase
 
         $this->artisan('pharos:backup:decrypt', ['file' => $this->dir.'/elsewhere.zip'])->expectsOutputToContain('not an encrypted Pharos backup')->assertFailed();
     }
+
+    /** A Docker install has no .env inside the container: its settings come from the environment. */
+    public function test_without_an_env_file_the_archive_carries_the_app_key_itself(): void
+    {
+        $this->app->useEnvironmentPath($this->dir);
+        config(['app.previous_keys' => ['base64:older']]);
+        $sqlite = $this->dir.'/source.sqlite';
+        (new \SQLite3($sqlite))->exec('CREATE TABLE t(v TEXT)');
+
+        $path = app(BackupArchive::class)->create($sqlite);
+        $entries = $this->zipEntries($path, ['.env', 'BACKUP-README.txt']);
+        @unlink($path);
+        $this->assertSame('APP_KEY='.config('app.key')."\nAPP_PREVIOUS_KEYS=base64:older\n", $entries['.env']);
+        $this->assertStringContainsString('only APP_KEY', (string) $entries['BACKUP-README.txt']);
+
+        $path = app(BackupArchive::class)->create($sqlite, includeEnv: false);
+        $entries = $this->zipEntries($path, ['.env', 'BACKUP-README.txt']);
+        @unlink($path);
+        $this->assertFalse($entries['.env']);
+        $this->assertStringNotContainsString((string) config('app.key'), (string) $entries['BACKUP-README.txt']);
+
+        // A deploy tool links .env to a shared folder: links are skipped, this one has to come along.
+        file_put_contents($this->dir.'/shared.env', "APP_KEY=base64:linked\nDB_CONNECTION=sqlite\n");
+        symlink($this->dir.'/shared.env', $this->dir.'/.env');
+        $path = app(BackupArchive::class)->create($sqlite);
+        $entries = $this->zipEntries($path, ['.env']);
+        @unlink($path);
+        $this->assertSame("APP_KEY=base64:linked\nDB_CONNECTION=sqlite\n", $entries['.env']);
+    }
 }

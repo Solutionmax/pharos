@@ -60,7 +60,7 @@
            also a mail transport that can actually send. A form that ends in a 500 helps nobody.
            The directives at the start of a line add no whitespace, so email alone renders as before. --}}
       @if ($subscribeChannels !== [])
-        <details class="updates" @if (session('subscribed') || $errors->hasAny(['email', 'url']) || ($subscribeText && session('text_open'))) open @endif>
+        <details class="updates" @if (session('subscribed') || $errors->hasAny(['email', 'url', 'component_ids']) || ($subscribeText && session('text_open'))) open @endif>
           <summary class="btn">{{ __('Get notified') }}</summary>
           <div class="pop">
             @if (session('subscribed'))
@@ -89,6 +89,9 @@
                 </span>
                 <input class="hp" name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
                 @error('email')<span class="err">{{ __($message) }}</span>@enderror
+@error('component_ids')
+                <span class="err" role="alert">{{ $message }}</span>
+@enderror
                 <input type="hidden" name="all_services" value="0">
                 <label><input type="checkbox" name="all_services" value="1" checked> {{ __('All services') }}</label>
                 @if ($modules['page.show_services'])
@@ -117,6 +120,9 @@
                 </span>
                 <input class="hp" name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
                 @error('url')<span class="err">{{ __($message) }}</span>@enderror
+@error('component_ids')
+                <span class="err" role="alert">{{ $message }}</span>
+@enderror
                 <input type="hidden" name="all_services" value="0">
                 <label><input type="checkbox" name="all_services" value="1" checked> {{ __('All services') }}</label>
                 @if ($modules['page.show_services'])
@@ -303,7 +309,7 @@
       {{-- A private page: close it again on this device in one click. A private page is never
            cached (no-store), so the form's token is this visitor's own. --}}
       @if ($chrome && app(\App\Services\PageContext::class)->page()->is_private)<form class="leave" method="POST" action="{{ url(app(\App\Services\PrivatePages::class)->path(request(), 'private.access')) }}">@csrf @method('DELETE')<button type="submit">{{ __('Sign out') }}</button></form>@endif
-      <span>{{ __('Times in :zone', ['zone' => \App\Services\Clock::offsetLabel()]) }}</span>
+      <span>{{ __('Times in :zone', ['zone' => $timesIn]) }}</span>
       @if ($chrome)<span id="live-refresh" class="live-refresh">{{ __('Refreshes every 30 seconds') }}</span>@endif
     </div>
     @unless ($branding->creditHidden())

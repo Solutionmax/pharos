@@ -45,13 +45,14 @@ class ComponentRecovery
     /** The status a component shows once $resolved no longer counts. */
     public static function statusAfter(Component $component, Incident $resolved): ComponentStatus
     {
-        $worst = $component->incidents()
+        $open = $component->incidents()
             ->whereKeyNot($resolved->getKey())
             ->whereNull('incidents.resolved_at')
-            ->max('component_incident.status');
+            ->pluck('component_incident.status')
+            ->map(fn ($status) => ComponentStatus::tryFrom((int) $status))->filter();
 
-        if ($worst !== null && ($status = ComponentStatus::tryFrom((int) $worst)) !== null) {
-            return $status;
+        if ($open->isNotEmpty()) {
+            return ComponentStatus::worst($open);
         }
 
         return Maintenance::holds($component->id) ? ComponentStatus::UnderMaintenance : ComponentStatus::Operational;

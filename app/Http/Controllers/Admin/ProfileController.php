@@ -98,9 +98,11 @@ class ProfileController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', Rule::unique('users', 'email')->ignore($user)],
-        ]);
+            // The address signs in and receives a new password: an open session alone must not move it.
+            'details_password' => Rule::when($request->input('email') !== $user->email, ['required', 'current_password']),
+        ], ['details_password.required' => 'Enter your current password to change your email address.']);
 
-        $user->update($data);
+        $user->update(['name' => $data['name'], 'email' => $data['email']]);
 
         return redirect()->route('admin.profile')->with('status', 'Your details have been saved.');
     }

@@ -21,6 +21,19 @@ class SubscriberPreferences
         ]);
     }
 
+    /**
+     * The same for the sign-up form, where "All services" stands ticked above the list. Without a
+     * script it is still ticked when a service is chosen below it, and then the choice counts.
+     *
+     * @return array<string, mixed>
+     */
+    public static function fromSignUp(Request $request): array
+    {
+        $data = self::validate($request);
+
+        return empty($data['component_ids']) ? $data : ['all_services' => false] + $data;
+    }
+
     /** "You get mail about 3 of 6 services": the sentence of the save bar and of the confirmation. */
     public static function words(bool $mail, bool $every, int|string $n, int $total): string
     {

@@ -49,7 +49,7 @@
 .pa-f[hidden]{display:none}
 .pa-f label{display:block;margin-bottom:6px;font-size:12.5px;font-weight:600;color:var(--ink-2)}
 .pa-f-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
-.pa .pa-f-head a{font-size:12.5px;font-weight:500;color:var(--brand);text-decoration:none;text-underline-offset:3px}
+.pa .pa-f-head a{font-size:12.5px;font-weight:500;color:var(--link,var(--brand));text-decoration:none;text-underline-offset:3px}
 .pa .pa-f-head a:hover{text-decoration:underline}
 .pa-f input{display:block;width:100%;height:44px;margin:0;padding:0 13px;font:inherit;font-size:14.5px;color:var(--ink);background:var(--card);border:1px solid var(--pa-line-2);border-radius:10px;transition:border-color .15s,box-shadow .15s}
 .pa-f input:hover{border-color:var(--ink-3)}
@@ -100,11 +100,11 @@
 .pa-passkey-status{grid-column:1/-1;order:1;margin:0;font-size:12.5px;color:var(--ink-3)}
 .pa-passkey-status:empty{display:none}
 
-.pa-link{justify-self:start;padding:4px 0;font:inherit;font-size:13px;font-weight:600;color:var(--brand);background:none;border:0;cursor:pointer;text-underline-offset:3px}
+.pa-link{justify-self:start;padding:4px 0;font:inherit;font-size:13px;font-weight:600;color:var(--link,var(--brand));background:none;border:0;cursor:pointer;text-underline-offset:3px}
 .pa-link:hover{text-decoration:underline}
 .pa-link[hidden]{display:none}
 .pa-back{margin:18px 0 0;font-size:13px}
-.pa .pa-back a{color:var(--brand);font-weight:600;text-decoration:none;text-underline-offset:3px}
+.pa .pa-back a{color:var(--link,var(--brand));font-weight:600;text-decoration:none;text-underline-offset:3px}
 .pa .pa-back a:hover{text-decoration:underline}
 
 /* ---------- two factor: six boxes ---------- */
@@ -126,12 +126,12 @@
 /* One line under the form: the simple layout, and the status layout on a phone. */
 .pa .pa-line{display:flex;align-items:center;gap:10px;margin-top:32px;padding-top:18px;border-top:1px solid var(--line);font-size:13.5px;color:var(--ink-2);text-decoration:none}
 .pa-line b{min-width:0;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
-.pa-line span{margin-left:auto;font-weight:500;color:var(--brand);white-space:nowrap}
+.pa-line span{margin-left:auto;font-weight:500;color:var(--link,var(--brand));white-space:nowrap}
 .pa-line:hover span{text-decoration:underline;text-underline-offset:3px}
 
 /* ---------- footer ---------- */
 .pa-foot{display:flex;gap:20px;flex-wrap:wrap;align-items:center;width:100%;max-width:380px;margin:0 auto;padding:18px 0 22px;font-size:12.5px;color:var(--ink-3)}
-.pa .pa-foot a{font-weight:400;color:var(--ink-3);text-decoration:none}
+.pa .pa-foot a{font-weight:400;color:var(--ink-2);text-decoration:none}
 .pa .pa-foot a:hover{color:var(--ink)}
 .pa-by{margin-left:auto}
 .pa-foot-status{display:none}

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Casts\LocalTime;
+use App\Enums\ComponentStatus;
 use App\Enums\Impact;
 use App\Enums\IncidentStatus;
 use App\Models\Concerns\Auditable;
@@ -45,6 +46,12 @@ class Incident extends Model
     public function components(): BelongsToMany
     {
         return $this->belongsToMany(Component::class)->withPivot('status');
+    }
+
+    /** The worst its components were set to, Operational without any. Not the highest value: see ComponentStatus::worst(). */
+    public function worstStatus(): ComponentStatus
+    {
+        return ComponentStatus::worst($this->components->pluck('pivot.status')->map(fn ($status) => ComponentStatus::tryFrom((int) $status))->filter());
     }
 
     public function scopePublic($query)

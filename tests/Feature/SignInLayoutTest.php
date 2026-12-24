@@ -215,6 +215,7 @@ class SignInLayoutTest extends TestCase
 
     public function test_the_status_layout_leaks_nothing_the_public_page_hides(): void
     {
+        Setting::put('checks.last_run_at', now()->toIso8601String());
         $this->useStatusLayout();
         $web = Component::create(['name' => 'Web', 'status' => ComponentStatus::Operational]);
         $this->measure($web);

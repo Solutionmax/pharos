@@ -98,7 +98,12 @@
       return;
     }
     var chart = e.target.closest('.chart');
-    if (chart && !e.target.closest('summary, a, button, .latency-chart, .row.server')) reveal(chart, dayAt(chart, e.clientX));
+    if (chart && !e.target.closest('summary, a, button, .latency-chart, .row.server')) {
+      // A tap sends no pointermove, so the day is picked here as well.
+      var day = dayAt(chart, e.clientX);
+      select(chart, day);
+      reveal(chart, day);
+    }
   });
   document.addEventListener('keydown', function (e) {
     var chart = e.target.classList && e.target.classList.contains('chart') ? e.target : null;
@@ -311,6 +316,26 @@
     if (!details.matches || !details.matches('details.updates') || !details.open) return;
     fetchToken(details);
   }, true);
+  // The panel closes like any other: Escape, or a click beside it.
+  document.addEventListener('keydown', function (e) {
+    var open = e.key === 'Escape' && document.querySelector('details.updates[open]');
+    if (!open) return;
+    open.open = false;
+    open.querySelector('summary').focus();
+  });
+  document.addEventListener('click', function (e) {
+    var open = document.querySelector('details.updates[open]');
+    if (open && !open.contains(e.target)) open.open = false;
+  });
+  // "All services" and the list below it are one choice: a service unticks "All", none ticks it again.
+  document.addEventListener('change', function (e) {
+    var form = e.target.closest && e.target.closest('details.updates form'),
+      all = form && form.querySelector('input[type="checkbox"][name="all_services"]');
+    if (!all) return;
+    var services = form.querySelectorAll('input[name="component_ids[]"]');
+    if (e.target === all && all.checked) services.forEach(function (box) { box.checked = false; });
+    else if (e.target.name === 'component_ids[]') all.checked = !form.querySelector('input[name="component_ids[]"]:checked');
+  });
   document.addEventListener('submit', function (e) {
     var form = e.target.closest && e.target.closest('form[data-token-url]'), field = form && form.querySelector('input[name="_token"]');
     if (!field || field.value) return;

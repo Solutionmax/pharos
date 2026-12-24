@@ -18,10 +18,21 @@ class PublicComponents
                 ->orWhereHas('group', fn ($group) => $group->where('visible', true)));
     }
 
+    /**
+     * The groups the status page shows: visible, and with a component to show in them.
+     *
+     * @return Builder<ComponentGroup>
+     */
+    public static function groups(): Builder
+    {
+        return ComponentGroup::query()->where('visible', true)
+            ->whereHas('components', fn ($component) => $component->where('enabled', true));
+    }
+
     /** The overall status: that of the worst component a visitor can see. */
     public static function worst(): ComponentStatus
     {
-        return ComponentStatus::from((int) (self::query()->max('status') ?? 1));
+        return ComponentStatus::worst(self::query()->distinct()->pluck('status'));
     }
 
     /**

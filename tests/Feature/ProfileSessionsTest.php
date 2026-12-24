@@ -135,4 +135,22 @@ class ProfileSessionsTest extends TestCase
         $html = $this->actingAs($this->other)->get('/admin/overview')->assertOk()->getContent();
         $this->assertDoesNotMatchRegularExpression('/<html lang="en"\s+data-theme="dark"/', $html);
     }
+
+    /** The address is what you sign in with and where a new password goes: a session left open must not be enough to take it. */
+    public function test_another_email_address_asks_for_the_password_and_a_name_does_not(): void
+    {
+        $this->me->update(['password' => 'the right password ', 'email' => 'me@example.com']);
+        $this->actingAs($this->me)->put('/admin/profile', ['name' => 'New name', 'email' => 'me@example.com'])->assertSessionHasNoErrors();
+        $this->assertSame('New name', $this->me->fresh()->name);
+
+        foreach ([[], ['details_password' => 'a guess']] as $with) {
+            $this->from('/admin/profile')->put('/admin/profile', $with + ['name' => 'New name', 'email' => 'else@example.com'])
+                ->assertRedirect('/admin/profile')->assertSessionHasErrors('details_password');
+            $this->assertArrayNotHasKey('details_password', session()->getOldInput());
+        }
+        $this->assertSame('me@example.com', $this->me->fresh()->email);
+
+        $this->put('/admin/profile', ['name' => 'New name', 'email' => 'else@example.com', 'details_password' => 'the right password '])->assertSessionHasNoErrors();
+        $this->assertSame('else@example.com', $this->me->fresh()->email);
+    }
 }

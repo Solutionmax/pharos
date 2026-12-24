@@ -12,6 +12,7 @@ use App\Models\MaintenanceSeries;
 use App\Models\Subscriber;
 use App\Services\MaintenanceScheduler;
 use App\Services\PageContext;
+use App\Services\PublicComponents;
 use App\Services\SubscriberPreferences;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -29,16 +30,15 @@ class ExtendedController extends Controller
     /** With a token every group of the page; without one, as /components does, only what the public page shows. */
     public function groups(Request $request)
     {
-        $groups = ComponentGroup::orderBy('position')
-            ->when($this->visitor($request), fn ($q) => $q->where('visible', true))
-            ->limit(500)->get();
+        $groups = ($this->visitor($request) ? PublicComponents::groups() : ComponentGroup::query())
+            ->orderBy('position')->limit(500)->get();
 
         return response()->json(['data' => $groups->map($this->groupData(...))]);
     }
 
     public function group(Request $request, ComponentGroup $group)
     {
-        abort_if($this->visitor($request) && ! $group->getAttribute('visible'), 404);
+        abort_if($this->visitor($request) && PublicComponents::groups()->whereKey($group->id)->doesntExist(), 404);
 
         return response()->json(['data' => $this->groupData($group)]);
     }

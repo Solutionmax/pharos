@@ -400,7 +400,7 @@ pre .k{color:var(--brand)}
 </style>
 @stack('head')
 @stack('head-assets')
-<link rel="stylesheet" href="{{ asset('assets/pharos-v06.css') }}?v=0.6.0">
+<link rel="stylesheet" href="{{ asset('assets/pharos-v06.css') }}?v={{ @filemtime(public_path('assets/pharos-v06.css')) }}">
 <link rel="stylesheet" href="{{ asset('assets/pharos-ui.css') }}?v={{ @filemtime(public_path('assets/pharos-ui.css')) }}">
 @if (is_file(public_path('assets/pharos-ops.css')))
 <link rel="stylesheet" href="{{ asset('assets/pharos-ops.css') }}?v={{ @filemtime(public_path('assets/pharos-ops.css')) }}">

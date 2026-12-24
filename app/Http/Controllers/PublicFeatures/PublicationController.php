@@ -4,7 +4,6 @@ namespace App\Http\Controllers\PublicFeatures;
 
 use App\Enums\ComponentStatus;
 use App\Http\Controllers\Controller;
-use App\Models\ComponentGroup;
 use App\Models\Incident;
 use App\Models\Maintenance;
 use App\Services\Branding;
@@ -21,7 +20,7 @@ class PublicationController extends Controller
             $entity = PublicComponents::query()->findOrFail($id);
             $status = $entity->status;
         } else {
-            $entity = ComponentGroup::where('visible', true)->with(['components' => fn ($q) => $q->where('enabled', true)])->findOrFail($id);
+            $entity = PublicComponents::groups()->with(['components' => fn ($q) => $q->where('enabled', true)])->findOrFail($id);
             $status = $entity->status();
         }
         $label = $this->xmlText(mb_substr($entity->name, 0, 60));

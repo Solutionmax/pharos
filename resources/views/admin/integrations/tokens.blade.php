@@ -27,10 +27,10 @@
         @foreach ($tokens as $token)
           <tr>
             <td><b>{{ $token->name }}</b></td>
-            <td><span class="ix-state {{ $token->scope === 'write' ? 'w' : 'ok' }}">{{ ucfirst($token->scope) }}</span></td>
+            <td><span class="ix-state {{ $token->scope === 'write' ? 'w' : 'ok' }}">{{ $token->scope === 'write' ? __('Write') : __('Read') }}</span></td>
             <td class="hide-sm">{{ $token->user?->name ?? __('No owner') }}</td>
             <td class="num hide-sm">{{ $token->created_at->translatedFormat('j M Y') }}</td>
-            <td class="num">{{ $token->last_used_at?->diffForHumans() ?? 'never' }}</td>
+            <td class="num">{{ $token->last_used_at?->diffForHumans() ?? __('Never') }}</td>
             <td class="right">
               <form method="POST" action="{{ \App\Services\PageUrls::route('admin.integrations.tokens.destroy', $token) }}"
                     data-confirm-title="{{ __('Revoke :name?', ['name' => $token->name]) }}"

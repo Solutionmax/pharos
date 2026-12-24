@@ -13,6 +13,7 @@ use GuzzleHttp\Psr7\Request;
 use League\Flysystem\PhpseclibV3\UnableToAuthenticate;
 use League\Flysystem\PhpseclibV3\UnableToConnectToSftpHost;
 use League\Flysystem\PhpseclibV3\UnableToEstablishAuthenticityOfHost;
+use League\Flysystem\UnableToCreateDirectory;
 use League\Flysystem\UnableToWriteFile;
 use Tests\TestCase;
 
@@ -80,5 +81,13 @@ class BackupFailureReasonTest extends TestCase
         $this->assertStringContainsString(UnableToAuthenticate::class, $line);
         $this->assertStringContainsString('[redacted]', $line);
         $this->assertStringNotContainsString('hunter2-secret', $line);
+    }
+
+    public function test_a_folder_the_server_refuses_is_named_as_the_folder(): void
+    {
+        $reason = 'The server would not write in that folder. Check that it exists and that this user may write to it.';
+
+        $this->assertSame($reason, BackupFailureReason::describe(UnableToCreateDirectory::atLocation('backups', 'Permission denied')));
+        $this->assertSame($reason, BackupFailureReason::describe(UnableToWriteFile::atLocation('x.zip', 'not able to write the file')));
     }
 }

@@ -16,6 +16,7 @@ use App\Models\Subscriber;
 use App\Models\SubscriberNotification;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
@@ -585,5 +586,25 @@ class SubscribersTest extends TestCase
 
             return true;
         });
+    }
+
+    /** A mail scanner that opens the first mail again, a day later, must not undo an unsubscribe. */
+    public function test_a_confirmation_link_from_before_the_unsubscribe_does_not_bring_them_back(): void
+    {
+        Carbon::setTestNow('2026-12-24 09:00:00');
+        $subscriber = Subscriber::create(['email' => 'left@example.com', 'token' => Subscriber::freshToken()]);
+        $old = $subscriber->confirmUrl();
+        $this->get($old)->assertOk();
+        $this->assertTrue($subscriber->fresh()->isActive());
+
+        Carbon::setTestNow('2026-12-24 10:00:00');
+        $this->post($subscriber->unsubscribeUrl())->assertOk();
+        $this->get($old)->assertOk()->assertSee('<h1>Unsubscribed</h1>', false);
+        $this->assertNotNull($subscriber->fresh()->unsubscribed_at);
+
+        // Asked for again after leaving: that link counts.
+        Carbon::setTestNow('2026-12-24 11:00:00');
+        $this->get($subscriber->fresh()->confirmUrl())->assertOk()->assertSee("You're subscribed");
+        $this->assertTrue($subscriber->fresh()->isActive());
     }
 }

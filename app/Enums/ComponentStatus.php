@@ -46,6 +46,23 @@ enum ComponentStatus: int
         };
     }
 
+    /**
+     * The worst of several, Operational for none. Never compare the values for this:
+     * maintenance is 5 to match Cachet, and planned work must not hide an outage.
+     *
+     * @param  iterable<self>  $statuses
+     */
+    public static function worst(iterable $statuses): self
+    {
+        $mildestFirst = [self::Operational, self::UnderMaintenance, self::PerformanceIssues, self::PartialOutage, self::MajorOutage];
+        $worst = 0;
+        foreach ($statuses as $status) {
+            $worst = max($worst, (int) array_search($status, $mildestFirst, true));
+        }
+
+        return $mildestFirst[$worst];
+    }
+
     public function isDown(): bool
     {
         return in_array($this, [self::PartialOutage, self::MajorOutage], true);

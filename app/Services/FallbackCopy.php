@@ -216,7 +216,7 @@ class FallbackCopy
             fn () => Clock::withInstallationZone(function () use ($savedAt) {
                 $before = Clock::now()->format('H:i');
                 $html = $this->static->make(app(StatusPageController::class)->snapshot());
-                $minutes = array_unique([$before, Clock::now()->format('H:i')]);
+                $minutes = array_unique(array_filter([$before, Clock::now()->format('H:i'), StatusTimeline::checkedAt(Clock::now())]));
                 $content = str_replace(array_map(fn (string $m) => '>'.$m.'<', $minutes), '><', $html);
 
                 return [$this->stamp($html, $savedAt), $content];

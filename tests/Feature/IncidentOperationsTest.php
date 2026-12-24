@@ -188,4 +188,12 @@ class IncidentOperationsTest extends TestCase
     {
         return Incident::create(['name' => $name, 'status' => IncidentStatus::Investigating, 'impact' => 'major', 'visibility' => 'public', 'occurred_at' => now()]);
     }
+
+    public function test_a_list_where_the_address_wants_a_word_is_ignored(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+        foreach (['/admin/incidents?q[]=x', '/admin/subscribers?q[]=x', '/admin/settings?tab[]=x'] as $url) {
+            $this->get($url)->assertOk();
+        }
+    }
 }

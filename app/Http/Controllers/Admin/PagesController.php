@@ -79,7 +79,7 @@ class PagesController extends Controller
     {
         // A form the server will refuse on submit helps nobody: explain the limit instead.
         if ($this->atCapacity($license)) {
-            return redirect()->route('admin.pages.index')->with('status', 'This installation has reached its status page limit. Archive a page, or see Branding for plans with more pages.');
+            return redirect()->route('admin.pages.index')->withErrors(['page' => 'This installation has reached its status page limit. Archive a page, or see Branding for plans with more pages.']);
         }
 
         return view('admin.pages.form', [

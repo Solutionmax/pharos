@@ -33,6 +33,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;paddin
 details.updates>summary{list-style:none;cursor:pointer}
 details.updates>summary::-webkit-details-marker{display:none}
 .pop{position:absolute;right:42px;top:46px;z-index:5;width:min(340px,calc(100vw - 48px));padding:18px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px -12px #10182830;display:grid;gap:10px}
+/* On a phone the button sits too far left for that: the panel lines up with the page instead. */
+@media(max-width:480px){.pop{right:0}}
 .pop p{font-size:13px;color:var(--ink-2)}
 .pop label{font-size:12.5px;color:var(--ink-2)}
 .pop .field{display:flex;gap:8px}
@@ -169,7 +171,7 @@ details.grp>summary .nm em{white-space:nowrap}
 .inc-update{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border:1px solid var(--line);border-radius:9px;font-size:12px;font-weight:600;color:var(--ink-2);white-space:nowrap}
 .inc-update:hover{color:var(--link);border-color:var(--brand);text-decoration:none}
 /* course strip: start to end, one dot per message, colour fades as the cause gets clearer */
-.strip{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;margin:40px 0 22px;max-width:660px;font:500 11px/1 var(--mono);color:var(--ink-3)}
+.strip{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;margin:40px 0 22px;max-width:660px;font:500 11px/1 var(--mono);color:var(--ink-2)}
 .strip .bar{position:relative;height:6px;border-radius:3px;background:var(--line)}
 .strip .seg{position:absolute;top:0;bottom:0;background:var(--state);border-radius:3px}
 .strip .seg.ph1{opacity:.62}.strip .seg.ph2{opacity:.36}

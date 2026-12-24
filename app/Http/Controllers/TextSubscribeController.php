@@ -46,7 +46,7 @@ class TextSubscribeController extends Controller
             return $this->back()->withErrors(['phone' => $refusal]);
         }
         try {
-            $preferences = SubscriberPreferences::validate($request);
+            $preferences = SubscriberPreferences::fromSignUp($request);
         } catch (ValidationException $e) {
             return $this->back()->withErrors($e->errors());
         }

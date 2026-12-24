@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\ComponentStatus;
 use App\Enums\IncidentStatus;
 use App\Models\IncidentUpdate;
 use App\Models\Maintenance;
@@ -65,7 +66,7 @@ class MailCourse
             $incident->occurred_at,
             // The end the operator set, unless it was opened again since: then that is the end of a later course.
             $update->status === IncidentStatus::Resolved && $incident->updates()->reorder()->where('id', '>', $update->id)->where('status', '!=', IncidentStatus::Resolved)->doesntExist() ? $incident->resolved_at : null,
-            (int) ($incident->components->max('pivot.status') ?? 0) >= 4 ? 'b' : 'p',
+            $incident->worstStatus() === ComponentStatus::MajorOutage ? 'b' : 'p',
             StatusTimeline::outageWords(StatusTimeline::tone($incident), '')['start'],
         );
     }

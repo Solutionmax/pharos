@@ -205,9 +205,7 @@ class StatusPageController extends Controller
             }
         }
 
-        // max('status') compared the enum *objects*, which PHP cannot order, so
-        // the headline followed whichever component happened to come first.
-        $worst = ComponentStatus::from((int) ($heroAll->max(fn (Component $c) => $c->status->value) ?? 1));
+        $worst = ComponentStatus::worst($heroAll->pluck('status'));
         $last = $modules['page.show_incidents']
             ? Incident::public()->whereNotNull('resolved_at')->with(['components' => $publicComponents])->latest('resolved_at')->first()
             : null;
@@ -253,6 +251,11 @@ class StatusPageController extends Controller
                     ->with(['updates', 'components' => $publicComponents])->latest('occurred_at')->limit(self::MAX_PINNED)->get()
                 : collect(),
             'days' => $incidentDays,
+            // What the log shows, so an older page and a week with a clock change name the right offset.
+            'timesIn' => Clock::offsetLabelBetween(
+                Carbon::parse(array_key_last($incidentDays) ?? $now->format('Y-m-d'), Clock::timezone()),
+                $page === 1 ? $now : Carbon::parse(array_key_first($incidentDays) ?? $now->format('Y-m-d'), Clock::timezone())->endOfDay(),
+            ),
             'quiet' => $quiet,
             'quietDays' => max($days, $last?->resolved_at ? (int) $last->resolved_at->startOfDay()->diffInDays(Carbon::today(Clock::timezone())) : 0),
             'description' => $modules['page.show_services']
