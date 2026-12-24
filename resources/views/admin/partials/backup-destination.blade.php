@@ -29,11 +29,12 @@
       <div><dt>{{ __('Backups there') }}</dt>@if ($o['stored'] === null)<dd class="later">{{ $o['runs']->count() > $o['failed'] ? __('Could not be counted') : __('Counted with the next backup') }}</dd>@else<dd>{{ $o['stored'] }}</dd>@endif</div>
       @if ($o['stored'] !== null)<div><dt>{{ __('Together') }}</dt><dd>{{ $o['storedBytes'] }}</dd></div>@endif
       <div><dt>{{ __('Next one') }}</dt><dd>{{ $o['next'] }}</dd></div>
-      <div><dt id="bk-{{ $destination->getKey() }}-k">{{ __('Keep') }}</dt><dd><button type="button" class="bk-keep" id="bk-{{ $destination->getKey() }}-kv" aria-labelledby="bk-{{ $destination->getKey() }}-k bk-{{ $destination->getKey() }}-kv" aria-expanded="false" aria-controls="bk-{{ $destination->getKey() }}-keep">{{ \App\Services\BackupRetention::label((int) $destination->keep_days) }}</button></dd></div>
+      <div><dt id="bk-{{ $destination->getKey() }}-k">{{ __('Keep') }}</dt><dd><button type="button" class="bk-keep" id="bk-{{ $destination->getKey() }}-kv" aria-labelledby="bk-{{ $destination->getKey() }}-k bk-{{ $destination->getKey() }}-kv" aria-expanded="false" aria-controls="bk-{{ $destination->getKey() }}-keep"><span>{{ \App\Services\BackupRetention::label((int) $destination->keep_days) }}</span><span class="bk-change">{{ __('Change') }}</span></button></dd></div>
     </dl>
+    <p class="bk-plan">{{ \App\Services\BackupRetention::plan($destination) }}</p>
     @php
       $choices = \App\Services\BackupRetention::choices($destination);
-      $chosen = $destination->keep_days ?? \App\Services\BackupRetention::ADVISED;
+      $chosen = (int) $destination->keep_days;
       $at = collect($choices)->firstWhere('days', $chosen) ?? $choices[0];
     @endphp
     <form method="post" class="bk-ask" id="bk-{{ $destination->getKey() }}-keep" action="{{ route('admin.backup-destinations.keep', $destination) }}" hidden>
@@ -84,14 +85,21 @@
           data-confirm="{{ __('Pharos stops sending backups there and forgets this history. The backups at the destination stay where they are.') }}"
           data-confirm-action="{{ __('Remove destination') }}">@csrf @method('DELETE')<button class="linkbtn">{{ __('Remove destination') }}</button></form>
   </div>
-  @if (! $isFallback && $o['runs']->isNotEmpty())
-    <details class="beta-disclosure bk-all"><summary>{{ __('History') }}<span class="bk-count">{{ $o['failed'] ? __(':ok delivered, :failed failed', ['ok' => $o['runs']->count() - $o['failed'], 'failed' => $o['failed']]) : __(':ok delivered', ['ok' => $o['runs']->count()]) }}</span><span class="beta-chevron" aria-hidden="true">⌄</span></summary>
+  @if (! $isFallback && $o['rows'])
+    @php
+      $counts = ['n' => $o['stored'], 'ok' => $o['runs']->count() - $o['failed'], 'failed' => $o['failed']];
+      $count = $destination->stored_files === null
+        ? ($o['failed'] ? __(':ok delivered, :failed failed', $counts) : __(':ok delivered', $counts))
+        : ($o['failed'] ? __(':n there, :failed failed', $counts) : __(':n there', $counts));
+    @endphp
+    <details class="beta-disclosure bk-all"><summary>{{ __('History') }}<span class="bk-count">{{ $count }}</span><span class="beta-chevron" aria-hidden="true">⌄</span></summary>
       <div class="bk-scroll"><table class="bk-table"><thead><tr><th scope="col">{{ __('When') }}</th><th scope="col">{{ __('Started') }}</th><th scope="col" class="n">{{ __('Size') }}</th><th scope="col" class="n">{{ __('Took') }}</th><th scope="col">{{ __('Result') }}</th></tr></thead><tbody>
-        @foreach ($o['runs'] as $row)
-          <tr @class(['bad' => ! $row->arrived(), 'gone' => $row->removed_at !== null, 'new' => $state === 'ok' && $row->is($run)])><td>{{ $row->started_at->translatedFormat('D j M, H:i') }}</td><td>{{ $row->nightly ? __('Nightly') : __('By hand') }}</td><td class="n">{{ $row->arrived() ? \App\Support\Bytes::human((int) $row->bytes_total) : '' }}</td><td class="n">{{ $row->arrived() ? $row->took() : '' }}</td><td class="res"><i aria-hidden="true"></i>@if ($row->removed_at)<span class="wide">{{ __('Removed after :n days', ['n' => $row->lasted()]) }}</span><span class="slim">{{ __('Removed') }}</span>@elseif ($row->arrived())<span class="wide">{{ __('Delivered and checked') }}</span><span class="slim">{{ __('Delivered') }}</span>@else{{ $row->reason() }}@endif</td></tr>
+        @foreach ($o['rows'] as ['at' => $at, 'bytes' => $bytes, 'run' => $row])
+          @php $when = \Carbon\CarbonImmutable::createFromTimestamp($at, \App\Services\Clock::timezone()); @endphp
+          <tr @class(['before' => $row === null, 'bad' => $row && ! $row->arrived(), 'gone' => $row?->removed_at !== null, 'new' => $state === 'ok' && $row?->is($run)])><td>{{ $when->translatedFormat($when->isCurrentYear() ? 'D j M, H:i' : 'D j M Y, H:i') }}</td><td>{{ $row === null ? '' : ($row->nightly ? __('Nightly') : __('By hand')) }}</td><td class="n">{{ $bytes === null ? '' : \App\Support\Bytes::human($bytes) }}</td><td class="n">{{ $row?->arrived() ? $row->took() : '' }}</td><td class="res"><i aria-hidden="true"></i>@if ($row === null)<span class="wide">{{ __('At the destination') }}</span><span class="slim">{{ __('There') }}</span>@elseif ($row->removed_at)<span class="wide">{{ __('Removed after :n days', ['n' => $row->lasted()]) }}</span><span class="slim">{{ __('Removed') }}</span>@elseif ($row->arrived())<span class="wide">{{ __('Delivered and checked') }}</span><span class="slim">{{ __('Delivered') }}</span>@else{{ $row->reason() }}@endif</td></tr>
         @endforeach
       </tbody></table></div>
-      <p class="op-dim bk-foot"><button class="linkbtn bk-more" type="button" hidden>{{ __('Show all :n', ['n' => $o['runs']->count()]) }}</button> <span>{{ $destination->keep_days ? __('Pharos removes its backups older than :days days after the next good one. The :newest newest always stay.', ['days' => $destination->keep_days, 'newest' => \App\Services\BackupRetention::NEWEST]) : __('Pharos does not remove old backups. Choose above how long to keep them, or clean them up at the destination itself.') }}</span></p>
+      <p class="op-dim bk-foot"><button class="linkbtn bk-more" type="button" hidden>{{ __('Show all :n', ['n' => count($o['rows'])]) }}</button> <span>{{ $o['before'] }}</span></p>
     </details>
   @endif
 </article>

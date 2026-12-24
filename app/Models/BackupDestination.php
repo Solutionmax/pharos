@@ -12,7 +12,7 @@ class BackupDestination extends Model
 
     protected $hidden = ['credentials', 'configuration'];
 
-    protected $casts = ['configuration' => 'array', 'credentials' => 'encrypted:array', 'enabled' => 'boolean', 'last_attempt_at' => 'datetime', 'last_success_at' => 'datetime', 'tested_at' => LocalTime::class, 'test_ms' => 'integer', 'stored_count' => 'integer', 'stored_bytes' => 'integer', 'stored_dates' => 'array', 'keep_days' => 'integer', 'keep_since' => 'datetime', 'keep_older' => 'boolean'];
+    protected $casts = ['configuration' => 'array', 'credentials' => 'encrypted:array', 'enabled' => 'boolean', 'last_attempt_at' => 'datetime', 'last_success_at' => 'datetime', 'tested_at' => LocalTime::class, 'test_ms' => 'integer', 'stored_count' => 'integer', 'stored_bytes' => 'integer', 'stored_files' => 'array', 'keep_days' => 'integer', 'keep_since' => 'datetime', 'keep_older' => 'boolean'];
 
     /** @return HasMany<BackupRun, $this> */
     public function runs(): HasMany

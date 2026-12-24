@@ -23,7 +23,7 @@ class BackupOverview
 
     /**
      * @param  bool  $fresh  the answer to Back up now: a good result is shown once, a failure stays
-     * @return array{current: ?BackupRun, panel: ?BackupRun, runs: Collection<int, BackupRun>, failed: int, last: array{tone: string, text: string}, stored: ?int, storedBytes: string, never: bool, next: string, nights: list<array{tone: string, text: string}>, sentence: string, error: ?string, notRemoved: int}
+     * @return array{current: ?BackupRun, panel: ?BackupRun, runs: Collection<int, BackupRun>, rows: list<array{at: int, bytes: ?int, run: ?BackupRun}>, before: string, failed: int, last: array{tone: string, text: string}, stored: ?int, storedBytes: string, never: bool, next: string, nights: list<array{tone: string, text: string}>, sentence: string, error: ?string, notRemoved: int}
      */
     public static function of(BackupDestination $destination, bool $fresh = false): array
     {
@@ -40,11 +40,14 @@ class BackupOverview
         $next = self::next();
         [$nights, $sentence] = self::nights($runs, $next->subDay());
         $never = $runs->isEmpty() && $destination->last_success_at === null;
+        $rows = self::rows($destination, $all, $runs);
 
         return [
             'current' => $current,
             'panel' => $current ?? ($failed || ($fresh && $error === null) ? $latest : null),
             'runs' => $runs,
+            'rows' => $rows,
+            'before' => self::before($destination, $rows),
             'failed' => $runs->reject(fn (BackupRun $run) => $run->arrived())->count(),
             'last' => self::last($destination, $current, $latest),
             'stored' => $destination->stored_count ?? ($never ? 0 : null),
@@ -57,6 +60,52 @@ class BackupOverview
             // The last backup that arrived says how the cleaning up went; it stays until the next one.
             'notRemoved' => $latest?->arrived() ? $latest->not_removed : 0,
         ];
+    }
+
+    /**
+     * The history: the runs, and the backups at the destination that no run is on record for.
+     * Those are from before the record, or another Pharos made them.
+     *
+     * ponytail: every backup is a row; with thousands of them at one destination this needs pages.
+     *
+     * @param  Collection<int, BackupRun>  $all  also the one that runs now
+     * @param  Collection<int, BackupRun>  $runs  newest first
+     * @return list<array{at: int, bytes: ?int, run: ?BackupRun}> newest first
+     */
+    private static function rows(BackupDestination $destination, Collection $all, Collection $runs): array
+    {
+        $rows = [];
+        foreach ($runs as $run) {
+            $rows[] = ['at' => $run->started_at->getTimestamp(), 'bytes' => $run->arrived() ? (int) $run->bytes_total : null, 'run' => $run];
+        }
+        $files = array_filter(array_map(BackupRetention::madeAt(...), array_combine($names = array_keys($destination->stored_files ?? []), $names)));
+        $files = array_diff_key($files, $all->pluck('file')->filter()->flip()->all());
+        // A run that failed after the upload did not write down a name, but its file lies there: made in that time, so the same backup.
+        foreach ($all->whereNull('file')->whereIn('step', ['upload', 'check']) as $run) {
+            $from = $run->started_at->getTimestamp();
+            $to = $run->finished_at?->getTimestamp() ?? $from + BackupRun::MAX_SECONDS;
+            unset($files[array_key_first(array_filter($files, fn (int $at) => $at >= $from && $at <= $to)) ?? '']);
+        }
+        foreach ($files as $name => $at) {
+            $rows[] = ['at' => $at, 'bytes' => (int) $destination->stored_files[$name], 'run' => null];
+        }
+        usort($rows, fn (array $a, array $b) => $b['at'] <=> $a['at']);
+
+        return $rows;
+    }
+
+    /** Why some rows have only a date and a size. @param list<array{at: int, bytes: ?int, run: ?BackupRun}> $rows */
+    private static function before(BackupDestination $destination, array $rows): string
+    {
+        $first = collect($rows)->last(fn (array $row) => $row['run'] !== null);
+        $older = array_filter($rows, fn (array $row) => $row['run'] === null);
+        $n = count($older);
+
+        return match (true) {
+            $n === 0 => '',
+            $first !== null && max(array_column($older, 'at')) < $first['at'] && $destination->runs()->where('started_at', '<', now()->subDays(BackupRun::KEEP_DAYS))->doesntExist() => trans_choice('Pharos keeps a record since :day. Of the backup from before that it only knows the date and the size.|Pharos keeps a record since :day. Of the :n backups from before that it only knows the date and the size.', $n, ['day' => self::day(CarbonImmutable::createFromTimestamp($first['at'], Clock::timezone())), 'n' => $n]),
+            default => __('Of some backups Pharos only knows the date and the size: another Pharos made them, or they are older than its record.'),
+        };
     }
 
     private static function next(): CarbonImmutable

@@ -187,10 +187,10 @@ class RemoteBackup
                 $refused = array_intersect($tried, array_keys($there)) !== [];
                 $run->tidied(array_values(array_diff($tried, array_keys($there))), $refused ? count(array_intersect($expired, array_keys($there))) : 0);
             }
-            $destination->update(['stored_count' => count($there), 'stored_bytes' => array_sum($there), 'stored_dates' => array_values(array_filter(array_map(BackupRetention::madeAt(...), array_keys($there))))]);
+            $destination->update(['stored_count' => count($there), 'stored_bytes' => array_sum($there), 'stored_files' => $there]);
         } catch (\Throwable $e) {
             Log::info('Backups at the destination could not be counted.', ['destination' => $destination->id, 'error' => BackupFailureReason::details($e, self::secrets($destination))]);
-            rescue(fn () => $destination->update(['stored_count' => null, 'stored_bytes' => null, 'stored_dates' => null]));
+            rescue(fn () => $destination->update(['stored_count' => null, 'stored_bytes' => null, 'stored_files' => null]));
         }
     }
 

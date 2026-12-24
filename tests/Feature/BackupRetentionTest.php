@@ -137,7 +137,7 @@ class BackupRetentionTest extends TestCase
         $this->assertTrue($this->backUp($destination));
         $this->assertCount(22, $this->there());
         $this->assertSame(0, $this->asked);
-        $this->get('/admin/system-monitoring')->assertSee('Everything')->assertSee('Pharos does not remove old backups.');
+        $this->get('/admin/system-monitoring')->assertSee('Everything')->assertSee('Pharos removes nothing here.');
     }
 
     public function test_what_was_there_already_goes_only_when_somebody_says_so(): void
@@ -164,7 +164,7 @@ class BackupRetentionTest extends TestCase
         $this->assertContains('pharos-test-0123456789ab.txt', $this->there());
         $run = BackupRun::latest('id')->first();
         $this->assertSame([13, 0, null], [$run->removed, $run->not_removed, $run->error]);
-        $this->assertSame([8, 8], [$destination->refresh()->stored_count, count($destination->stored_dates)]);
+        $this->assertSame([8, 8], [$destination->refresh()->stored_count, count($destination->stored_files)]);
     }
 
     public function test_from_the_choice_on_only_backups_on_record_go_and_the_newest_stay(): void
@@ -187,8 +187,7 @@ class BackupRetentionTest extends TestCase
         foreach ([36, 37, 38] as $days) {
             $this->assertNotContains($ours[$days], $left);
         }
-        $this->get('/admin/system-monitoring')->assertSee('Removed after 38 days')->assertDontSee('Removed after 35 days')
-            ->assertSee('Pharos removes its backups older than 7 days');
+        $this->get('/admin/system-monitoring')->assertSee('Removed after 38 days')->assertDontSee('Removed after 35 days');
     }
 
     public function test_a_choice_made_while_a_backup_runs_counts_for_that_backup(): void
@@ -294,8 +293,7 @@ class BackupRetentionTest extends TestCase
 
     public function test_the_screen_shows_every_choice_and_what_it_would_do(): void
     {
-        $dates = array_map(fn (int $days) => now()->subDays($days)->getTimestamp(), range(0, 18));
-        $destination = $this->destination(['stored_count' => 19, 'stored_dates' => $dates]);
+        $destination = $this->destination(['stored_count' => 19, 'stored_files' => $this->files(range(0, 18))]);
 
         $page = $this->get('/admin/system-monitoring')->assertOk()->assertSee('Older than 7 days now: 11 of the 19 there.')
             ->assertSee('Older than 14 days now: 4 of the 19 there.')->assertSee('None of the 19 there is older than 30 days yet.')->getContent();
@@ -303,11 +301,134 @@ class BackupRetentionTest extends TestCase
         foreach (BackupRetention::DAYS as $days) {
             $this->assertStringContainsString('name="keep_days" value="'.$days.'"', $card);
         }
-        $this->assertMatchesRegularExpression('#value="30"\s+checked#', $card);
+        // It opens on what is set now: Save without another choice changes nothing.
+        $this->assertMatchesRegularExpression('#value="0"\s+checked#', $card);
+        $this->assertDoesNotMatchRegularExpression('#value="30"\s+checked#', $card);
+        $destination->update(['keep_days' => 14, 'keep_since' => now()]);
+        $this->assertMatchesRegularExpression('#value="14"\s+checked#', substr($this->get('/admin/system-monitoring')->getContent(), (int) strpos($page, 'id="bk-'.$destination->id.'"'), 12000));
         // The next backup takes one of the seven places that always stay, so it counts in what is said.
         $this->assertSame(4, BackupRetention::count(array_fill(0, 10, now()->subDays(50)->getTimestamp()), 30));
         $this->assertStringContainsString('aria-labelledby="bk-'.$destination->id.'-k bk-'.$destination->id.'-kv"', $card);
         $this->assertSame(2, substr_count($page, 'Keep backups for'), 'and with a new S3 or SFTP destination');
+    }
+
+    /** @param list<int> $daysAgo @return array<string, int> what is counted at the destination: name => bytes */
+    private function files(array $daysAgo): array
+    {
+        return array_combine(array_map($this->fileName(...), $daysAgo), array_map(fn (int $days) => 8000000 + $days, $daysAgo));
+    }
+
+    private function plan(BackupDestination $destination): string
+    {
+        return strip_tags((string) BackupRetention::plan($destination->refresh()));
+    }
+
+    public function test_the_card_says_what_goes_and_when(): void
+    {
+        $files = $this->files(range(0, 19));
+        $destination = $this->destination(['stored_count' => 20, 'stored_files' => $files]);
+        $this->assertSame('Pharos removes nothing here.', $this->plan($destination));
+
+        // The 24th less 19 days, and 30 days on.
+        Carbon::setTestNow(now()->addMinute());
+        $this->keep($destination, 30, true);
+        $this->assertSame('Nothing to remove yet. The oldest is from Sat 5 Dec and goes after Mon 4 Jan.', $this->plan($destination));
+        $this->keep($destination, 7, true);
+        $this->assertSame('13 of the 20 are older than 7 days and go after the next backup.', $this->plan($destination));
+        $this->get('/admin/system-monitoring')->assertSee('<b>13</b> of the 20 are older than 7 days', false);
+
+        $this->keep($destination, 30);
+        $this->assertSame('The 20 backups that were there already stay. Newer ones go after 30 days.', $this->plan($destination));
+
+        // One of ours since the choice, and a day later.
+        $ours = $this->lay(0, $destination);
+        $destination->update(['stored_files' => $files + [$ours => 5]]);
+        Carbon::setTestNow(now()->addDay());
+        $this->assertSame('The 20 backups that were there already stay. Newer ones go after 30 days, the first after Sat 23 Jan at the earliest.', $this->plan($destination));
+
+        // Past the term, but among the seven that always stay.
+        Carbon::setTestNow(now()->addDays(60));
+        $this->assertSame('The 20 backups that were there already stay. Newer ones go after 30 days.', $this->plan($destination));
+        $destination->update(['stored_files' => [$ours => 5]]);
+        $this->assertSame('Nothing to remove yet. The 7 newest always stay, however old they are.', $this->plan($destination));
+
+        $destination->update(['stored_files' => null]);
+        $this->assertSame('Backups older than 30 days go after the next backup.', $this->plan($destination), 'not counted yet, or it could not be');
+    }
+
+    /** What the card announces is what the next backup does. */
+    public function test_the_next_backup_removes_what_the_card_said(): void
+    {
+        $destination = $this->destination(['keep_days' => 14, 'keep_since' => now()->subDays(60)]);
+        foreach (range(1, 25) as $days) {
+            $this->lay($days, $destination);
+        }
+        $this->backUp($destination);
+        $destination->refresh()->update(['keep_days' => 7]);
+        Carbon::setTestNow(now()->addDay());
+        $said = $this->plan($destination);
+
+        $this->backUp($destination);
+        $removed = BackupRun::latest('id')->first()->removed;
+        $this->assertGreaterThan(0, $removed);
+        $this->assertStringStartsWith($removed.' of the '.(count($this->there()) + $removed - 1).' are older than 7 days', $said);
+    }
+
+    public function test_the_history_shows_every_backup_that_is_there(): void
+    {
+        $destination = $this->destination();
+        foreach (range(2, 19) as $days) {
+            $this->lay($days);
+        }
+        $this->backUp($destination);
+        $page = $this->get('/admin/system-monitoring')->assertSee('19 there')->assertSee('Show all 19')
+            ->assertSee('Pharos keeps a record since Thu 24 Dec. Of the 18 backups from before that it only knows the date and the size.');
+        $this->assertSame(18, substr_count($page->getContent(), 'At the destination'));
+        $this->assertSame(1, substr_count($page->getContent(), 'Delivered and checked'));
+        $page->assertSeeInOrder(['Thu 24 Dec, 10:00', 'Tue 22 Dec, 10:00', 'Sat 5 Dec, 10:00']);
+
+        // A run that failed after the upload has no name on record, but its file lies there: one backup, one line.
+        Carbon::setTestNow(now()->addHour());
+        $destination->runs()->create(['nightly' => false, 'step' => 'check', 'started_at' => now()->subSeconds(5), 'finished_at' => now()->addSeconds(5), 'error' => 'The copy does not match.']);
+        $destination->refresh()->update(['stored_count' => 20, 'stored_files' => $destination->stored_files + $this->files([0])]);
+        $page = $this->get('/admin/system-monitoring')->assertSee('20 there, 1 failed');
+        $this->assertSame(18, substr_count($page->getContent(), 'At the destination'));
+
+        // Another Pharos in the same folder: from after the first run, so "before that" would be wrong.
+        Carbon::setTestNow(now()->addHours(2));
+        $destination->update(['stored_files' => $destination->stored_files + $this->files([0])]);
+        $this->get('/admin/system-monitoring')->assertDontSee('Pharos keeps a record since')
+            ->assertSee('Of some backups Pharos only knows the date and the size: another Pharos made them, or they are older than its record.');
+
+        // A run that never got to the upload left nothing there, so the file of that other Pharos keeps its line.
+        $lines = substr_count($this->get('/admin/system-monitoring')->getContent(), 'At the destination');
+        $destination->runs()->create(['nightly' => true, 'step' => 'archive', 'started_at' => now()->subSeconds(5), 'finished_at' => now()->addSeconds(5), 'error' => 'No archive.']);
+        $this->assertSame($lines, substr_count($this->get('/admin/system-monitoring')->getContent(), 'At the destination'));
+        $destination->runs()->where('step', 'archive')->delete();
+
+        // Not counted: only what is on record.
+        $destination->update(['stored_count' => null, 'stored_bytes' => null, 'stored_files' => null]);
+        $this->get('/admin/system-monitoring')->assertDontSee('At the destination')->assertSee('1 delivered, 1 failed');
+    }
+
+    public function test_a_long_history_names_the_year_and_no_wrong_start_of_the_record(): void
+    {
+        $destination = $this->destination();
+        $this->lay(100, $destination);
+        $this->lay(80, $destination);
+        $this->lay(365);
+        $this->backUp($destination);
+
+        // The list goes back 90 days, the record further: "since" the first line would be wrong.
+        $this->get('/admin/system-monitoring')->assertSee('4 there')->assertDontSee('Pharos keeps a record since')->assertSee('Of some backups Pharos only knows')
+            ->assertSee('Wed 24 Dec 2025, 10:00')->assertSee('Tue 15 Sep, 10:00')->assertDontSee('15 Sep 2026');
+    }
+
+    public function test_more_than_go_at_once_is_said(): void
+    {
+        $destination = $this->destination(['stored_files' => $this->files(range(1, 300))]);
+        $this->keep($destination, 30, true);
+        $this->assertSame('270 of the 300 are older than 30 days and go after the next backup. At most 200 go at a time, the rest with the backups after that.', $this->plan($destination));
     }
 
     public function test_a_new_destination_starts_with_the_term_on_the_form(): void
