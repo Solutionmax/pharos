@@ -162,7 +162,7 @@ Because that place is meant to be readable by anyone, **backups never go to the 
 On **Scheduler and backups** an installation administrator can set a **backup passphrase** (at least 12 characters). With one, every remote archive is encrypted before upload and named `pharos-….zip.enc`:
 
 - The key is derived from the passphrase with Argon2id (libsodium `crypto_pwhash`, three passes over 64 MiB, a random 16 byte salt); the archive is encrypted in 1 MiB chunks with libsodium secretstream (XChaCha20 Poly1305), so changed, reordered, cut or extended files are refused. A small header holds the format version, the Argon2id cost and the salt, and is authenticated with every chunk.
-- Encrypted archives include `.env` with APP_KEY, so one archive is a complete restore.
+- Encrypted archives include `.env` with APP_KEY, so one archive is a complete restore. A Docker install has no `.env` inside its container; there the archive holds a `.env` with only APP_KEY (and APP_PREVIOUS_KEYS when set). Put that key in the `.env` next to `compose.yaml` before the first start of the new container, and keep a copy of your compose file and its other settings yourself.
 - The passphrase is stored on the server encrypted with APP_KEY, because the nightly upload runs without anyone to type it. That protects the bucket, not the server. Keep a copy of the passphrase somewhere else: without it an archive cannot be opened, and nobody can recover it for you.
 - If the stored passphrase can no longer be read (APP_KEY changed), the backup stops with an error instead of uploading an unencrypted archive. Set it again.
 

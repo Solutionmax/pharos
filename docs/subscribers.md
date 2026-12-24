@@ -23,7 +23,8 @@ incident update →  one outbox row per active subscriber  →  pharos:notify  �
    minutes and three a day, and a page sends at most 100 an hour, so the form
    cannot be used to flood someone's inbox.
 2. The confirmation mail carries a **signed link, good for 24 hours**. Asking again
-   sends a fresh link and voids the old one. An address that never clicks is
+   sends a fresh link and voids the old one, and a link from before an unsubscribe does
+   not sign the address up again. An address that never clicks is
    **forgotten after 7 days**.
 3. Every update on a **public** incident (posted by hand, through the API, or by a
    check that opened or resolved one) queues one row per active subscriber in

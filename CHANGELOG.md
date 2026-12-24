@@ -28,6 +28,19 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 - **Installing the server agent on systemd no longer starts with a failed run.** The first report and the timer went out at the same moment, and Pharos stores one report of a server at a time.
 - **New times for announced maintenance are announced again,** to subscribers and destinations, as the form already said. Nothing went out.
 - **No more failed task in the log every hour.** The daily version signal has nothing to send in most hours, and Laravel wrote that down as `Scheduled command [] failed with exit code [1]`. Nothing was wrong; the line is gone.
+- **An outage is no longer hidden by planned work.** With one component under maintenance and another down, `/status.json`, the widget, group badges and the Overview said Under maintenance, and so did the headline of the page as long as no incident was reported. The worst trouble now counts first. The same goes for an incident with both in it, and for the status a component goes back to when one of several incidents is solved.
+- **Get notified keeps the services you choose.** All services stayed ticked while you picked some, and then you were subscribed to all of them. Picking a service now unticks it. The window also fits on a phone and closes with Escape or a click beside it.
+- **Unsubscribed stays unsubscribed.** The link in a confirmation mail works for 24 hours, and opening it again after leaving, as mail scanners do, signed the address up once more. Only a link from after that moment does so now.
+- **An encrypted remote backup of a Docker install holds APP_KEY.** The screen said so, but a container has no `.env` file, so the key was missing and the encrypted fields (two factor secrets, mail and backup credentials) could not be read after a restore without your own copy of it. The archive now carries the key itself. **Make a new backup after this update.**
+- **"Checked at" is when the checks last ran.** It was the time the page was drawn, so it kept running when nothing was checked any more.
+- **Tapping a day in the chart shows what happened that day,** as the hint under it already said.
+- **Changing your email address asks for your password.** An open session was enough to move an account to another address.
+- **Times name their offset.** The page of an incident says which one its times are in, and the status page names both when its log goes back past a change of the clocks.
+- **A service without components stays off the public API and badges,** as it does on the page.
+- **A failed backup or test, and the limit on status pages, show as an error.** They came up under Saved.
+- **An SFTP folder that does not exist or cannot be written to is named as the reason** a backup failed.
+- **German and Dutch address you one way.** German mixed du and Sie, Dutch je and u. The upload hints under Branding and the access of an API token are translated now, and small grey text on the sign in page and the incident strip is easier to read.
+- **A search or tab address with a list in it** (`?q[]=`) no longer ends in an error page in the admin.
 
 ## [1.5.7] — 2026-12-22
 

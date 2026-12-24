@@ -729,7 +729,7 @@
           "Services"
         ],
         "summary": "Get one service",
-        "description": "Without a token a hidden service answers 404, as on the list.",
+        "description": "Without a token a service the page does not show, hidden or without a component in use, answers 404, as on the list.",
         "security": [
           {},
           {

@@ -85,7 +85,8 @@ curl https://status.example.com/status.json
 
 * `status` is one of `operational`, `degraded_performance`, `partial_outage`,
   `major_outage` and `under_maintenance`; the one at the top is that of the worst
-  component, as in `/widget.json`. The status of an incident is `investigating`,
+  component, as in `/widget.json`. Planned work counts as milder than any trouble, so an
+  outage next to maintenance reads `major_outage`. The status of an incident is `investigating`,
   `identified`, `monitoring` or `resolved`. These words never change. `label` is in the
   language of the page.
 * Times are ISO 8601 in UTC. `changed_at` is when the component got its current status. It
