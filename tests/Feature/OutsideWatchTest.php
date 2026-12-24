@@ -16,6 +16,7 @@ use App\Services\SafeHttp;
 use Illuminate\Encryption\Encrypter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -328,6 +329,52 @@ class OutsideWatchTest extends TestCase
             ->assertSee('href="https://pharosstatus.app/account/watch"', false)->assertSee('Already ordered?')
             ->assertDontSee('Turn off');
         $this->assertSame('free', $this->currentCard()[0]);
+    }
+
+    private function askedForThePage(): int
+    {
+        return Http::recorded(fn (Request $r) => str_ends_with($r->url(), '/page'))->count();
+    }
+
+    /** The watch measured it; Pharos only draws it, and asking for it is no check in. */
+    public function test_the_screen_shows_how_fast_the_page_answered_our_watch(): void
+    {
+        config(['pharos.watch_url' => 'https://203.0.113.30/account/watch']);
+        $address = 'https://203.0.113.30/in/'.str_repeat('Ab1', 10);
+        $at = intdiv(now()->getTimestamp(), 300) * 300;
+        Http::fake([$address.'/page' => Http::response(['page' => 'status.example.net', 'location' => '<b>Lauterbourg</b>', 'points' => [[$at - 600, 210.5, 180, 260, 5], [$at - 300, 190, 150, 900, 5], ['x'], [1, 2, 3, 4, '5']]])]);
+        $this->watch()->save($address);
+
+        $page = $this->actingAs($this->admin())->get(self::SCREEN)->assertOk()->assertSee('Response time')
+            ->assertSee('status.example.net · opened every minute from <b>Lauterbourg</b>')->assertSee('900 ms')->assertSee('200 ms');
+        $page->assertDontSee('/components/')->assertSee('pharos-chart.js');
+        $this->get(self::SCREEN)->assertSee('Response time');
+        $this->assertSame(1, $this->askedForThePage());
+        Http::assertSent(fn (Request $r) => $r->method() === 'GET' && $r->url() === $address.'/page');
+    }
+
+    public function test_without_an_answer_from_our_watch_the_screen_is_as_it_was(): void
+    {
+        config(['pharos.watch_url' => 'https://203.0.113.30/account/watch']);
+        $address = 'https://203.0.113.30/in/'.str_repeat('Ab1', 10);
+        $this->actingAs($this->admin());
+        foreach ([Http::response('Unknown address', 404), Http::response('<html>'), Http::response(['page' => 1]), Http::failedConnection()] as $answer) {
+            Http::swap(new Factory);
+            Http::fake(['*' => $answer]);
+            $this->watch()->save('');
+            $this->watch()->save($address);
+            $this->get(self::SCREEN)->assertOk()->assertDontSee('Response time');
+            $this->get(self::SCREEN)->assertOk();
+            $this->assertSame(1, $this->askedForThePage());
+        }
+
+        // Another service has no such page: it is never asked.
+        Http::swap(new Factory);
+        Http::fake();
+        $this->watch()->save(self::URL);
+        $this->watch()->save('https://203.0.113.31/in/'.str_repeat('Ab1', 10));
+        $this->get(self::SCREEN)->assertOk()->assertDontSee('Response time');
+        $this->assertSame(0, $this->askedForThePage());
     }
 
     public function test_the_card_that_is_theirs_follows_the_address(): void

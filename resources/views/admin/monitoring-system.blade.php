@@ -75,6 +75,8 @@
                   <div class="field wide"><label for="sftp-fingerprint">{{ __('Verified server host fingerprint') }}</label><input id="sftp-fingerprint" name="fingerprint" type="text" required></div>
                   <div class="field wide"><label for="sftp-root">{{ __('Remote directory') }}</label><input id="sftp-root" name="root" type="text" value="/backups" required></div>
                 @endif
+                <div class="field wide">@include('admin.partials.backup-days', ['legend' => __('Keep backups for'), 'chosen' => \App\Services\BackupRetention::ADVISED])
+                  <small class="op-dim">{{ __('Older ones go after a new backup has arrived and was checked. The :newest newest always stay.', ['newest' => \App\Services\BackupRetention::NEWEST]) }}</small></div>
               </div>
               <label class="check"><input name="allow_private" type="checkbox" value="1"><span>{{ __('Allow this destination on a private network') }}</span></label>
               <div class="op-acts"><button class="btn">{{ __('Add destination') }}</button></div>

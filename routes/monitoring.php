@@ -33,6 +33,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', AuthenticateSession:
     Route::post('backup-destinations/{destination}/run', [MonitoringSystemController::class, 'run'])->middleware('throttle:2,1,pharos-backup-run:')->name('backup-destinations.run');
     Route::get('backup-destinations/{destination}/progress', [MonitoringSystemController::class, 'progress'])->name('backup-destinations.progress');
     Route::post('backup-destinations/{destination}/test', [MonitoringSystemController::class, 'test'])->middleware('throttle:6,1,pharos-backup-test:')->name('backup-destinations.test');
+    Route::put('backup-destinations/{destination}/keep', [MonitoringSystemController::class, 'keep'])->name('backup-destinations.keep');
     Route::delete('backup-destinations/{destination}', [MonitoringSystemController::class, 'destroy'])->name('backup-destinations.destroy');
     Route::put('backup-passphrase', [MonitoringSystemController::class, 'passphrase'])->name('backup-passphrase.update');
     Route::delete('backup-passphrase', [MonitoringSystemController::class, 'removePassphrase'])->name('backup-passphrase.destroy');

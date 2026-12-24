@@ -107,15 +107,61 @@ class LatencyHistory
                 'count' => $n,
             ];
         }
-        $checks = array_sum($counts);
+
+        return self::result($range, $start, $end, $buckets, $worst, $latest, $above);
+    }
+
+    /**
+     * The same, of times that were not measured here: the last day in points of five minutes,
+     * each with its Unix time, average, fastest, slowest and number of checks.
+     *
+     * @param  list<array{int, float, int, int, int}>  $points
+     * @return array{
+     *   range:string, step:int, start:int, end:int, checks:int, average:float|null,
+     *   slowest:array{ms:int, at:int}|null, latest:int|null, above:int,
+     *   buckets:list<array{at:int, avg:float|null, min:int|null, max:int|null, sum:int, count:int}>
+     * }
+     */
+    public static function ofPoints(array $points): array
+    {
+        ['step' => $step, 'buckets' => $count, 'edge' => $edge] = self::RANGES['24h'];
+        $end = self::windowEnd($edge);
+        $start = $end - $step * $count;
+        $buckets = array_map(fn (int $i) => ['at' => $start + $i * $step, 'avg' => null, 'min' => null, 'max' => null, 'sum' => 0, 'count' => 0], range(0, $count - 1));
+        $worst = $latest = null;
+        foreach ($points as [$at, $average, $fastest, $slowest, $checks]) {
+            $bucket = intdiv($at - $start, $step);
+            if ($at < $start || $bucket >= $count || $checks < 1) {
+                continue;
+            }
+            $buckets[$bucket] = ['at' => $start + $bucket * $step, 'avg' => round($average, 1), 'min' => $fastest, 'max' => $slowest, 'sum' => (int) round($average * $checks), 'count' => $checks];
+            $worst = $worst === null || $slowest > $worst['ms'] ? ['ms' => $slowest, 'at' => $at] : $worst;
+            $latest = max($latest, $at);
+        }
+
+        return self::result('24h', $start, $end, $buckets, $worst, $latest, 0);
+    }
+
+    /**
+     * @param  list<array{at:int, avg:float|null, min:int|null, max:int|null, sum:int, count:int}>  $buckets
+     * @param  array{ms:int, at:int}|null  $worst
+     * @return array{
+     *   range:string, step:int, start:int, end:int, checks:int, average:float|null,
+     *   slowest:array{ms:int, at:int}|null, latest:int|null, above:int,
+     *   buckets:list<array{at:int, avg:float|null, min:int|null, max:int|null, sum:int, count:int}>
+     * }
+     */
+    private static function result(string $range, int $start, int $end, array $buckets, ?array $worst, ?int $latest, int $above): array
+    {
+        $checks = array_sum(array_column($buckets, 'count'));
 
         return [
             'range' => $range,
-            'step' => $step,
+            'step' => self::RANGES[$range]['step'],
             'start' => $start,
             'end' => $end,
             'checks' => $checks,
-            'average' => $checks ? (float) (array_sum($sums) / $checks) : null,
+            'average' => $checks ? (float) (array_sum(array_column($buckets, 'sum')) / $checks) : null,
             'slowest' => $worst,
             'latest' => $latest,
             // Checks slower than the limit: each stands for one interval of time above it.

@@ -7,12 +7,15 @@ use App\Models\BackupDestination;
 use App\Models\Setting;
 use App\Services\BackupOverview;
 use App\Services\BackupPassphrase;
+use App\Services\BackupRetention;
 use App\Services\FallbackCopy;
 use App\Services\OutsideWatch;
 use App\Services\RemoteBackup;
 use App\Services\SafeHttp;
 use App\Services\SftpFingerprint;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Validation\Rule;
 
 class MonitoringSystemController extends Controller
 {
@@ -65,7 +68,7 @@ class MonitoringSystemController extends Controller
         $input = $r->all();
         $r->replace(collect($input)->except(['password', 'key', 'secret', 'endpoint'])->all());
         $driver = $input['driver'] ?? '';
-        $rules = ['name' => 'required|string|max:100', 'driver' => 'required|in:s3,sftp', 'allow_private' => 'sometimes|boolean'];
+        $rules = ['name' => 'required|string|max:100', 'driver' => 'required|in:s3,sftp', 'allow_private' => 'sometimes|boolean', 'keep_days' => ['sometimes', 'integer', Rule::in(BackupRetention::DAYS)]];
         if ($driver === 'sftp') {
             $rules += ['host' => 'required|string|max:253|regex:/^[a-zA-Z0-9.:_-]+$/', 'port' => 'nullable|integer|min:1|max:65535', 'username' => 'required|string|max:100', 'password' => 'required|string|max:4096', 'fingerprint' => ['required', 'string', 'max:200', function ($attribute, $value, $fail) {
                 if (! SftpFingerprint::valid($value)) {
@@ -90,9 +93,31 @@ class MonitoringSystemController extends Controller
         } catch (\Throwable $e) {
             return back()->withErrors(['host' => __('That destination is not reachable or allowed.')]);
         }abort_if(BackupDestination::count() >= 10, 422);
-        BackupDestination::create(['name' => $data['name'], 'driver' => $driver, 'configuration' => collect($data)->except(['name', 'driver', 'password', 'key', 'secret'])->all(), 'credentials' => collect($data)->only(['password', 'key', 'secret'])->all()]);
+        BackupDestination::create(['name' => $data['name'], 'driver' => $driver, 'configuration' => collect($data)->except(['name', 'driver', 'password', 'key', 'secret', 'keep_days'])->all(), 'credentials' => collect($data)->only(['password', 'key', 'secret'])->all()] + self::term((int) ($data['keep_days'] ?? 0)));
 
         return back()->with('status', __('Backup destination saved.'));
+    }
+
+    /** How long backups stay at a destination. Nothing goes now: that waits for the next backup that arrives. */
+    public function keep(Request $r, BackupDestination $destination)
+    {
+        $data = $r->validate(['keep_days' => ['required', 'integer', Rule::in(BackupRetention::DAYS)], 'older' => ['sometimes', 'boolean']]);
+        $days = (int) $data['keep_days'];
+        $older = $days > 0 && $r->boolean('older');
+        // Another term does not start over: backups made since the first choice stay ours to remove.
+        $destination->update($days > 0 && $destination->keep_days && ! $older
+            ? ['keep_days' => $days, 'keep_older' => false]
+            : self::term($days, $older));
+
+        return back()->withFragment('bk-'.$destination->getKey())->with('status', $days === 0
+            ? __('Saved. Pharos keeps every backup.')
+            : __('Saved. Backups older than :days days go after the next backup.', ['days' => $days]));
+    }
+
+    /** @return array{keep_days: int|null, keep_since: Carbon|null, keep_older: bool} */
+    private static function term(int $days, bool $older = false): array
+    {
+        return ['keep_days' => $days ?: null, 'keep_since' => $days > 0 ? now() : null, 'keep_older' => $older];
     }
 
     /** With the script the screen follows the backup and gets the new card as the answer; without it, as ever, a redirect. */

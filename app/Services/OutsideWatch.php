@@ -33,6 +33,14 @@ final class OutsideWatch
      */
     private const LAST = 'outside-watch.last';
 
+    /** What our watch saw of the page, held for a minute. */
+    private const SEEN = 'outside-watch.seen';
+
+    private const SEEN_SECONDS = 60;
+
+    /** The screen waits for this, so not long. */
+    private const SEEN_TIMEOUT = 3;
+
     /** A heartbeat service answers with a word. More than this is dropped, so it cannot fill the memory of the run. */
     private const MAX_BODY = 65536;
 
@@ -76,6 +84,7 @@ final class OutsideWatch
 
         Setting::put(self::KEY, $address === '' ? '' : Crypt::encryptString($address));
         Cache::forget(self::LAST);
+        Cache::forget(self::SEEN);
     }
 
     /** Whether the address is one Pharos would send to: public, whatever the internal hosts list says. */
@@ -128,6 +137,45 @@ final class OutsideWatch
                 default => 'ok',
             },
             'at' => $at, 'code' => $last['code'], 'ms' => $last['ms'], 'reason' => $last['reason'],
+        ];
+    }
+
+    /**
+     * How fast the page answered our watch in the last day. Null when the address is of another
+     * service, or our watch has ended or does not answer: also that is held for a minute, so it
+     * costs the screen one wait. Asking is no check in, that stays the work of the scheduler.
+     *
+     * @return array{page: string, location: string, points: list<array{int, float, int, int, int}>}|null
+     */
+    public function seen(): ?array
+    {
+        $address = (string) $this->address();
+        if (! $this->isOurs() || ! preg_match('#^https://[^/?\#@]+/in/[A-Za-z0-9]{24,64}$#D', $address)) {
+            return null;
+        }
+
+        return Cache::remember(self::SEEN, self::SEEN_SECONDS, fn () => ['seen' => $this->ask($address.'/page')])['seen'];
+    }
+
+    /** @return array{page: string, location: string, points: list<array{int, float, int, int, int}>}|null */
+    private function ask(string $address): ?array
+    {
+        try {
+            $response = $this->safe->toPublic($address)
+                ->withOptions(TransferLimits::options(self::MAX_BODY, self::SEEN_TIMEOUT))
+                ->withUserAgent('Pharos')->acceptJson()->get($address);
+            $seen = $response->successful() ? $response->json() : null;
+        } catch (\Throwable) {
+            return null; // the message of the exception holds the address
+        }
+        if (! is_array($seen) || ! is_string($seen['page'] ?? null) || ! is_string($seen['location'] ?? null) || ! is_array($seen['points'] ?? null)) {
+            return null;
+        }
+        $points = array_filter($seen['points'], fn (mixed $point) => is_array($point) && array_is_list($point) && count($point) === 5 && array_filter($point, fn (mixed $n) => is_int($n) || is_float($n)) === $point);
+
+        return [
+            'page' => mb_substr($seen['page'], 0, 253), 'location' => mb_substr($seen['location'], 0, 100),
+            'points' => array_values(array_map(fn (array $p) => [(int) $p[0], (float) $p[1], (int) $p[2], (int) $p[3], (int) $p[4]], $points)),
         ];
     }
 

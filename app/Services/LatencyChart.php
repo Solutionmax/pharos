@@ -48,15 +48,21 @@ class LatencyChart
         $limit = $style === self::BARS && $limit > 0 ? $limit : null;
         $interval = max(1, (int) ($component->check->interval_seconds ?? 60));
 
-        $history = $this->history->for($component, $range, $limit);
-        $chart = [
-            'style' => $style,
-            'range' => $range,
-            'empty' => $history['checks'] === 0,
-            'hint' => $style === self::BARS
-                ? $component->name.' · '.__('checked every :interval', ['interval' => CarbonInterval::seconds($interval)->cascade()->forHumans()])
-                : __('Last 24 hours'),
-        ];
+        return self::draw($this->history->for($component, $range, $limit), $style, $component->name, $style === self::BARS
+            ? $component->name.' · '.__('checked every :interval', ['interval' => CarbonInterval::seconds($interval)->cascade()->forHumans()])
+            : __('Last 24 hours'), $interval, $limit);
+    }
+
+    /**
+     * The chart of any history in the shape of LatencyHistory, also one measured elsewhere.
+     *
+     * @param  array<string, mixed>  $history
+     * @return array<string, mixed> 'empty' => true (with style, range and hint only) when nothing was measured
+     */
+    public static function draw(array $history, string $style, string $name, string $hint, int $interval, ?int $limit = null): array
+    {
+        $range = $history['range'];
+        $chart = ['style' => $style, 'range' => $range, 'empty' => $history['checks'] === 0, 'hint' => $hint];
         if ($chart['empty']) {
             return $chart;
         }
@@ -73,7 +79,7 @@ class LatencyChart
 
         $chart += [
             'figures' => self::figures($history, $limit, $interval, $now, $zone),
-            'label' => $component->name.', '.self::rangeLabel($range).'. '.__('Response time in milliseconds. Gaps mean no measurements.'),
+            'label' => $name.', '.self::rangeLabel($range).'. '.__('Response time in milliseconds. Gaps mean no measurements.'),
             'yTicks' => array_map(fn (int $value) => ['y' => self::y($value, $top), 'label' => number_format($value)], range(0, $top, $tick)),
             'xTicks' => self::timeTicks($history['start'], $history['end'], $range, $zone),
             'limit' => $limit === null ? null : [

@@ -20,6 +20,9 @@ class RemoteBackup
     /** The names BackupArchive gives, encrypted or not: how our backups are told from other files. */
     private const FILE_NAME = '/^pharos-\d{8}-\d{6}-[0-9a-f]{16}\.zip(\.enc)?$/D';
 
+    /** For counting and cleaning up after a backup. */
+    private const TIDY_SECONDS = 60;
+
     /** Hears how many bytes of the current transfer are over the line; only set while a backup runs. */
     private ?\Closure $moved = null;
 
@@ -134,7 +137,8 @@ class RemoteBackup
             }
             $destination->update(['last_success_at' => now(), 'last_error' => null]);
             $this->moved = null;
-            $this->count($destination);
+            $run->landed($name);
+            $this->tidy($destination, $run);
             $run->finish();
 
             return true;
@@ -164,25 +168,65 @@ class RemoteBackup
     }
 
     /**
-     * How many backups lie at the destination and how large they are together. Read there,
-     * not added up here: older ones and those cleaned up by hand count as they are. The
-     * backup is in already, so a destination that does not allow listing only leaves this empty.
+     * After a backup that is in and checked: older ones past their term go, and what is left is
+     * counted. Both are read there, not added up here, so backups from before and those cleaned up
+     * by hand count as they are. The backup is safe by now: nothing here can turn it into a failure.
      */
-    private function count(BackupDestination $destination): void
+    private function tidy(BackupDestination $destination, BackupRun $run): void
     {
         try {
-            $count = $bytes = 0;
-            foreach ($this->filesystem($destination, deadline: microtime(true) + 30)->listContents('') as $file) {
-                if ($file instanceof FileAttributes && preg_match(self::FILE_NAME, basename($file->path()))) {
-                    $count++;
-                    $bytes += (int) $file->fileSize();
-                }
+            $until = microtime(true) + self::TIDY_SECONDS;
+            $fs = $this->filesystem($destination, deadline: $until);
+            $there = self::backups($fs);
+            if ($expired = BackupRetention::expired($destination, array_keys($there))) {
+                $tried = $this->remove($fs, $expired, $destination, $until - 10);
+                // SFTP does not say whether a file went, so look again.
+                $there = self::backups($fs);
+                $refused = array_intersect($tried, array_keys($there)) !== [];
+                $run->tidied(array_values(array_diff($tried, array_keys($there))), $refused ? count(array_intersect($expired, array_keys($there))) : 0);
             }
-            $destination->update(['stored_count' => $count, 'stored_bytes' => $bytes]);
+            $destination->update(['stored_count' => count($there), 'stored_bytes' => array_sum($there), 'stored_dates' => array_values(array_filter(array_map(BackupRetention::madeAt(...), array_keys($there))))]);
         } catch (\Throwable $e) {
             Log::info('Backups at the destination could not be counted.', ['destination' => $destination->id, 'error' => BackupFailureReason::details($e, self::secrets($destination))]);
-            rescue(fn () => $destination->update(['stored_count' => null, 'stored_bytes' => null]));
+            rescue(fn () => $destination->update(['stored_count' => null, 'stored_bytes' => null, 'stored_dates' => null]));
         }
+    }
+
+    /** @return array<string, int> name => bytes of the backups there, whoever made them */
+    private static function backups(Filesystem $fs): array
+    {
+        $there = [];
+        foreach ($fs->listContents('') as $file) {
+            if ($file instanceof FileAttributes && preg_match(self::FILE_NAME, basename($file->path()))) {
+                $there[basename($file->path())] = (int) $file->fileSize();
+            }
+        }
+
+        return $there;
+    }
+
+    /**
+     * @param  list<string>  $names
+     * @return list<string> the ones it got to
+     */
+    private function remove(Filesystem $fs, array $names, BackupDestination $destination, float $until): array
+    {
+        $tried = [];
+        foreach ($names as $name) {
+            if (microtime(true) >= $until) {
+                break;
+            }
+            $tried[] = $name;
+            try {
+                $fs->delete($name);
+            } catch (\Throwable $e) {
+                // The next one would get the same answer.
+                Log::warning('An old backup could not be removed.', ['destination' => $destination->id, 'error' => BackupFailureReason::details($e, self::secrets($destination))]);
+                break;
+            }
+        }
+
+        return $tried;
     }
 
     /**

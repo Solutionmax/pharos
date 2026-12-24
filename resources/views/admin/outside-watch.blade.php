@@ -2,6 +2,10 @@
 @section('title', __('Outside watch'))
 @push('head-assets')
 <link rel="stylesheet" href="{{ asset('assets/pharos-branding.css') }}?v={{ @filemtime(public_path('assets/pharos-branding.css')) }}">
+@if ($response)
+<link rel="stylesheet" href="{{ asset('assets/pharos-chart.css') }}?v={{ @filemtime(public_path('assets/pharos-chart.css')) }}">
+<script @nonce defer src="{{ asset('assets/pharos-chart.js') }}?v={{ @filemtime(public_path('assets/pharos-chart.js')) }}"></script>
+@endif
 @endpush
 @section('content')
 @php
@@ -145,4 +149,7 @@
     </div>
   </div>
 </section>
+@if ($response)
+  <div class="ow-response">@include('partials.latency-chart', ['drawn' => $response])</div>
+@endif
 @endsection

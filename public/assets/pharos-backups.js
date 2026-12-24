@@ -114,6 +114,28 @@
     var el = form.closest('.bk');
     follow(el, JSON.parse(el.dataset.start), fetch(form.action, {method: 'POST', credentials: 'same-origin', headers: {Accept: 'application/json'}, body: new FormData(form)}));
   });
+  // How long backups stay: the choice opens under the facts and says what it would do.
+  function choose(el, open) {
+    var form = one(el, 'ask');
+    if (!open) form.reset();
+    explain(form);
+    form.hidden = !open;
+    one(el, 'keep').setAttribute('aria-expanded', String(open));
+  }
+  function explain(form) {
+    var on = form.querySelector('[name=keep_days]:checked');
+    form.querySelector('.bk-ask-text').textContent = on.dataset.text;
+    form.querySelector('.bk-ask-now').textContent = on.dataset.now;
+    form.querySelector('.check').hidden = on.value === '0';
+  }
+  document.addEventListener('change', function (event) {
+    if (event.target.name === 'keep_days' && event.target.closest('.bk-ask')) explain(event.target.form);
+  });
+  document.addEventListener('click', function (event) {
+    var keep = event.target.closest('.bk-keep'), cancel = event.target.closest('.bk-cancel');
+    if (keep) choose(keep.closest('.bk'), keep.getAttribute('aria-expanded') !== 'true');
+    if (cancel) { choose(cancel.closest('.bk'), false); one(cancel.closest('.bk'), 'keep').focus(); }
+  });
   document.addEventListener('click', function (event) {
     var more = event.target.closest('.bk-more'), span = event.target.closest('.bk-strip span');
     if (more) {

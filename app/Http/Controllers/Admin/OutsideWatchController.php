@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\LatencyChart;
+use App\Services\LatencyHistory;
 use App\Services\License;
 use App\Services\OutsideWatch;
 use App\Support\LicencePlan;
@@ -12,11 +14,15 @@ class OutsideWatchController extends Controller
 {
     public function index(OutsideWatch $watch, License $license)
     {
+        $seen = $watch->seen();
+
         return view('admin.outside-watch', [
             'address' => $watch->address(),
             'watch' => $watch->status(),
             'ours' => $watch->isOurs(),
             'plan' => LicencePlan::read($license),
+            'response' => $seen === null ? null : LatencyChart::draw(LatencyHistory::ofPoints($seen['points']), LatencyChart::BARS, $seen['page'],
+                $seen['page'].' · '.__('opened every minute from :place', ['place' => $seen['location']]), 60),
         ]);
     }
 

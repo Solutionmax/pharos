@@ -137,7 +137,7 @@ After every check run (`php artisan pharos:check`) that finished, Pharos sends o
 
 The screen shows when the last check in was, what the receiver answered and how long that took, and the menu entry gets a dot when a check in failed or the scheduler has gone quiet. **No recent run** means the scheduler has not finished a run in the last five minutes, so look there first. **Check in now** sends one straight away, at most six times a minute. The receiver cannot tell it from a run, so it starts counting again from there. **Turn off** stops the check ins; pause the watch at the other end first, or it reports that this server went quiet.
 
-The makers of Pharos run such a service too, also called [Outside watch](https://pharosstatus.app/outside-watch): a paid service, included with Supported and Commercial. It also opens your status page from outside every minute and warns before its certificate expires. The screen offers it with its price; set `PHAROS_WATCH_ORDER_URL=` (empty) in `.env` to take that offer out. The address field stays and works with any service.
+The makers of Pharos run such a service too, also called [Outside watch](https://pharosstatus.app/outside-watch): a paid service, included with Supported and Commercial. It also opens your status page from outside every minute and warns before its certificate expires. The screen offers it with its price; set `PHAROS_WATCH_ORDER_URL=` (empty) in `.env` to take that offer out. The address field stays and works with any service. With an address of ours the screen also shows how fast your page answered in the last 24 hours, as the watch measured it from outside. Pharos asks for those times when you open the screen, at most once a minute; asking does not count as a check in.
 
 The address must use HTTPS and be on the public internet, and it is vetted and pinned again at every check in; the internal hosts list for single sign on opens nothing here. Anyone who knows the address can check in for you, so Pharos treats it as a secret: it is stored encrypted with APP_KEY, only installation administrators see it, the audit log records that it changed but not what it is, and it is never written to the server log. After APP_KEY changed, set the address again.
 
@@ -157,7 +157,13 @@ For every destination the card shows:
 - **The last 30 nights**: one bar per night, red when the nightly backup failed. Hover or tap a bar for its details.
 - **History**: every backup of the last 90 days with its size, how long it took and the reason when it failed. The list starts with the first backup after the update to 1.6 and goes when you remove the destination.
 
-Pharos does not remove old backups; clean them up at the destination itself, or let the storage expire them.
+**Keep** decides how long backups stay at a destination: 7, 14, 30 or 90 days, or everything. A new destination starts at 30 days; one from before 1.6 keeps everything until you choose.
+
+- Old backups go only after a new one has arrived and was checked. A failed backup removes nothing.
+- The 7 newest always stay, however old they are.
+- Pharos removes the backups it made since you chose a term. **Also clean up the backups that are there already** adds every older file in that folder named like a Pharos backup. Leave it off when another Pharos uses the same folder: the file names do not say which installation made them.
+- The user or key needs the right to delete files. Without it the backup still counts, and the card says that old ones could not be removed.
+- At most 200 old backups go at a time; the rest follows after the next backup.
 
 ### Fallback copy of the public pages
 

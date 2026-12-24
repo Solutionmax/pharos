@@ -23,7 +23,7 @@ class BackupOverview
 
     /**
      * @param  bool  $fresh  the answer to Back up now: a good result is shown once, a failure stays
-     * @return array{current: ?BackupRun, panel: ?BackupRun, runs: Collection<int, BackupRun>, failed: int, last: array{tone: string, text: string}, stored: ?int, storedBytes: string, never: bool, next: string, nights: list<array{tone: string, text: string}>, sentence: string, error: ?string}
+     * @return array{current: ?BackupRun, panel: ?BackupRun, runs: Collection<int, BackupRun>, failed: int, last: array{tone: string, text: string}, stored: ?int, storedBytes: string, never: bool, next: string, nights: list<array{tone: string, text: string}>, sentence: string, error: ?string, notRemoved: int}
      */
     public static function of(BackupDestination $destination, bool $fresh = false): array
     {
@@ -54,6 +54,8 @@ class BackupOverview
             'nights' => $nights,
             'sentence' => $sentence ?? ($never ? __('Nothing has gone to this destination yet. Wait for the next backup, or start one now.') : __('Every night shows up here from now on.')),
             'error' => $error,
+            // The last backup that arrived says how the cleaning up went; it stays until the next one.
+            'notRemoved' => $latest?->arrived() ? $latest->not_removed : 0,
         ];
     }
 

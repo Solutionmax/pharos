@@ -4,14 +4,15 @@
      The page that includes this loads pharos-chart.css and pharos-chart.js itself, outside the part
      of the status page that refreshes: nothing in here may differ between two identical renders. --}}
 @php
-  $chart = app(\App\Services\LatencyChart::class)->build($component, $style ?? \App\Services\LatencyChart::BAND, $range ?? null, $limit ?? null);
+  // $drawn: a chart that is ready, of times measured elsewhere. It has one range.
+  $chart = $drawn ?? app(\App\Services\LatencyChart::class)->build($component, $style ?? \App\Services\LatencyChart::BAND, $range ?? null, $limit ?? null);
   $isBars = $chart['style'] === \App\Services\LatencyChart::BARS;
 @endphp
 <div class="panel latency-chart" @if ($isBars) id="response-time" @endif>
   <div class="panel-hd rt-hd">
     <h3>{{ __('Response time') }}</h3>
     <span class="hint">{{ $chart['hint'] }}</span>
-    @if ($isBars)
+    @if ($isBars && ! isset($drawn))
       <nav class="seg" aria-label="{{ __('Period') }}">
         @foreach (\App\Services\LatencyChart::rangeNames() as $key => $name)
           <a href="{{ \App\Services\PageUrls::route('admin.components.edit', ['component' => $component, 'range' => $key]) }}#response-time"@if ($key === $chart['range']) aria-current="page"@endif>{{ $name }}</a>

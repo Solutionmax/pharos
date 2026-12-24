@@ -13,6 +13,9 @@ class BackupRun extends Model
     /** How long the list of a destination looks back. */
     public const KEEP_DAYS = 90;
 
+    /** Rows stay longer than the list shows them: a run knows the name of its backup, and that is how it is removed. */
+    private const FORGET_DAYS = 120;
+
     /** The lock of RemoteBackup lasts this long: a run without an end after it was cut off. */
     public const MAX_SECONDS = 600;
 
@@ -21,13 +24,13 @@ class BackupRun extends Model
 
     protected $guarded = [];
 
-    protected $casts = ['nightly' => 'boolean', 'encrypted' => 'boolean', 'bytes_done' => 'integer', 'bytes_total' => 'integer', 'started_at' => LocalTime::class, 'finished_at' => LocalTime::class];
+    protected $casts = ['nightly' => 'boolean', 'encrypted' => 'boolean', 'bytes_done' => 'integer', 'bytes_total' => 'integer', 'removed' => 'integer', 'not_removed' => 'integer', 'started_at' => LocalTime::class, 'finished_at' => LocalTime::class, 'removed_at' => LocalTime::class];
 
     private float $told = 0;
 
     public static function begin(BackupDestination $destination, bool $nightly, bool $encrypted): self
     {
-        self::where('started_at', '<', now()->subDays(self::KEEP_DAYS))->delete();
+        self::where('started_at', '<', now()->subDays(self::FORGET_DAYS))->delete();
 
         return self::create(['backup_destination_id' => $destination->getKey(), 'nightly' => $nightly, 'encrypted' => $encrypted, 'step' => 'archive', 'started_at' => now()]);
     }
@@ -64,6 +67,19 @@ class BackupRun extends Model
         $this->tell(['bytes_done' => min($bytes, $this->bytes_total ?? $bytes)]);
     }
 
+    /** The backup is at the destination, checked, under this name. */
+    public function landed(string $file): void
+    {
+        $this->tell(['file' => $file]);
+    }
+
+    /** @param list<string> $gone the older backups this run removed; $left would not go */
+    public function tidied(array $gone, int $left): void
+    {
+        $this->tell(['removed' => count($gone), 'not_removed' => $left]);
+        rescue(fn () => self::where('backup_destination_id', $this->backup_destination_id)->whereIn('file', $gone)->update(['removed_at' => now()]));
+    }
+
     public function finish(?string $error = null): void
     {
         $this->tell(['finished_at' => now(), 'error' => $error] + ($error === null ? ['bytes_done' => $this->bytes_total ?? 0] : []));
@@ -87,6 +103,12 @@ class BackupRun extends Model
         $seconds = (int) max(1, round($this->started_at->diffInSeconds($this->finished_at ?? $this->started_at, true)));
 
         return $seconds < 100 ? __(':n s', ['n' => $seconds]) : __(':n min', ['n' => (int) round($seconds / 60)]);
+    }
+
+    /** How old the backup was when it was removed. */
+    public function lasted(): int
+    {
+        return (int) $this->started_at->diffInDays($this->removed_at ?? now(), true);
     }
 
     /** @return array<string, string> step => name; without a passphrase nothing is encrypted */

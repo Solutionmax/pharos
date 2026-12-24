@@ -29,12 +29,26 @@
       <div><dt>{{ __('Backups there') }}</dt>@if ($o['stored'] === null)<dd class="later">{{ $o['runs']->count() > $o['failed'] ? __('Could not be counted') : __('Counted with the next backup') }}</dd>@else<dd>{{ $o['stored'] }}</dd>@endif</div>
       @if ($o['stored'] !== null)<div><dt>{{ __('Together') }}</dt><dd>{{ $o['storedBytes'] }}</dd></div>@endif
       <div><dt>{{ __('Next one') }}</dt><dd>{{ $o['next'] }}</dd></div>
+      <div><dt>{{ __('Keep') }}</dt><dd><button type="button" class="bk-keep" aria-expanded="false" aria-controls="bk-{{ $destination->getKey() }}-keep">{{ \App\Services\BackupRetention::label((int) $destination->keep_days) }}</button></dd></div>
     </dl>
+    @php
+      $choices = \App\Services\BackupRetention::choices($destination);
+      $chosen = $destination->keep_days ?? \App\Services\BackupRetention::ADVISED;
+      $at = collect($choices)->firstWhere('days', $chosen) ?? $choices[0];
+    @endphp
+    <form method="post" class="bk-ask" id="bk-{{ $destination->getKey() }}-keep" action="{{ route('admin.backup-destinations.keep', $destination) }}" hidden>
+      @csrf @method('PUT')
+      @include('admin.partials.backup-days', ['legend' => __('How long should backups stay at this destination?')])
+      <p class="bk-ask-text" aria-live="polite">{{ $at['text'] }}</p>
+      <label class="check"><input type="checkbox" name="older" value="1" @checked($destination->keep_older)><span><span>{{ __('Also clean up the backups that are there already') }}</span><small><span class="bk-ask-now">{{ $at['now'] }}</span> {{ __('Leave this off when another Pharos uses the same folder.') }}</small></span></label>
+      <div class="op-acts"><button class="btn op-sm">{{ __('Save') }}</button><button class="btn ghost op-sm bk-cancel" type="button">{{ __('Cancel') }}</button></div>
+    </form>
     <div>
       <div class="bk-strip" role="img" aria-label="{{ $o['sentence'] }}">@foreach ($o['nights'] as $night)<span class="{{ $night['tone'] }}" data-read="{{ $night['text'] }}"><i></i></span>@endforeach</div>
       <p class="bk-read" data-rest="{{ $o['sentence'] }}">{{ $o['sentence'] }}</p>
     </div>
     @if ($o['error'])<p class="errors">{{ $o['error'] }}</p>@endif
+    @if ($o['notRemoved'])<p class="bk-left"><i aria-hidden="true"></i><span>{{ __('The last backup arrived, but the destination did not let Pharos remove old backups (:n). Allow this user to delete files there, or clean them up yourself.', ['n' => $o['notRemoved']]) }}</span></p>@endif
     <div class="bk-run {{ $state }}" @if ($run === null) hidden @endif>
       <div class="bk-run-hd"><b class="bk-title" aria-live="polite">{{ $title }}</b><span class="bk-time">{{ sprintf('%d:%02d', intdiv($now['seconds'], 60), $now['seconds'] % 60) }}</span></div>
       <div class="bk-track n{{ count($now['names']) }}" role="progressbar" aria-label="{{ __('Backup') }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $state === 'ok' ? 100 : $now['percent'] }}">
@@ -45,7 +59,7 @@
       </div>
       <ol class="bk-steps n{{ count($now['names']) }}">@foreach ($now['names'] as $i => $name)<li @class(['at' => $i === $now['step'] && $state !== 'ok'])>{{ $name }}</li>@endforeach</ol>
       <p class="bk-note" data-note="{{ __('You can leave this page. The backup goes on, and the result is here when you come back.') }}">{{ match ($state) {
-        'ok' => \App\Services\StatusTimeline::sentence(__(':size in :time. The copy at the destination is the same as the archive.', ['size' => \App\Support\Bytes::human((int) $run->bytes_total), 'time' => $run->took()])),
+        'ok' => \App\Services\StatusTimeline::sentence(__(':size in :time. The copy at the destination is the same as the archive.', ['size' => \App\Support\Bytes::human((int) $run->bytes_total), 'time' => $run->took()])).($run->removed ? ' '.__('Old backups removed: :n.', ['n' => $run->removed]) : ''),
         'bad' => $run->reason(),
         default => __('You can leave this page. The backup goes on, and the result is here when you come back.'),
       } }}</p>
@@ -74,10 +88,10 @@
     <details class="beta-disclosure bk-all"><summary>{{ __('History') }}<span class="bk-count">{{ $o['failed'] ? __(':ok delivered, :failed failed', ['ok' => $o['runs']->count() - $o['failed'], 'failed' => $o['failed']]) : __(':ok delivered', ['ok' => $o['runs']->count()]) }}</span><span class="beta-chevron" aria-hidden="true">⌄</span></summary>
       <div class="bk-scroll"><table class="bk-table"><thead><tr><th scope="col">{{ __('When') }}</th><th scope="col">{{ __('Started') }}</th><th scope="col" class="n">{{ __('Size') }}</th><th scope="col" class="n">{{ __('Took') }}</th><th scope="col">{{ __('Result') }}</th></tr></thead><tbody>
         @foreach ($o['runs'] as $row)
-          <tr @class(['bad' => ! $row->arrived(), 'new' => $state === 'ok' && $row->is($run)])><td>{{ $row->started_at->translatedFormat('D j M, H:i') }}</td><td>{{ $row->nightly ? __('Nightly') : __('By hand') }}</td><td class="n">{{ $row->arrived() ? \App\Support\Bytes::human((int) $row->bytes_total) : '' }}</td><td class="n">{{ $row->arrived() ? $row->took() : '' }}</td><td class="res"><i aria-hidden="true"></i>@if ($row->arrived())<span class="wide">{{ __('Delivered and checked') }}</span><span class="slim">{{ __('Delivered') }}</span>@else{{ $row->reason() }}@endif</td></tr>
+          <tr @class(['bad' => ! $row->arrived(), 'gone' => $row->removed_at !== null, 'new' => $state === 'ok' && $row->is($run)])><td>{{ $row->started_at->translatedFormat('D j M, H:i') }}</td><td>{{ $row->nightly ? __('Nightly') : __('By hand') }}</td><td class="n">{{ $row->arrived() ? \App\Support\Bytes::human((int) $row->bytes_total) : '' }}</td><td class="n">{{ $row->arrived() ? $row->took() : '' }}</td><td class="res"><i aria-hidden="true"></i>@if ($row->removed_at)<span class="wide">{{ __('Removed after :n days', ['n' => $row->lasted()]) }}</span><span class="slim">{{ __('Removed') }}</span>@elseif ($row->arrived())<span class="wide">{{ __('Delivered and checked') }}</span><span class="slim">{{ __('Delivered') }}</span>@else{{ $row->reason() }}@endif</td></tr>
         @endforeach
       </tbody></table></div>
-      <p class="op-dim bk-foot"><button class="linkbtn bk-more" type="button" hidden>{{ __('Show all :n', ['n' => $o['runs']->count()]) }}</button> <span>{{ __('Pharos does not remove old backups. Clean them up at the destination itself.') }}</span></p>
+      <p class="op-dim bk-foot"><button class="linkbtn bk-more" type="button" hidden>{{ __('Show all :n', ['n' => $o['runs']->count()]) }}</button> <span>{{ $destination->keep_days ? __('Pharos removes its backups older than :days days after the next good one. The :newest newest always stay.', ['days' => $destination->keep_days, 'newest' => \App\Services\BackupRetention::NEWEST]) : __('Pharos does not remove old backups. Choose above how long to keep them, or clean them up at the destination itself.') }}</span></p>
     </details>
   @endif
 </article>

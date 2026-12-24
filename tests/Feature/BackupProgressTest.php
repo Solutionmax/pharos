@@ -307,7 +307,7 @@ class BackupProgressTest extends TestCase
     {
         $this->storage();
         $d = $this->destination();
-        $this->past($d, '2026-09-01 02:45:00');
+        $this->past($d, '2026-08-01 02:45:00');
 
         $this->artisan('pharos:backup-remote')->assertSuccessful();
 
