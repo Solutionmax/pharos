@@ -13,7 +13,7 @@ class BoundedSftpAdapter extends SftpAdapter
 {
     private PathPrefixer $boundedPrefix;
 
-    public function __construct(private ConnectionProvider $boundedProvider, string $root, private int $maxBytes, private float $deadline)
+    public function __construct(private ConnectionProvider $boundedProvider, string $root, private int $maxBytes, private float $deadline, private ?\Closure $moved = null)
     {
         parent::__construct($boundedProvider, $root);
         $this->boundedPrefix = new PathPrefixer($root);
@@ -25,6 +25,13 @@ class BoundedSftpAdapter extends SftpAdapter
             throw new \RuntimeException('Remote response exceeds verification size.');
         }if (microtime(true) >= $this->deadline) {
             throw new \RuntimeException('Remote transfer budget expired.');
+        }
+    }
+
+    private function moved(int $bytes): void
+    {
+        if ($this->moved) {
+            ($this->moved)($bytes);
         }
     }
 
@@ -47,6 +54,7 @@ class BoundedSftpAdapter extends SftpAdapter
             $ok = $connection->get($this->boundedPrefix->prefixPath($path), function (string $chunk) use ($stream, &$bytes): void {
                 $bytes += strlen($chunk);
                 $this->guard($bytes);
+                $this->moved($bytes);
                 if (fwrite($stream, $chunk) !== strlen($chunk)) {
                     throw new \RuntimeException('Could not verify remote data.');
                 }
@@ -93,7 +101,10 @@ class BoundedSftpAdapter extends SftpAdapter
         $connection = $this->connection();
         $this->createDirectory(dirname($path), new Config(['visibility' => $visibility]));
         $this->guard();
-        $ok = $connection->put($this->boundedPrefix->prefixPath($path), $contents, SFTP::SOURCE_STRING, -1, -1, fn ($bytes) => $this->guard((int) $bytes));
+        $ok = $connection->put($this->boundedPrefix->prefixPath($path), $contents, SFTP::SOURCE_STRING, -1, -1, function ($bytes): void {
+            $this->guard((int) $bytes);
+            $this->moved((int) $bytes);
+        });
         $this->guard();
         if ($ok === false) {
             throw new \RuntimeException('Could not deliver remote data.');

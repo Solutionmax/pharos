@@ -1,5 +1,6 @@
 <?php
 
+use App\Console\Commands\RunRemoteBackups;
 use App\Models\CheckResult;
 use App\Models\PasskeyChallenge;
 use App\Models\ProbeJob;
@@ -51,7 +52,7 @@ Schedule::call(function () {
 Schedule::call(function (): void {
     app(Heartbeat::class)->send();
 })->hourly()->name('heartbeat');
-Schedule::command('pharos:backup-remote')->dailyAt('02:45')->withoutOverlapping(20);
+Schedule::command('pharos:backup-remote')->dailyAt(RunRemoteBackups::DAILY_AT)->withoutOverlapping(20);
 
 Schedule::call(fn () => PasskeyChallenge::where('expires_at', '<', now()->subDay())->delete())->daily()->name('prune-passkey-challenges');
 

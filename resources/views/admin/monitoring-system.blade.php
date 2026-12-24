@@ -1,5 +1,9 @@
 @extends('layouts.admin')
 @section('title', __('Scheduler and backups'))
+@push('head-assets')
+<link rel="stylesheet" href="{{ asset('assets/pharos-backups.css') }}?v={{ @filemtime(public_path('assets/pharos-backups.css')) }}">
+<script @nonce defer src="{{ asset('assets/pharos-backups.js') }}?v={{ @filemtime(public_path('assets/pharos-backups.js')) }}"></script>
+@endpush
 @section('content')
 @include('partials.pagehead', ['crumbs' => ['Scheduler and backups'], 'crumbScope' => 'installation', 'title' => __('Scheduler and backups')])
 <div class="op-cols">
@@ -13,8 +17,14 @@
       <header><h3>{{ __('Remote backups') }}</h3><span class="hint">{{ $destinations->count() }}</span></header>
       <div class="bd beta-form">
         <p class="op-dim">{{ __('Daily backups include a consistent database snapshot, application files and uploaded files, and with a backup passphrase also the environment file (.env). Destinations receive private archives and each upload is downloaded to verify its checksum. Keep remote storage private.') }}</p>
-        <section class="backup-passphrase" aria-labelledby="backup-passphrase-title">
-          <div class="op-acts"><h3 id="backup-passphrase-title">{{ __('Backup passphrase') }}</h3><span class="op-pill {{ $passphraseSet ? 'st-ok' : 'st-off' }}">{{ $passphraseSet ? __('Archives encrypted') : __('Not encrypted') }}</span></div>
+        @forelse ($destinations as $destination)
+          @include('admin.partials.backup-destination', ['o' => $overviews[$destination->getKey()], 'isFallback' => $fallbackId === $destination->getKey()])
+        @empty
+          <div class="op-empty"><b>{{ __('No backup destinations yet') }}</b><span>{{ __('Choose S3 or SFTP below to store a verified copy off this server.') }}</span></div>
+        @endforelse
+        <details class="beta-disclosure bk-pass" @if (! $passphraseSet || $errors->has('passphrase')) open @endif>
+          <summary>{{ __('Backup passphrase') }}<span class="bk-state"><i class="{{ $passphraseSet ? 'ok' : 'bad' }}" aria-hidden="true"></i>{{ $passphraseSet ? __('Archives encrypted') : __('Not encrypted') }}</span><span class="beta-chevron" aria-hidden="true">⌄</span></summary>
+          <div class="backup-passphrase">
           @if ($passphraseSet)
             <p class="op-dim">{{ __('Remote archives are encrypted with this passphrase (Argon2id, XChaCha20 Poly1305) and include .env with APP_KEY. Only the passphrase opens them: keep a copy somewhere other than this server.') }}</p>
           @else
@@ -38,34 +48,8 @@
               @csrf @method('DELETE')<button class="btn danger op-sm">{{ __('Remove passphrase') }}</button>
             </form>
           @endif
-        </section>
-        @forelse ($destinations as $destination)
-          <article class="backup-destination">
-            <div class="op-acts"><h3>{{ $destination->name }}</h3><span class="op-pill">{{ strtoupper($destination->driver) }}</span></div>
-            <p class="op-dim">{{ __('Last success') }}: {{ $destination->last_success_at?->diffForHumans() ?? __('Never') }}</p>
-            @if ($destination->last_error)<p class="errors">{{ $destination->last_error }}</p>@endif
-            @if ($destination->tested_at)
-              <p class="dest-test {{ $destination->test_error ? 'bad' : 'ok' }}"><i aria-hidden="true"></i><span>
-                @if ($destination->test_error)
-                  <b>{{ __('Test failed, :time.', ['time' => $destination->tested_at->format('H:i')]) }}</b> {{ $destination->test_error }}
-                @else
-                  <b>{{ __('Test passed, :time.', ['time' => $destination->tested_at->format('H:i')]) }}</b> {{ __('Connected, wrote and removed a 1 KB test file in :seconds s.', ['seconds' => number_format(($destination->test_ms ?? 0) / 1000, 1)]) }}
-                @endif
-              </span></p>
-            @endif
-            @php $isFallback = $fallbackId !== null && $fallbackId === $destination->getKey(); @endphp
-            @if ($isFallback)<p class="op-dim"><b>{{ __('Used for the fallback copy. Backups do not go here.') }}</b></p>@endif
-            <div class="op-acts">
-              @unless ($isFallback)
-                <form method="post" action="{{ route('admin.backup-destinations.run', $destination) }}">@csrf<button class="btn op-sm">{{ __('Back up now') }}</button></form>
-              @endunless
-              <form method="post" action="{{ route('admin.backup-destinations.test', $destination) }}">@csrf<button class="btn ghost op-sm">{{ __('Test') }}</button></form>
-              <form method="post" action="{{ route('admin.backup-destinations.destroy', $destination) }}">@csrf @method('DELETE')<button class="btn danger op-sm">{{ __('Remove destination') }}</button></form>
-            </div>
-          </article>
-        @empty
-          <div class="op-empty"><b>{{ __('No backup destinations yet') }}</b><span>{{ __('Choose S3 or SFTP below to store a verified copy off this server.') }}</span></div>
-        @endforelse
+          </div>
+        </details>
         @foreach (['s3' => __('S3 destination'), 'sftp' => __('SFTP destination')] as $driver => $label)
           <details class="beta-disclosure" @if(old('driver') === $driver) open @endif>
             <summary><span class="op-pill">{{ strtoupper($driver) }}</span>{{ $label }}<span class="beta-chevron" aria-hidden="true">⌄</span></summary>

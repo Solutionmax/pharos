@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\BackupDestination;
 use App\Models\Setting;
+use App\Services\BackupOverview;
 use App\Services\BackupPassphrase;
 use App\Services\FallbackCopy;
 use App\Services\OutsideWatch;
@@ -17,7 +18,9 @@ class MonitoringSystemController extends Controller
 {
     public function index(OutsideWatch $watch)
     {
-        return view('admin.monitoring-system', ['destinations' => BackupDestination::orderBy('name')->get(), 'webEnabled' => Setting::get('cron.web_enabled') === '1', 'cronConfigured' => strlen((string) config('monitoring.web_cron_token')) >= 32, 'passphraseSet' => BackupPassphrase::isSet(), 'fallbackId' => FallbackCopy::destination()?->getKey(), 'watch' => $watch->status()['state']]);
+        $destinations = BackupDestination::orderBy('name')->get();
+
+        return view('admin.monitoring-system', ['destinations' => $destinations, 'overviews' => $destinations->mapWithKeys(fn (BackupDestination $d) => [$d->getKey() => BackupOverview::of($d)]), 'webEnabled' => Setting::get('cron.web_enabled') === '1', 'cronConfigured' => strlen((string) config('monitoring.web_cron_token')) >= 32, 'passphraseSet' => BackupPassphrase::isSet(), 'fallbackId' => FallbackCopy::destination()?->getKey(), 'watch' => $watch->status()['state']]);
     }
 
     /**
@@ -92,15 +95,40 @@ class MonitoringSystemController extends Controller
         return back()->with('status', __('Backup destination saved.'));
     }
 
-    public function run(BackupDestination $destination, RemoteBackup $backup)
+    /** With the script the screen follows the backup and gets the new card as the answer; without it, as ever, a redirect. */
+    public function run(Request $r, BackupDestination $destination, RemoteBackup $backup)
     {
         if (FallbackCopy::holds($destination)) {
             return back()->withErrors(['destination' => __('Used for the fallback copy. Backups do not go here.')]);
         }
 
-        return $backup->run($destination)
+        // The backup goes on when the reader leaves the page or a proxy stops waiting. Some hosts disable these two.
+        foreach (['ignore_user_abort' => true, 'set_time_limit' => 0] as $function => $value) {
+            if (function_exists($function)) {
+                $function($value);
+            }
+        }
+        $delivered = $backup->run($destination);
+        if ($r->expectsJson()) {
+            return $this->card($destination);
+        }
+
+        return $delivered
             ? back()->with('status', __('Backup delivered and verified.'))
             : back()->withErrors(['destination' => __('Backup failed. Review the destination status.')]);
+    }
+
+    /** Where a running backup is, or the finished card once it is done. */
+    public function progress(BackupDestination $destination)
+    {
+        $run = $destination->runs()->running()->latest('id')->first();
+
+        return $run ? response()->json(['running' => true] + $run->progress()) : $this->card($destination);
+    }
+
+    private function card(BackupDestination $destination)
+    {
+        return response()->json(['html' => view('admin.partials.backup-destination', ['destination' => $destination->refresh(), 'o' => BackupOverview::of($destination, fresh: true), 'isFallback' => FallbackCopy::holds($destination), 'passphraseSet' => BackupPassphrase::isSet()])->render()]);
     }
 
     public function test(BackupDestination $destination, RemoteBackup $backup)

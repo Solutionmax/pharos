@@ -3,18 +3,26 @@
 namespace App\Services;
 
 use App\Models\BackupDestination;
+use App\Models\BackupRun;
 use Aws\S3\S3Client;
 use GuzzleHttp\Client;
 use GuzzleHttp\Handler\CurlHandler;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use League\Flysystem\AwsS3V3\AwsS3V3Adapter;
+use League\Flysystem\FileAttributes;
 use League\Flysystem\Filesystem;
 use League\Flysystem\PhpseclibV3\SftpConnectionProvider;
 use Psr\Http\Message\RequestInterface;
 
 class RemoteBackup
 {
+    /** The names BackupArchive gives, encrypted or not: how our backups are told from other files. */
+    private const FILE_NAME = '/^pharos-\d{8}-\d{6}-[0-9a-f]{16}\.zip(\.enc)?$/D';
+
+    /** Hears how many bytes of the current transfer are over the line; only set while a backup runs. */
+    private ?\Closure $moved = null;
+
     public function __construct(private BackupArchive $archive, private SafeHttp $safe, private BackupCrypto $crypto = new BackupCrypto) {}
 
     public function filesystem(BackupDestination $destination, int $maxReadBytes = 16777216, ?float $deadline = null): Filesystem
@@ -29,14 +37,15 @@ class RemoteBackup
             }
             $ip = $allow ? $this->safe->resolveOwn($c['host']) : $this->safe->resolve($c['host']);
 
-            return new Filesystem(new BoundedSftpAdapter(new SftpConnectionProvider(host: $ip, username: $c['username'], password: $secret['password'], port: (int) ($c['port'] ?? 22), timeout: 20, maxTries: 1, hostFingerprint: $c['fingerprint']), $c['root'] ?? '/', $maxReadBytes, $deadline));
+            return new Filesystem(new BoundedSftpAdapter(new SftpConnectionProvider(host: $ip, username: $c['username'], password: $secret['password'], port: (int) ($c['port'] ?? 22), timeout: 20, maxTries: 1, hostFingerprint: $c['fingerprint']), $c['root'] ?? '/', $maxReadBytes, $deadline, $this->moved));
         }
         $endpoint = $c['endpoint'] ?? 'https://s3.'.($c['region'] ?? 'us-east-1').'.amazonaws.com';
         $parts = parse_url($endpoint);
         if (! is_array($parts) || strtolower($parts['scheme'] ?? '') !== 'https' || array_intersect(['user', 'pass', 'query', 'fragment'], array_keys($parts)) !== []) {
             throw new BackupFailed(__('Storage endpoint must use HTTPS without credentials or query strings.'));
         }
-        $handler = function (RequestInterface $request, array $options) use ($allow, $maxReadBytes, $deadline) {
+        $sent = 0; // a large archive goes up in several PUTs
+        $handler = function (RequestInterface $request, array $options) use ($allow, $maxReadBytes, $deadline, &$sent) {
             $url = (string) $request->getUri();
             if (! str_starts_with($url, 'https://')) {
                 throw new \RuntimeException('HTTPS storage required');
@@ -48,6 +57,16 @@ class RemoteBackup
             $options = array_replace($options, TransferLimits::options($request->getMethod() === 'GET' ? $maxReadBytes : 262144, 60, $deadline));
             $options['curl'][CURLOPT_RESOLVE] = [$host.':'.($request->getUri()->getPort() ?? 443).':'.$ip];
 
+            $moved = $this->moved;
+            $up = $request->getMethod() === 'PUT';
+            if ($moved && ($up || $request->getMethod() === 'GET')) {
+                $before = $sent;
+                $sent += $up ? (int) $request->getBody()->getSize() : 0;
+                $options['progress'] = function ($total, $received, $size, $uploaded) use ($moved, $up, $before): void {
+                    $moved($up ? $before + (int) $uploaded : (int) $received);
+                };
+            }
+
             return (new Client(['handler' => new CurlHandler]))->sendAsync($request, $options);
         };
         $client = new S3Client(['version' => 'latest', 'region' => $c['region'], 'endpoint' => $endpoint, 'use_path_style_endpoint' => true, 'credentials' => ['key' => $secret['key'], 'secret' => $secret['secret']], 'http_handler' => $handler, 'retries' => 0]);
@@ -55,13 +74,13 @@ class RemoteBackup
         return new Filesystem(new AwsS3V3Adapter($client, $c['bucket'], $c['prefix'] ?? ''));
     }
 
-    public function run(BackupDestination $destination): bool
+    public function run(BackupDestination $destination, bool $nightly = false): bool
     {
         // The callers say "skipped"; this only makes sure nothing slips through.
         if (FallbackCopy::holds($destination)) {
             return false;
         }
-        $lock = Cache::lock('pharos:remote-backup', 600);
+        $lock = Cache::lock('pharos:remote-backup', BackupRun::MAX_SECONDS);
         if (! $lock->get()) {
             // Said on the card: otherwise Back up now looks like it did nothing.
             $destination->update(['last_error' => __('Another backup is still running. Try again in a few minutes.')]);
@@ -72,12 +91,16 @@ class RemoteBackup
         $plain = null;
         $source = null;
         $returned = null;
+        $run = null;
         try {
             $destination->update(['last_attempt_at' => now(), 'last_error' => null]);
+            $run = BackupRun::begin($destination, $nightly, BackupPassphrase::isSet());
             try {
                 $passphrase = BackupPassphrase::get();
             } catch (\RuntimeException) {
-                $destination->update(['last_error' => __('Backup failed: the backup passphrase cannot be read. Set it again.')]);
+                $error = __('Backup failed: the backup passphrase cannot be read. Set it again.');
+                $destination->update(['last_error' => $error]);
+                $run->finish($error);
 
                 return false;
             }
@@ -87,6 +110,7 @@ class RemoteBackup
             $plain = $this->archive->create(includeEnv: $passphrase !== null);
             $path = $plain;
             if ($passphrase !== null) {
+                $run->step('encrypt');
                 $path = $plain.BackupCrypto::EXTENSION;
                 $this->crypto->encryptFile($plain, $path, $passphrase);
                 @unlink($plain);
@@ -95,10 +119,13 @@ class RemoteBackup
             if ($expectedBytes === false) {
                 throw new \RuntimeException('Archive size unavailable');
             }
+            $this->moved = $run->moved(...);
+            $run->step('upload', $expectedBytes);
             $fs = $this->filesystem($destination, $expectedBytes, $deadline);
             $name = basename($path);
             $source = fopen($path, 'rb');
             $fs->writeStream($name, $source, ['visibility' => 'private']);
+            $run->step('check', $expectedBytes);
             $returned = $fs->readStream($name);
             $hash = hash_init('sha256');
             hash_update_stream($hash, $returned);
@@ -106,6 +133,9 @@ class RemoteBackup
                 throw new BackupFailed(__('The copy read back from the destination does not match the archive.'));
             }
             $destination->update(['last_success_at' => now(), 'last_error' => null]);
+            $this->moved = null;
+            $this->count($destination);
+            $run->finish();
 
             return true;
         } catch (\Throwable $e) {
@@ -113,7 +143,9 @@ class RemoteBackup
             // Exception texts are not ours to trust, so the secrets this run knows go out.
             $secrets = [...self::secrets($destination), $passphrase ?? null];
             Log::warning('Remote backup failed.', ['destination' => $destination->id, 'driver' => $destination->driver, 'error' => BackupFailureReason::details($e, $secrets)]);
-            $destination->update(['last_error' => BackupFailureReason::redact(__('Backup failed. :reason', ['reason' => BackupFailureReason::describe($e)]), $secrets)]);
+            $reason = BackupFailureReason::redact(BackupFailureReason::describe($e), $secrets);
+            $destination->update(['last_error' => __('Backup failed. :reason', ['reason' => $reason])]);
+            $run?->finish($reason);
 
             return false;
         } finally {
@@ -126,7 +158,30 @@ class RemoteBackup
             foreach (array_filter([$plain, $path]) as $file) {
                 @unlink($file);
             }
+            $this->moved = null;
             $lock->release();
+        }
+    }
+
+    /**
+     * How many backups lie at the destination and how large they are together. Read there,
+     * not added up here: older ones and those cleaned up by hand count as they are. The
+     * backup is in already, so a destination that does not allow listing only leaves this empty.
+     */
+    private function count(BackupDestination $destination): void
+    {
+        try {
+            $count = $bytes = 0;
+            foreach ($this->filesystem($destination, deadline: microtime(true) + 30)->listContents('') as $file) {
+                if ($file instanceof FileAttributes && preg_match(self::FILE_NAME, basename($file->path()))) {
+                    $count++;
+                    $bytes += (int) $file->fileSize();
+                }
+            }
+            $destination->update(['stored_count' => $count, 'stored_bytes' => $bytes]);
+        } catch (\Throwable $e) {
+            Log::info('Backups at the destination could not be counted.', ['destination' => $destination->id, 'error' => BackupFailureReason::details($e, self::secrets($destination))]);
+            $destination->update(['stored_count' => null, 'stored_bytes' => null]);
         }
     }
 
