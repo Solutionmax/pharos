@@ -7,6 +7,7 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Services\Heartbeat;
 use App\Services\InstallSettings;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
@@ -40,6 +41,23 @@ class HeartbeatTest extends TestCase
         $this->travel(1)->days();
         $this->assertTrue(app(Heartbeat::class)->send());
         Http::assertSentCount(2);
+    }
+
+    public function test_an_hour_without_a_signal_is_no_failed_task_in_the_log(): void
+    {
+        $task = collect(app(Schedule::class)->events())->firstOrFail(fn ($event) => $event->description === 'heartbeat');
+
+        $task->run(app());
+        $this->assertSame(0, $task->exitCode, 'the hour that sends');
+        $task->run(app());
+        $this->assertSame(0, $task->exitCode, 'a later hour of the same day');
+
+        Cache::flush();
+        config(['pharos.update.check_enabled' => false]);
+        $task->run(app());
+        $this->assertSame(0, $task->exitCode, 'switched off');
+
+        Http::assertSentCount(1);
     }
 
     public function test_the_payload_holds_nothing_that_tells_installs_apart(): void

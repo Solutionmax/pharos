@@ -46,8 +46,11 @@ Schedule::call(function () {
     ProbeJob::where('expires_at', '<', now()->subDay())->delete();
     ProbeSample::where('checked_at', '<', now()->subDays(2))->delete();
 })->daily()->name('prune-probe-results');
-// Version only, once a day; see App\Services\Heartbeat.
-Schedule::call(fn () => app(Heartbeat::class)->send())->hourly()->name('heartbeat');
+// Version only, once a day; see App\Services\Heartbeat. Returns nothing: Laravel reads false, "nothing
+// to send this hour", as a failed task and logged an error every hour.
+Schedule::call(function (): void {
+    app(Heartbeat::class)->send();
+})->hourly()->name('heartbeat');
 Schedule::command('pharos:backup-remote')->dailyAt('02:45')->withoutOverlapping(20);
 
 Schedule::call(fn () => PasskeyChallenge::where('expires_at', '<', now()->subDay())->delete())->daily()->name('prune-passkey-challenges');

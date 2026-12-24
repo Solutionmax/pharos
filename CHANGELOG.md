@@ -27,6 +27,7 @@ versions follow [SemVer](https://semver.org/). The signed manifest at
 - **Pharos installs on MariaDB before 10.10 again**, such as the 10.5 and 10.6 many hosts run. Setting up the database stopped at "Invalid default value for 'ends_at'" since 0.7. On an install that began on such a version, the start of an incident also moved with every later change to it; that stops with this update.
 - **Installing the server agent on systemd no longer starts with a failed run.** The first report and the timer went out at the same moment, and Pharos stores one report of a server at a time.
 - **New times for announced maintenance are announced again,** to subscribers and destinations, as the form already said. Nothing went out.
+- **No more failed task in the log every hour.** The daily version signal has nothing to send in most hours, and Laravel wrote that down as `Scheduled command [] failed with exit code [1]`. Nothing was wrong; the line is gone.
 
 ## [1.5.7] — 2026-12-22
 
