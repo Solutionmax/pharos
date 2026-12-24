@@ -104,9 +104,10 @@ class MonitoringSystemController extends Controller
         $data = $r->validate(['keep_days' => ['required', 'integer', Rule::in(BackupRetention::DAYS)], 'older' => ['sometimes', 'boolean']]);
         $days = (int) $data['keep_days'];
         $older = $days > 0 && $r->boolean('older');
-        // Another term does not start over: backups made since the first choice stay ours to remove.
-        $destination->update($days > 0 && $destination->keep_days && ! $older
-            ? ['keep_days' => $days, 'keep_older' => false]
+        // Another term does not start over: backups made since the first choice stay ours to remove, and files
+        // another Pharos put there since then stay out of it. Only ticking the box moves the line to now.
+        $destination->update($days > 0 && $destination->keep_days && (! $older || $destination->keep_older)
+            ? ['keep_days' => $days, 'keep_older' => $older]
             : self::term($days, $older));
 
         return back()->withFragment('bk-'.$destination->getKey())->with('status', $days === 0

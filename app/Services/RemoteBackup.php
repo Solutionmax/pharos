@@ -178,6 +178,8 @@ class RemoteBackup
             $until = microtime(true) + self::TIDY_SECONDS;
             $fs = $this->filesystem($destination, deadline: $until);
             $there = self::backups($fs);
+            // Somebody may have chosen to keep more while this backup was under way.
+            $destination->refresh();
             if ($expired = BackupRetention::expired($destination, array_keys($there))) {
                 $tried = $this->remove($fs, $expired, $destination, $until - 10);
                 // SFTP does not say whether a file went, so look again.

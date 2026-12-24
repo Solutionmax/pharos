@@ -29,7 +29,7 @@
       <div><dt>{{ __('Backups there') }}</dt>@if ($o['stored'] === null)<dd class="later">{{ $o['runs']->count() > $o['failed'] ? __('Could not be counted') : __('Counted with the next backup') }}</dd>@else<dd>{{ $o['stored'] }}</dd>@endif</div>
       @if ($o['stored'] !== null)<div><dt>{{ __('Together') }}</dt><dd>{{ $o['storedBytes'] }}</dd></div>@endif
       <div><dt>{{ __('Next one') }}</dt><dd>{{ $o['next'] }}</dd></div>
-      <div><dt>{{ __('Keep') }}</dt><dd><button type="button" class="bk-keep" aria-expanded="false" aria-controls="bk-{{ $destination->getKey() }}-keep">{{ \App\Services\BackupRetention::label((int) $destination->keep_days) }}</button></dd></div>
+      <div><dt id="bk-{{ $destination->getKey() }}-k">{{ __('Keep') }}</dt><dd><button type="button" class="bk-keep" id="bk-{{ $destination->getKey() }}-kv" aria-labelledby="bk-{{ $destination->getKey() }}-k bk-{{ $destination->getKey() }}-kv" aria-expanded="false" aria-controls="bk-{{ $destination->getKey() }}-keep">{{ \App\Services\BackupRetention::label((int) $destination->keep_days) }}</button></dd></div>
     </dl>
     @php
       $choices = \App\Services\BackupRetention::choices($destination);

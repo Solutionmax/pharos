@@ -161,7 +161,7 @@ For every destination the card shows:
 
 - Old backups go only after a new one has arrived and was checked. A failed backup removes nothing.
 - The 7 newest always stay, however old they are.
-- Pharos removes the backups it made since you chose a term. **Also clean up the backups that are there already** adds every older file in that folder named like a Pharos backup. Leave it off when another Pharos uses the same folder: the file names do not say which installation made them.
+- Pharos removes the backups it made since you chose a term. **Also clean up the backups that are there already** adds every older file in that folder named like a Pharos backup. Leave it off when another Pharos uses the same folder: the file names do not say which installation made them. Backups on record with another destination of the same Pharos stay out of it.
 - The user or key needs the right to delete files. Without it the backup still counts, and the card says that old ones could not be removed.
 - At most 200 old backups go at a time; the rest follows after the next backup.
 

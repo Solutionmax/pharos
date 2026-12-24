@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\BackupDestination;
+use App\Models\BackupRun;
 
 /**
  * Which backups at a destination are past their term. Only names Pharos gives count, the
@@ -33,10 +34,12 @@ final class BackupRetention
         }
         $since = $destination->keep_since->getTimestamp();
         $ours = $destination->runs()->whereNotNull('file')->pluck('file')->flip();
+        // Another destination can point at the same folder; what is on record there is not ours to remove.
+        $theirs = BackupRun::where('backup_destination_id', '!=', $destination->getKey())->whereNotNull('file')->pluck('file')->flip();
         $made = [];
         foreach ($names as $name) {
             $at = self::madeAt($name);
-            if ($at !== null && ($at < $since ? $destination->keep_older : $ours->has($name))) {
+            if ($at !== null && ($at < $since ? $destination->keep_older && ! $theirs->has($name) : $ours->has($name))) {
                 $made[$name] = $at;
             }
         }
@@ -44,10 +47,10 @@ final class BackupRetention
         return array_slice(array_reverse(self::past($made, $destination->keep_days)), 0, self::AT_ONCE);
     }
 
-    /** How many of the backups made at these times are past a term of $days. @param list<int> $dates */
+    /** How many of the backups made at these times go with the next one, which is the newest by then. @param list<int> $dates */
     public static function count(array $dates, int $days): int
     {
-        return $days === 0 ? 0 : count(self::past($dates, $days));
+        return $days === 0 ? 0 : count(self::past([...$dates, now()->getTimestamp()], $days));
     }
 
     /** The moment in a name such as pharos-20261224-024500-0123456789abcdef.zip, which is UTC. */

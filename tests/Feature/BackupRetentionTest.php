@@ -29,6 +29,9 @@ class BackupRetentionTest extends TestCase
 
     private int $asked = 0;
 
+    /** Runs while the archive is made, so while the backup is under way. */
+    private ?\Closure $meanwhile = null;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -64,10 +67,15 @@ class BackupRetentionTest extends TestCase
 
     private function backUp(BackupDestination $destination): bool
     {
-        $archive = new class extends BackupArchive
+        $archive = new class($this->meanwhile) extends BackupArchive
         {
+            public function __construct(private ?\Closure $meanwhile) {}
+
             public function create(?string $sqliteSource = null, bool $includeEnv = true): string
             {
+                if ($this->meanwhile) {
+                    ($this->meanwhile)();
+                }
                 file_put_contents($path = sys_get_temp_dir().'/pharos-'.now()->format('Ymd-His').'-'.bin2hex(random_bytes(8)).'.zip', 'new');
 
                 return $path;
@@ -183,6 +191,36 @@ class BackupRetentionTest extends TestCase
             ->assertSee('Pharos removes its backups older than 7 days');
     }
 
+    public function test_a_choice_made_while_a_backup_runs_counts_for_that_backup(): void
+    {
+        $destination = $this->destination(['keep_days' => 7, 'keep_since' => now()->subDays(60)]);
+        foreach (range(20, 40) as $days) {
+            $this->lay($days, $destination);
+        }
+        $this->meanwhile = fn () => $this->keep($destination->fresh(), 0);
+
+        $this->assertTrue($this->backUp($destination));
+        $this->assertCount(22, $this->there());
+        $this->assertSame(0, $this->asked);
+    }
+
+    /** Two destinations of this Pharos can point at one folder; each looks after its own. */
+    public function test_older_backups_on_record_with_another_destination_stay(): void
+    {
+        $destination = $this->destination();
+        $other = $this->destination(['name' => 'Same folder, keeps everything']);
+        $theirs = array_map(fn (int $days) => $this->lay($days, $other), range(60, 65));
+        foreach (range(20, 40) as $days) {
+            $this->lay($days);
+        }
+        $this->keep($destination, 7, true);
+        Carbon::setTestNow(now()->addMinute());
+
+        $this->backUp($destination);
+        $this->assertCount(6 + 7, $this->there());
+        $this->assertSame([], array_diff($theirs, $this->there()));
+    }
+
     public function test_a_failed_backup_removes_nothing(): void
     {
         $destination = $this->destination(['keep_days' => 7, 'keep_since' => now()->subDays(60)]);
@@ -238,6 +276,12 @@ class BackupRetentionTest extends TestCase
         $this->keep($destination, 14, true);
         $this->assertTrue($destination->refresh()->keep_older && $destination->keep_since->equalTo(now()));
 
+        // Still ticked: what another Pharos put there since then does not become ours by saving again.
+        $since = $destination->keep_since;
+        Carbon::setTestNow(now()->addDays(50));
+        $this->keep($destination, 90, true);
+        $this->assertTrue($since->equalTo($destination->refresh()->keep_since) && $destination->keep_older);
+
         $this->keep($destination, 0, true);
         $this->assertSame([null, null, false], [$destination->refresh()->keep_days, $destination->keep_since, $destination->keep_older]);
 
@@ -260,6 +304,9 @@ class BackupRetentionTest extends TestCase
             $this->assertStringContainsString('name="keep_days" value="'.$days.'"', $card);
         }
         $this->assertMatchesRegularExpression('#value="30"\s+checked#', $card);
+        // The next backup takes one of the seven places that always stay, so it counts in what is said.
+        $this->assertSame(4, BackupRetention::count(array_fill(0, 10, now()->subDays(50)->getTimestamp()), 30));
+        $this->assertStringContainsString('aria-labelledby="bk-'.$destination->id.'-k bk-'.$destination->id.'-kv"', $card);
         $this->assertSame(2, substr_count($page, 'Keep backups for'), 'and with a new S3 or SFTP destination');
     }
 
