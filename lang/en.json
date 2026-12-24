@@ -979,7 +979,7 @@
     "Subscribe": "Subscribe",
     "Subscribe confirmation": "Subscribe confirmation",
     "Subscribed": "Subscribed",
-    "Subscribed by mistake? Use \"Get notified\" on the status page and confirm again.": "Subscribed by mistake? Use \"Get notified\" on the status page and confirm again.",
+    "Unsubscribed by mistake? Use \"Get notified\" on the status page and confirm again.": "Unsubscribed by mistake? Use \"Get notified\" on the status page and confirm again.",
     "Subscriber email": "Subscriber email",
     "Subscriber emails from this page open with the :logo, on a white card. Without a logo the name is set in your accent colour. There is no separate email logo to upload.": "Subscriber emails from this page open with the :logo, on a white card. Without a logo the name is set in your accent colour. There is no separate email logo to upload.",
     "Subscribers": "Subscribers",
@@ -3249,5 +3249,11 @@
     "Turn off Outside watch?": "Turn off Outside watch?",
     "Nothing checks in from here any more. Pause the watch at the other end first, or it reports that this server went quiet.": "Nothing checks in from here any more. Pause the watch at the other end first, or it reports that this server went quiet.",
     "Mail from outside when this server goes quiet. Included with Supported.": "Mail from outside when this server goes quiet. Included with Supported.",
-    "See Outside watch": "See Outside watch"
+    "See Outside watch": "See Outside watch",
+    ":zone, before :date :other": ":zone, before :date :other",
+    "Enter your current password to change your email address.": "Enter your current password to change your email address.",
+    "Only needed when you change your email address.": "Only needed when you change your email address.",
+    ":types. Up to :kb KB, at most :width × :height pixels.": ":types. Up to :kb KB, at most :width × :height pixels.",
+    "The server would not write in that folder. Check that it exists and that this user may write to it.": "The server would not write in that folder. Check that it exists and that this user may write to it.",
+    ":list or :last": ":list or :last"
 }

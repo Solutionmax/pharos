@@ -979,7 +979,7 @@
     "Subscribe": "S’abonner",
     "Subscribe confirmation": "Confirmation d’abonnement",
     "Subscribed": "Abonné",
-    "Subscribed by mistake? Use \"Get notified\" on the status page and confirm again.": "Abonné par erreur ? Utilisez « Être prévenu » sur la page de statut et confirmez de nouveau.",
+    "Unsubscribed by mistake? Use \"Get notified\" on the status page and confirm again.": "Désabonné par erreur ? Utilisez « Être prévenu » sur la page de statut et confirmez de nouveau.",
     "Subscriber email": "Email de l’abonné",
     "Subscriber emails from this page open with the :logo, on a white card. Without a logo the name is set in your accent colour. There is no separate email logo to upload.": "Les emails aux abonnés de cette page s’ouvrent avec le :logo, sur une carte blanche. Sans logo, le nom s’affiche dans votre couleur d’accent. Il n’y a pas de logo email distinct à téléverser.",
     "Subscribers": "Abonnés",
@@ -3249,5 +3249,11 @@
     "Turn off Outside watch?": "Désactiver Outside watch ?",
     "Nothing checks in from here any more. Pause the watch at the other end first, or it reports that this server went quiet.": "Plus aucun signal ne partira d’ici. Mettez d’abord la surveillance en pause de l’autre côté, sinon elle signalera que ce serveur s’est tu.",
     "Mail from outside when this server goes quiet. Included with Supported.": "Un mail de l’extérieur quand ce serveur se tait. Inclus avec Supported.",
-    "See Outside watch": "Voir Outside watch"
+    "See Outside watch": "Voir Outside watch",
+    ":zone, before :date :other": ":zone, avant le :date :other",
+    "Enter your current password to change your email address.": "Saisissez votre mot de passe actuel pour changer votre adresse e-mail.",
+    "Only needed when you change your email address.": "Nécessaire seulement si vous changez votre adresse e-mail.",
+    ":types. Up to :kb KB, at most :width × :height pixels.": ":types. Jusqu'à :kb Ko, :width × :height pixels au maximum.",
+    "The server would not write in that folder. Check that it exists and that this user may write to it.": "Le serveur a refusé d'écrire dans ce dossier. Vérifiez qu'il existe et que cet utilisateur peut y écrire.",
+    ":list or :last": ":list ou :last"
 }

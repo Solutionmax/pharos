@@ -66,7 +66,7 @@ form{margin:0;display:flex}
       <p>{!! __(':email will get no more incident emails from the :brand status page.', ['email' => '<span class="mail">'.e($subscriber->email).'</span>', 'brand' => e($branding->name())]) !!}</p>
       @endif
       <a class="btn" href="{{ \App\Services\PageUrls::route('status') }}">{{ __('Back to the status page') }}</a>
-      <p class="small">{{ __('Subscribed by mistake? Use "Get notified" on the status page and confirm again.') }}</p>
+      <p class="small">{{ __('Unsubscribed by mistake? Use "Get notified" on the status page and confirm again.') }}</p>
     @endif
   </section>
 </div>

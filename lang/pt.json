@@ -979,7 +979,7 @@
     "Subscribe": "Inscrever-se",
     "Subscribe confirmation": "Confirmação de inscrição",
     "Subscribed": "Inscrito",
-    "Subscribed by mistake? Use \"Get notified\" on the status page and confirm again.": "Inscreveu-se por engano? Use \"Receber avisos\" na página de status e confirme de novo.",
+    "Unsubscribed by mistake? Use \"Get notified\" on the status page and confirm again.": "Cancelou por engano? Use \"Receber avisos\" na página de status e confirme de novo.",
     "Subscriber email": "E-mail do assinante",
     "Subscriber emails from this page open with the :logo, on a white card. Without a logo the name is set in your accent colour. There is no separate email logo to upload.": "Os e-mails para assinantes desta página começam com o :logo, sobre um cartão branco. Sem logo, o nome aparece na sua cor de destaque. Não há um logo separado para enviar para os e-mails.",
     "Subscribers": "Assinantes",
@@ -3249,5 +3249,11 @@
     "Turn off Outside watch?": "Desligar o Outside watch?",
     "Nothing checks in from here any more. Pause the watch at the other end first, or it reports that this server went quiet.": "Nada mais dará sinal a partir daqui. Pause antes o monitoramento do outro lado, ou ele avisará que este servidor ficou em silêncio.",
     "Mail from outside when this server goes quiet. Included with Supported.": "E-mail de fora quando este servidor fica em silêncio. Incluído no Supported.",
-    "See Outside watch": "Ver Outside watch"
+    "See Outside watch": "Ver Outside watch",
+    ":zone, before :date :other": ":zone, antes de :date :other",
+    "Enter your current password to change your email address.": "Digite sua senha atual para mudar seu endereço de e-mail.",
+    "Only needed when you change your email address.": "Só é necessária se você mudar seu endereço de e-mail.",
+    ":types. Up to :kb KB, at most :width × :height pixels.": ":types. Até :kb KB, no máximo :width × :height pixels.",
+    "The server would not write in that folder. Check that it exists and that this user may write to it.": "O servidor não aceitou gravar nessa pasta. Verifique se ela existe e se este usuário pode gravar nela.",
+    ":list or :last": ":list ou :last"
 }
