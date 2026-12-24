@@ -111,6 +111,37 @@ class RemoteBackupTest extends TestCase
         }
     }
 
+    /** SQLite makes and removes this file with every write: packed by name, it was gone before the archive closed. */
+    public function test_the_journal_of_a_write_under_way_stays_out_of_the_archive(): void
+    {
+        $source = tempnam(sys_get_temp_dir(), 'pharos-backup');
+        (new \SQLite3($source))->exec('CREATE TABLE evidence(value TEXT)');
+        file_put_contents($journal = database_path('backup-test.sqlite-journal'), 'a write under way');
+        $archive = null;
+
+        try {
+            $archive = app(BackupArchive::class)->create($source);
+            $zip = new \ZipArchive;
+            $zip->open($archive);
+            $this->assertFalse($zip->locateName('database/backup-test.sqlite-journal'));
+            $this->assertNotFalse($zip->locateName('database/database.sqlite'));
+            $zip->close();
+        } finally {
+            array_map('unlink', array_filter([$source, $journal, $archive]));
+        }
+    }
+
+    public function test_the_reason_an_archive_failed_is_not_lost_while_cleaning_up(): void
+    {
+        try {
+            app(BackupArchive::class)->create('/nowhere/at/all.sqlite');
+            $this->fail('There is no such database.');
+        } catch (\Throwable $e) {
+            $this->assertStringContainsString('Unable to open database', $e->getMessage());
+        }
+        $this->assertSame([], glob(storage_path('app/private/remote-backups/*')) ?: []);
+    }
+
     public function test_a_failed_backup_names_its_reason_on_the_card_and_in_the_log(): void
     {
         Log::spy();

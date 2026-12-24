@@ -167,7 +167,7 @@ class BackupProgressTest extends TestCase
         $this->postJson('/admin/backup-destinations/'.$d->id.'/run')->assertOk();
 
         $page = $this->get('/admin/system-monitoring')->assertOk()->assertSee('The upload did not work')->assertSee('The disk of [redacted] is full.')
-            ->assertSee('Last backup failed')->assertSee('Try again')->assertDontSee('secret-value')->getContent();
+            ->assertSee('Last backup failed')->assertSee('Counted with the next backup')->assertSee('Try again')->assertDontSee('secret-value')->getContent();
         $this->assertSame(0, substr_count($page, 'Backup failed. The disk of'), 'said once, in the panel');
         $this->assertNull($d->fresh()->stored_count);
     }

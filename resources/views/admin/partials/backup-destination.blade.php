@@ -26,7 +26,7 @@
     <p class="op-dim"><b>{{ __('Used for the fallback copy. Backups do not go here.') }}</b></p>
   @else
     <dl class="bk-facts">
-      <div><dt>{{ __('Backups there') }}</dt>@if ($o['stored'] === null)<dd class="later">{{ $o['runs']->isEmpty() ? __('Counted with the next backup') : __('Could not be counted') }}</dd>@else<dd>{{ $o['stored'] }}</dd>@endif</div>
+      <div><dt>{{ __('Backups there') }}</dt>@if ($o['stored'] === null)<dd class="later">{{ $o['runs']->count() > $o['failed'] ? __('Could not be counted') : __('Counted with the next backup') }}</dd>@else<dd>{{ $o['stored'] }}</dd>@endif</div>
       @if ($o['stored'] !== null)<div><dt>{{ __('Together') }}</dt><dd>{{ $o['storedBytes'] }}</dd></div>@endif
       <div><dt>{{ __('Next one') }}</dt><dd>{{ $o['next'] }}</dd></div>
     </dl>

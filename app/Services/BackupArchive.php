@@ -71,7 +71,7 @@ class BackupArchive
                 if (str_starts_with($relative, 'storage/')) {
                     return in_array($relative, ['storage/app', 'storage/app/public'], true) || str_starts_with($relative, 'storage/app/public/');
                 }
-                if (preg_match('#^database/.*\.(?:sqlite|sqlite-wal|sqlite-shm)$#', $relative)) {
+                if (preg_match('#^database/.*\.sqlite(?:-wal|-shm|-journal)?$#', $relative)) {
                     return false;
                 }
 
@@ -119,7 +119,11 @@ class BackupArchive
 
             return $path;
         } catch (\Throwable $e) {
-            @$zip->close();
+            try {
+                @$zip->close();
+            } catch (\ValueError) {
+                // Never opened, or closing is what failed. The reason is in $e, and that is the one to report.
+            }
             @unlink($path);
             throw $e;
         } finally {
