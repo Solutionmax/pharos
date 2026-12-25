@@ -25,9 +25,10 @@ class SubscribeFormUnchangedTest extends TestCase
         Mail::fake();
         User::create(['name' => 'Admin', 'email' => 'admin@example.net', 'password' => Hash::make('correct-horse-battery')]);
 
-        $group = ComponentGroup::create(['name' => 'Mail', 'visible' => true, 'position' => 1]);
-        Component::create(['name' => 'IMAP', 'component_group_id' => $group->id, 'position' => 1, 'enabled' => true]);
-        Component::create(['name' => 'Website', 'position' => 2, 'enabled' => true]);
+        // The numbers of the fixtures, given: MySQL does not start again at 1 for every test.
+        $group = ComponentGroup::forceCreate(['id' => 1, 'name' => 'Mail', 'visible' => true, 'position' => 1]);
+        Component::forceCreate(['id' => 1, 'name' => 'IMAP', 'component_group_id' => $group->id, 'position' => 1, 'enabled' => true]);
+        Component::forceCreate(['id' => 2, 'name' => 'Website', 'position' => 2, 'enabled' => true]);
     }
 
     /** From the button to the theme switch beside it: the whole form and its popover. */

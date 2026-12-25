@@ -29,7 +29,7 @@ class PageOverview
     {
         $components = Component::query()->where('enabled', true)
             ->with('check:id,component_id,type,enabled')
-            ->orderBy('position')->get();
+            ->orderBy('position')->orderBy('id')->get();
         $bars = $this->uptime->barsFor($components, $today);
         $percentages = array_map($this->uptime->percentageOf(...), $bars);
 
@@ -102,7 +102,7 @@ class PageOverview
                 $sections[] = ['name' => $name, 'rows' => $rows];
             }
         };
-        foreach (ComponentGroup::query()->orderBy('position')->get(['id', 'name']) as $group) {
+        foreach (ComponentGroup::query()->orderBy('position')->orderBy('id')->get(['id', 'name']) as $group) {
             $section($group->name, $group->id);
         }
         $section('Not in a service', null);

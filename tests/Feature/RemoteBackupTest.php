@@ -6,6 +6,7 @@ use App\Models\BackupDestination;
 use App\Models\User;
 use App\Services\BackupArchive;
 use App\Services\BackupFailed;
+use App\Services\MysqlDump;
 use App\Services\RemoteBackup;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -83,6 +84,33 @@ class RemoteBackupTest extends TestCase
         unlink($source);
         unlink($snapshot);
         unlink($archive);
+    }
+
+    /** The web installer writes mysql for both; whoever fills in .env by hand can choose mariadb. */
+    public function test_a_mariadb_connection_is_backed_up_like_mysql(): void
+    {
+        $dump = new class extends MysqlDump
+        {
+            public function snapshot(string $path, array $config): void
+            {
+                file_put_contents($path, '-- dump of '.$config['database']."\n");
+            }
+        };
+        $default = config('database.default');
+        config(['database.connections.maria' => ['driver' => 'mariadb', 'database' => 'pharos', 'prefix' => ''], 'database.default' => 'maria']);
+        try {
+            $archive = (new BackupArchive($dump))->create(includeEnv: false);
+        } finally {
+            config(['database.default' => $default]);
+        }
+        $zip = new \ZipArchive;
+        $this->assertTrue($zip->open($archive) === true);
+        $sql = (string) $zip->getFromName('database/database.sql');
+        $zip->close();
+        unlink($archive);
+
+        $this->assertStringStartsWith('-- dump of pharos', $sql);
+        $this->assertStringContainsString('DELETE FROM `cache_locks`;', $sql);
     }
 
     /** A backup is made while its own lock is held: restored, that lock blocked every backup for ten minutes. */

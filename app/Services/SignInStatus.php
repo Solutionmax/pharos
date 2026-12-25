@@ -74,7 +74,7 @@ class SignInStatus
         }
 
         $now = Clock::now();
-        $components = PublicComponents::query()->orderBy('position')->get();
+        $components = PublicComponents::query()->orderBy('position')->orderBy('id')->get();
         $troubled = $components->reject(fn (Component $c) => $c->status === ComponentStatus::Operational);
         $services = $modules['page.show_services'];
         $incidents = $modules['page.show_incidents'];
@@ -84,7 +84,7 @@ class SignInStatus
             ? Incident::public()->whereNull('resolved_at')->with(['updates', 'components' => $public])->orderByDesc('occurred_at')->get()
             : collect();
         $last = $incidents ? Incident::public()->whereNotNull('resolved_at')->latest('resolved_at')->first() : null;
-        $maintenances = Maintenance::visible()->orderBy('starts_at')->get();
+        $maintenances = Maintenance::visible()->orderBy('starts_at')->orderBy('id')->get();
         $live = $maintenances->filter(fn (Maintenance $m) => $m->starts_at->lte(now()))->values();
 
         $worst = ComponentStatus::worst($components->pluck('status'));

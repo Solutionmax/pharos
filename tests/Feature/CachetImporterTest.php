@@ -11,7 +11,6 @@ use App\Models\Subscriber;
 use App\Models\User;
 use App\Services\CachetImporter;
 use App\Services\PageContext;
-use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -89,16 +88,22 @@ class CachetImporterTest extends TestCase
 
     public function test_failure_during_apply_rolls_back_the_entire_import_and_identical_replay_is_rejected(): void
     {
-        DB::statement("CREATE TRIGGER reject_import_component BEFORE INSERT ON components WHEN NEW.name = 'Imported component' BEGIN SELECT RAISE(ABORT, 'controlled failure'); END");
+        // Not a trigger: every database writes those differently, and on MySQL making one ends the transaction of the test.
+        $reject = true;
+        DB::beforeExecuting(function (string $query) use (&$reject) {
+            if ($reject && preg_match('/^insert into .components\W/i', $query)) {
+                throw new \RuntimeException('controlled failure');
+            }
+        });
         try {
             app(CachetImporter::class)->apply($this->export());
             $this->fail('Expected insertion failure');
-        } catch (QueryException $e) {
+        } catch (\RuntimeException $e) {
             $this->assertStringContainsString('controlled failure', $e->getMessage());
         }
         $this->assertDatabaseCount('component_groups', 0);
         $this->assertDatabaseCount('cachet_import_batches', 0);
-        DB::statement('DROP TRIGGER reject_import_component');
+        $reject = false;
         app(CachetImporter::class)->apply($this->export());
         try {
             app(CachetImporter::class)->apply($this->export());

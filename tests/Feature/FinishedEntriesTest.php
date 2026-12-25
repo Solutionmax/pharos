@@ -191,9 +191,10 @@ class FinishedEntriesTest extends TestCase
     public function test_a_pinned_incident_is_not_hidden_by_maintenance_of_the_same_number(): void
     {
         $this->travelTo(Carbon::parse('2026-12-03 09:00:00', 'UTC'));
-        $pinned = Incident::create(['name' => 'Pinned long ago', 'status' => IncidentStatus::Resolved, 'pinned' => true,
-            'occurred_at' => now()->subDays(40), 'resolved_at' => now()->subDays(40)->addHour()]);
         $work = $this->maintenance('Database upgrade', '10:00', '12:00');
+        // Given, not counted on: MySQL does not start again at 1 for every test.
+        $pinned = Incident::forceCreate(['id' => $work->id, 'name' => 'Pinned long ago', 'status' => IncidentStatus::Resolved, 'pinned' => true,
+            'occurred_at' => now()->subDays(40), 'resolved_at' => now()->subDays(40)->addHour()]);
         $this->assertSame($pinned->id, $work->id);
 
         $this->get('/')->assertOk()->assertSee('Pinned long ago')->assertSee('Database upgrade');

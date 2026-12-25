@@ -12,7 +12,7 @@
     <details class="beta-disclosure">
       <summary>{{ __('Status badges') }}<span class="beta-chevron" aria-hidden="true">⌄</span></summary>
       <div class="share-badges">
-        @foreach(\App\Services\PublicComponents::query()->orderBy('position')->limit(500)->get() as $badgeComponent)
+        @foreach(\App\Services\PublicComponents::query()->orderBy('position')->orderBy('id')->limit(500)->get() as $badgeComponent)
           @php $badgeUrl = \App\Services\PageUrls::route('public.badge', ['kind' => 'components', 'id' => $badgeComponent->id] + $shareKey); @endphp
           <div class="field"><label for="badge-{{ $badgeComponent->id }}">{{ $badgeComponent->name }}</label><input id="badge-{{ $badgeComponent->id }}" type="text" readonly value="{{ $badgeUrl }}"></div>
         @endforeach

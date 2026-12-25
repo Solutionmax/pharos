@@ -72,7 +72,7 @@ class Maintenance extends Model
     /** @return BelongsToMany<Component, $this> */
     public function components(): BelongsToMany
     {
-        return $this->belongsToMany(Component::class)->withPivot('previous_status', 'applied_status')->orderBy('position');
+        return $this->belongsToMany(Component::class)->withPivot('previous_status', 'applied_status')->orderBy('position')->orderBy('components.id');
     }
 
     /** @return BelongsTo<MaintenanceSeries, $this> */

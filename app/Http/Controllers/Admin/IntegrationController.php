@@ -82,7 +82,7 @@ class IntegrationController extends Controller
     public function in(Request $request)
     {
         $pageId = app(PageContext::class)->id();
-        $components = Component::with(['check', 'group'])->orderBy('position')->get();
+        $components = Component::with(['check', 'group'])->orderBy('position')->orderBy('id')->get();
 
         return view('admin.integrations.in', $this->common($request) + [
             'components' => $components,

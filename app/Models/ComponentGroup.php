@@ -34,7 +34,7 @@ class ComponentGroup extends Model
     /** @return HasMany<Component, $this> */
     public function components(): HasMany
     {
-        return $this->hasMany(Component::class)->orderBy('position');
+        return $this->hasMany(Component::class)->orderBy('position')->orderBy('id');
     }
 
     /** A group is only as healthy as its worst member. */

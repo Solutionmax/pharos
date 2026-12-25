@@ -29,7 +29,7 @@ class StatusPageSettingsController extends Controller
             'theme' => $this->branding->theme(),
             'incidentDays' => (int) Setting::get('page.incident_days', 5),
             'locale' => Localization::page(),
-            'groups' => ComponentGroup::withCount('components')->orderBy('position')->get(),
+            'groups' => ComponentGroup::withCount('components')->orderBy('position')->orderBy('id')->get(),
             'heroStyle' => HeroStyle::current(),
             // Horizon draws the response time of a service; without one it falls back to Classic.
             'hasLatency' => PublicComponents::query()->where('show_latency', true)->whereHas('check')->exists(),

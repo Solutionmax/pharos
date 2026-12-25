@@ -167,7 +167,7 @@ class WebhookSubscriberDelivery
      */
     protected function publicNames(array $ids): array
     {
-        return array_values(PublicComponents::query()->whereIn('id', $ids)->orderBy('position')->pluck('name')->all());
+        return array_values(PublicComponents::query()->whereIn('id', $ids)->orderBy('position')->orderBy('id')->pluck('name')->all());
     }
 
     protected function failed(Subscriber $subscriber, string $reason): void

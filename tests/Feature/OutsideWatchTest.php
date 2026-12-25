@@ -84,7 +84,9 @@ class OutsideWatchTest extends TestCase
         $entries = AuditEntry::query()->where('subject_label', OutsideWatch::KEY)->get();
         $this->assertCount(2, $entries);
         foreach ($entries as $entry) {
-            $this->assertSame(['value' => ['from' => '****', 'to' => '****']], $entry->changes);
+            $this->assertSame(['value'], array_keys($entry->changes));
+            $this->assertEqualsCanonicalizing(['from', 'to'], array_keys($entry->changes['value']));
+            $this->assertSame(['****', '****'], array_values($entry->changes['value']));
         }
 
         // The same address again changes nothing, though its encrypted form would differ.

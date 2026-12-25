@@ -67,7 +67,7 @@ class PrivatePageAdminTest extends TestCase
 
         $this->get('/status/harbour')->assertRedirect('/status/harbour/access');
         $audit = AuditEntry::query()->where('action', 'status_page.private_access')->sole();
-        $this->assertSame(['from' => 'Off', 'to' => 'On'], $audit->changes['private']);
+        $this->assertSame(['Off', 'On'], [$audit->changes['private']['from'], $audit->changes['private']['to']]);
         $this->assertStringNotContainsString('harbour lights', json_encode($audit->changes));
 
         $this->get('/admin/pages')->assertSee('Private');

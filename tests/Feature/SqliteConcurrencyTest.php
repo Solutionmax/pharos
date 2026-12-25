@@ -13,6 +13,9 @@ class SqliteConcurrencyTest extends TestCase
 {
     public function test_sqlite_waits_for_a_busy_database_instead_of_failing_at_once(): void
     {
+        // On a run against MySQL, DB_DATABASE names a database there and not a file.
+        config(['database.connections.sqlite.database' => ':memory:']);
+
         $this->assertSame(5000, (int) DB::connection('sqlite')->selectOne('pragma busy_timeout')->timeout);
     }
 

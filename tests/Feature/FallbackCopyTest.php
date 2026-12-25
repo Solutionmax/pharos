@@ -179,8 +179,9 @@ class FallbackCopyTest extends TestCase
         $this->assertTrue(FallbackCopy::enabled());
         $this->assertSame($this->destination->id, FallbackCopy::destination()?->id);
         $changes = AuditEntry::where('action', 'settings.saved')->latest('id')->firstOrFail()->changes;
-        $this->assertSame(['from' => false, 'to' => true], $changes['fallback.enabled']);
-        $this->assertSame(['from' => null, 'to' => $this->destination->id], $changes['fallback.destination_id']);
+        // MySQL gives the keys of a JSON object back in its own order
+        $this->assertSame([false, true], [$changes['fallback.enabled']['from'], $changes['fallback.enabled']['to']]);
+        $this->assertSame([null, $this->destination->id], [$changes['fallback.destination_id']['from'], $changes['fallback.destination_id']['to']]);
 
         $this->fakeStorage();
         app(FallbackCopy::class)->run();

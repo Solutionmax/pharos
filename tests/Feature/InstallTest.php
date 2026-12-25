@@ -197,7 +197,7 @@ class InstallTest extends TestCase
         $this->followingRedirects()->post('/admin/install', $this->valid)
             ->assertOk()
             ->assertSee('Acme Hosting is live.')
-            ->assertSee('SQLite')
+            ->assertSee(config('database.default') === 'sqlite' ? 'SQLite' : 'MySQL')
             ->assertSee('Running')
             ->assertSee(route('admin.overview'), false);
 

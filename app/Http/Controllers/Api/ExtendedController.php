@@ -31,7 +31,7 @@ class ExtendedController extends Controller
     public function groups(Request $request)
     {
         $groups = ($this->visitor($request) ? PublicComponents::groups() : ComponentGroup::query())
-            ->orderBy('position')->limit(500)->get();
+            ->orderBy('position')->orderBy('id')->limit(500)->get();
 
         return response()->json(['data' => $groups->map($this->groupData(...))]);
     }

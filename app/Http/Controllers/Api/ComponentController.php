@@ -17,7 +17,7 @@ class ComponentController extends Controller
         $components = Component::with('group')->where('enabled', true)
             ->where(fn ($q) => $q->whereNull('component_group_id')
                 ->orWhereHas('group', fn ($g) => $g->where('visible', true)))
-            ->orderBy('position')->get();
+            ->orderBy('position')->orderBy('id')->get();
 
         return response()->json([
             'meta' => ['pagination' => [

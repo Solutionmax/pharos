@@ -49,7 +49,7 @@
     <label><input type="checkbox" name="all_services" value="1" checked> {{ __('All services') }}</label>
     @if ($modules['page.show_services'])
     <details><summary>{{ __('Choose services') }}</summary>
-    @foreach (\App\Services\PublicComponents::query()->orderBy('position')->get() as $subscriptionComponent)
+    @foreach (\App\Services\PublicComponents::query()->orderBy('position')->orderBy('id')->get() as $subscriptionComponent)
       <label><input type="checkbox" name="component_ids[]" value="{{ $subscriptionComponent->id }}"> {{ $subscriptionComponent->name }}</label>
     @endforeach
     </details>

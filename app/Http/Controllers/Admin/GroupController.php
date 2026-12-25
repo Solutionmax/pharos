@@ -35,7 +35,7 @@ class GroupController extends Controller
 
     public function index(Request $request)
     {
-        $groups = ComponentGroup::with(['components' => fn ($query) => $query->where('enabled', true)])->withCount('components')->orderBy('position')->get();
+        $groups = ComponentGroup::with(['components' => fn ($query) => $query->where('enabled', true)])->withCount('components')->orderBy('position')->orderBy('id')->get();
         $uptime = app(Uptime::class);
         $bars = $uptime->barsFor($groups->flatMap->components);
 

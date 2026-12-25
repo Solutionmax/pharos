@@ -130,7 +130,7 @@ class StatusPageController extends Controller
         $groups = $needServices
             ? ComponentGroup::with(['components' => fn ($q) => $q->where('enabled', true)->with('check', 'serverAgent')])
                 ->where('visible', true)
-                ->orderBy('position')->get()
+                ->orderBy('position')->orderBy('id')->get()
             : collect();
 
         // Per-service overrides, used by the preview so a single service can be
@@ -144,7 +144,7 @@ class StatusPageController extends Controller
         // service drops its components here on purpose.
         $loose = $needServices
             ? Component::with('check', 'serverAgent')->whereNull('component_group_id')->where('enabled', true)
-                ->orderBy('position')->get()
+                ->orderBy('position')->orderBy('id')->get()
             : collect();
 
         // Uptime is needed for the headline percentage even when the per-component
@@ -181,7 +181,7 @@ class StatusPageController extends Controller
             : collect();
 
         // Planned work of this page that is still to come or under way.
-        $maintenances = Maintenance::visible()->with(['components' => $publicComponents, 'series'])->orderBy('starts_at')->get();
+        $maintenances = Maintenance::visible()->with(['components' => $publicComponents, 'series'])->orderBy('starts_at')->orderBy('id')->get();
         $live = $maintenances->filter(fn (Maintenance $m) => $m->starts_at->lte(now()))->values();
         $planned = $maintenances->diff($live)->values();
 

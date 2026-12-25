@@ -44,7 +44,7 @@ class BackupArchive
                 $source->close();
                 $copy->close();
                 $databaseName = 'database/database.sqlite';
-            } elseif ($driver === 'mysql') {
+            } elseif (in_array($driver, ['mysql', 'mariadb'], true)) {
                 $this->mysqldump->snapshot($snapshot, $connection->getConfig());
                 file_put_contents($snapshot, "\n-- Cache locks belong to the server that made this dump.\nDELETE FROM `".str_replace('`', '``', $locks)."`;\n", FILE_APPEND);
                 $databaseName = 'database/database.sql';

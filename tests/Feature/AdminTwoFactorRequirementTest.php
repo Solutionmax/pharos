@@ -121,7 +121,7 @@ class AdminTwoFactorRequirementTest extends TestCase
 
         $this->assertTrue(InstallSettings::adminTwoFactorRequired());
         $entry = AuditEntry::where('action', 'settings.saved')->latest('id')->firstOrFail();
-        $this->assertSame(['from' => false, 'to' => true], $entry->changes[InstallSettings::ADMIN_TWO_FACTOR]);
+        $this->assertSame([false, true], [$entry->changes[InstallSettings::ADMIN_TWO_FACTOR]['from'], $entry->changes[InstallSettings::ADMIN_TWO_FACTOR]['to']]);
         $this->assertSame('Raymon (raymon@example.com)', $entry->actor);
 
         $this->actingAs($this->admin)->get('/admin/settings')->assertOk()
@@ -131,7 +131,7 @@ class AdminTwoFactorRequirementTest extends TestCase
         $this->actingAs($this->admin)->put('/admin/settings', $this->general())->assertRedirect('/admin/settings');
         $this->assertFalse(InstallSettings::adminTwoFactorRequired());
         $entry = AuditEntry::where('action', 'settings.saved')->latest('id')->firstOrFail();
-        $this->assertSame(['from' => true, 'to' => false], $entry->changes[InstallSettings::ADMIN_TWO_FACTOR]);
+        $this->assertSame([true, false], [$entry->changes[InstallSettings::ADMIN_TWO_FACTOR]['from'], $entry->changes[InstallSettings::ADMIN_TWO_FACTOR]['to']]);
     }
 
     public function test_only_an_installation_admin_can_change_the_rule(): void

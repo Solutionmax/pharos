@@ -43,8 +43,8 @@ class ComponentController extends Controller
 
     public function index()
     {
-        $components = Component::with('group', 'check', 'reportedBy', 'serverAgent', 'container.agent.component')->orderBy('position')->get();
-        $groups = ComponentGroup::orderBy('position')->get();
+        $components = Component::with('group', 'check', 'reportedBy', 'serverAgent', 'container.agent.component')->orderBy('position')->orderBy('id')->get();
+        $groups = ComponentGroup::orderBy('position')->orderBy('id')->get();
         $enabled = $components->where('enabled', true);
 
         return view('admin.components', [
@@ -75,7 +75,7 @@ class ComponentController extends Controller
     {
         return view('admin.component-form', [
             'component' => new Component,
-            'groups' => ComponentGroup::orderBy('position')->get(),
+            'groups' => ComponentGroup::orderBy('position')->orderBy('id')->get(),
             'knownTags' => $this->knownTags(),
         ]);
     }
@@ -86,7 +86,7 @@ class ComponentController extends Controller
 
         return view('admin.component-form', [
             'component' => $component,
-            'groups' => ComponentGroup::orderBy('position')->get(),
+            'groups' => ComponentGroup::orderBy('position')->orderBy('id')->get(),
             'knownTags' => $this->knownTags(),
             // Only a component with a check has runs to show; a manual one gets no panel.
             'recent' => $component->check ? CheckHistory::strip($component) : null,

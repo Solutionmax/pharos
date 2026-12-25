@@ -30,7 +30,7 @@ class MaintenanceController extends Controller
 
     public function index()
     {
-        $open = Maintenance::with(['components', 'series'])->visible()->orderBy('starts_at')->get();
+        $open = Maintenance::with(['components', 'series'])->visible()->orderBy('starts_at')->orderBy('id')->get();
         $skipped = $open->pluck('series')->filter()->unique('id')->mapWithKeys(fn (MaintenanceSeries $s) => [$s->id => $this->repeating->skipped($s)]);
         $past = Maintenance::with('components')
             ->where(fn ($q) => $q->whereNotNull('cancelled_at')->orWhereNotNull('completed_at')->orWhere('ends_at', '<=', now()))
@@ -291,7 +291,7 @@ class MaintenanceController extends Controller
             'monthDays' => $this->monthDays($maintenance, $maintenance->starts_at),
             'skipped' => (array) old('skip', array_values(array_filter($series->skipped ?? [], fn (string $day) => $day >= $maintenance->occurrence_on))),
             'later' => $series?->after($maintenance->occurrence_on, 2) ?? [],
-            'components' => Component::with('group')->orderBy('position')->get(),
+            'components' => Component::with('group')->orderBy('position')->orderBy('id')->get(),
             'selected' => old('components', $maintenance->exists ? $maintenance->components->pluck('id')->all() : []),
         ]);
     }

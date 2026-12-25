@@ -127,8 +127,8 @@ class PageHealth
      */
     protected function technicalNames(): array
     {
-        $names = PublicComponents::query()->orderBy('position')->pluck('name')->mapWithKeys(fn ($name) => [$name => 'admin.components'])
-            ->union(ComponentGroup::where('visible', true)->orderBy('position')->pluck('name')->mapWithKeys(fn ($name) => [$name => 'admin.groups']));
+        $names = PublicComponents::query()->orderBy('position')->orderBy('id')->pluck('name')->mapWithKeys(fn ($name) => [$name => 'admin.components'])
+            ->union(ComponentGroup::where('visible', true)->orderBy('position')->orderBy('id')->pluck('name')->mapWithKeys(fn ($name) => [$name => 'admin.groups']));
 
         return $names->filter(fn ($route, $name) => self::looksTechnical((string) $name))->all();
     }

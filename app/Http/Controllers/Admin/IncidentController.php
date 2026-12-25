@@ -74,7 +74,7 @@ class IncidentController extends Controller
     {
         return view('admin.incident-form', [
             'templates' => IncidentTemplate::orderBy('name')->get(),
-            'components' => Component::with('group')->orderBy('position')->get(),
+            'components' => Component::with('group')->orderBy('position')->orderBy('id')->get(),
             'canUseTemplates' => request()->user()->canEditPage(app(PageContext::class)->id()),
         ]);
     }

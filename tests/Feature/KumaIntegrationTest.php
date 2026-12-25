@@ -101,7 +101,7 @@ class KumaIntegrationTest extends TestCase
 
         $entry = AuditEntry::where('action', 'component.updated')->sole();
         $this->assertSame('API token: Kuma monitor', $entry->actor);
-        $this->assertSame(['from' => 'Operational', 'to' => 'Major outage'], $entry->changes['status']);
+        $this->assertSame(['Operational', 'Major outage'], [$entry->changes['status']['from'], $entry->changes['status']['to']]);
     }
 
     public function test_the_legacy_kuma_address_keeps_working(): void
