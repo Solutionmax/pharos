@@ -110,7 +110,7 @@ class TextSignUp
 
     public function forget(): void
     {
-        session()->forget(self::SESSION);
+        request()->session()->forget(self::SESSION);
     }
 
     /** @param  array<string, mixed>  $preferences */
@@ -170,7 +170,7 @@ class TextSignUp
     /** @param  array<string, mixed>  $pending */
     private function remember(array $pending): void
     {
-        session()->put(self::SESSION, Crypt::encryptString((string) json_encode($pending)));
+        request()->session()->put(self::SESSION, Crypt::encryptString((string) json_encode($pending)));
     }
 
     /** @return array{page: int, ref: string, number: string, hash: string, preferences: array<string, mixed>, until: int}|null */
