@@ -20,13 +20,21 @@ class TextBudget
     public const KEPT = 50;
 
     /** Counts one text. The month it was counted in, or null when there is no room. */
-    public function take(bool $chosen): ?string
+    public function take(bool $chosen, bool $code = false): ?string
     {
         $month = $this->month();
         $room = TextChannel::limit() - ($chosen ? 0 : self::kept());
         $this->row($month);
-        if ($this->rows()->where('month', $month)->where('used', '<', $room)->increment('used') === 1) {
+        $free = $this->rows()->where('month', $month)->where('used', '<', $room);
+        // Anyone can ask for a code: at most half of the room goes to them, the rest is for who did sign up.
+        $counted = $code
+            ? (clone $free)->where('codes', '<', max(1, intdiv($room, 2)))->increment('used', 1, ['codes' => DB::raw('codes + 1')])
+            : (clone $free)->increment('used');
+        if ($counted === 1) {
             return $month;
+        }
+        if ($code && $free->exists()) {
+            return null;
         }
         $this->rows()->where('month', $month)->whereNull('reached_at')->update(['reached_at' => now()]);
         if ($room === TextChannel::limit()) {
@@ -38,8 +46,11 @@ class TextBudget
     }
 
     /** Gives a text back that did not go out. */
-    public function give(string $month): void
+    public function give(string $month, bool $code = false): void
     {
+        if ($code) {
+            $this->rows()->where('month', $month)->where('codes', '>', 0)->decrement('codes');
+        }
         $this->rows()->where('month', $month)->where('used', '>', 0)->decrement('used');
     }
 

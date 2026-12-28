@@ -146,7 +146,7 @@ class TextSignUp
         if (! SubscribeLimits::reserveText(PhoneNumber::key($number), $ip)) {
             return null;
         }
-        $month = $this->budget->take(false);
+        $month = $this->budget->take(false, code: true);
         if ($month === null) {
             return null;
         }
@@ -157,7 +157,7 @@ class TextSignUp
         if (in_array($outcome, [TextOutcome::Sent, TextOutcome::Unknown], true)) {
             return $code;
         }
-        $this->budget->give($month);
+        $this->budget->give($month, code: true);
 
         return null;
     }

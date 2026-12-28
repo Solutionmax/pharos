@@ -155,8 +155,10 @@ class RequestOptionsFormTest extends TestCase
         }
         $this->assertSame('https://api.example.test/health', $component->check()->firstOrFail()->target);
 
-        // Another path on the same host is still the same target for a value.
-        $this->edit($component, ['check_target' => 'https://API.example.test/status', 'header_names' => ['Authorization'], 'header_values' => ['']], $this->editor)->assertSessionHasNoErrors();
+        // Another path on the same host is still the same target for a value, for whoever may use it: not an editor who never saw it.
+        $elsewhere = ['check_target' => 'https://API.example.test/status', 'header_names' => ['Authorization'], 'header_values' => ['']];
+        $this->edit($component, $elsewhere, $this->editor)->assertSessionHasErrors('header_names');
+        $this->edit($component, $elsewhere)->assertSessionHasNoErrors();
         $this->assertSame(['Authorization' => self::HIDDEN], $this->saved($component));
     }
 

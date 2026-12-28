@@ -180,6 +180,33 @@ class TryCheckTest extends TestCase
         $this->attempt(['component' => $public->id, 'check_target' => 'https://api.example.test/open', 'expected_keyword' => 'INTERNAL-B'], $this->editor)->assertOk()->assertJsonPath('state', 'up');
     }
 
+    /** A header value someone else typed opens doors: whoever cannot read it may not aim it at something else either. */
+    public function test_an_editor_cannot_send_another_request_with_a_value_someone_else_typed(): void
+    {
+        Http::fake(['*' => Http::response('', 200)]);
+        $component = $this->savedComponent();
+        $kept = ['component' => $component->id, 'header_names' => ['Authorization'], 'header_values' => ['']];
+        $others = [
+            ['request_method' => 'POST'],
+            ['request_method' => 'PUT', 'request_body' => '{"role":"admin"}', 'request_content_type' => 'application/json'],
+            ['check_target' => 'https://api.example.test/users/7'],
+            ['header_names' => ['Authorization', 'X-Act-As'], 'header_values' => ['', 'someone']],
+        ];
+
+        foreach ($others as $other) {
+            $this->attempt($other + $kept, $this->editor)->assertUnprocessable()->assertJsonValidationErrors('header_names')->assertDontSee(self::HIDDEN);
+            $this->actingAs($this->editor)->put('/admin/pages/'.$this->page->id.'/components/'.$component->id, $other + $kept + ['name' => 'API', 'status' => 1, 'source' => 'check', 'check_type' => 'http', 'check_target' => 'https://api.example.test/health'])
+                ->assertSessionHasErrors('header_names');
+        }
+        Http::assertNothingSent();
+        $this->assertSame('https://api.example.test/health', $component->check->fresh()->target);
+
+        // The request as it was saved, and other codes that count as up, are fine. So is a value of your own.
+        $this->attempt($kept + ['accepted_codes' => '2xx, 401'], $this->editor)->assertOk()->assertJsonPath('state', 'up');
+        $this->attempt(['request_method' => 'POST', 'header_values' => ['typed by the editor']] + $kept, $this->editor)->assertOk();
+        $this->attempt(['request_method' => 'POST'] + $kept)->assertOk();
+    }
+
     public function test_it_only_runs_the_checks_of_this_form(): void
     {
         Http::fake();

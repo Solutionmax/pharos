@@ -98,7 +98,8 @@ numbers they earn money on. Pharos limits that in several ways:
   yourself are not limited.
 - One code a minute for a number, three an hour and five a day; five an hour for a visitor (an IPv6 network
   counts as one); 30 an hour and 100 a day for the page.
-- The monthly limit above.
+- The monthly limit above. Codes get at most half of what sign ups may use of it, so someone who keeps asking
+  for codes cannot use up the texts of the people who did sign up.
 
 Set the same countries at Twilio too, under **Messaging → Settings → Geo permissions**: that also stops
 someone who got hold of your token.

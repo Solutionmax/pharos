@@ -270,6 +270,10 @@ class ComponentController extends Controller
         if ($text !== '' && $text !== (string) $saved?->expected_keyword && ($private !== null || $borrowed)) {
             $errors->add('expected_keyword', __('This check opens a page you may not open yourself, so only an installation administrator can change the text it looks for.'));
         }
+        // A value someone else typed goes out with the request it was typed for, not with one this person makes up.
+        if ($borrowed && $saved !== null && ($saved->target !== $target || ! CheckRequest::sendsTheSame($saved, $check))) {
+            $errors->add('header_names', __('This check sends a header value someone else typed. Type that value yourself to change the address, the method, the headers or the body, or ask an installation administrator.'));
+        }
         if ($trying) {
             return;
         }

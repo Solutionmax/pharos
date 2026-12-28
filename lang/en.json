@@ -3213,6 +3213,7 @@
     "{headline}\n\n# {incident}\n\n{timeline}\n\n{message}\n\nAffected **{components}**\n\n[View this incident]({link})\n\n{earlier}": "{headline}\n\n# {incident}\n\n{timeline}\n\n{message}\n\nAffected **{components}**\n\n[View this incident]({link})\n\n{earlier}",
     "{headline}\n\n# {maintenance}\n\n{timeline}\n\n{message}\n\nAffects **{components}**\n\n[View this maintenance]({link})": "{headline}\n\n# {maintenance}\n\n{timeline}\n\n{message}\n\nAffects **{components}**\n\n[View this maintenance]({link})",
     "This check opens a page you may not open yourself, so only an installation administrator can change the text it looks for.": "This check opens a page you may not open yourself, so only an installation administrator can change the text it looks for.",
+    "This check sends a header value someone else typed. Type that value yourself to change the address, the method, the headers or the body, or ask an installation administrator.": "This check sends a header value someone else typed. Type that value yourself to change the address, the method, the headers or the body, or ask an installation administrator.",
     "The saved headers and body cannot be read any more. Type them again, or tick that they can be removed.": "The saved headers and body cannot be read any more. Type them again, or tick that they can be removed.",
     "Remove the saved headers and body": "Remove the saved headers and body",
     "Mail from outside when this server goes quiet": "Mail from outside when this server goes quiet",

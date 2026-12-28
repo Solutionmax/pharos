@@ -12,7 +12,7 @@
   <div class="tx" role="status">
     <p class="yes"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><b>{{ __('You are subscribed') }}</b></p>
     <p>{{ __(':number gets a text when an incident is reported, and when it is resolved.', ['number' => $textDone['number']]) }}</p>
-    <span class="fine">{{ __('Answer STOP to any text to end it.') }}@if ($modules['page.show_services']) <a class="lk" href="{{ $textDone['services'] }}">{{ __('Choose services') }}</a>@endif</span>
+    <span class="fine">{{ __('Answer STOP to any text to end it.') }}@if ($modules['page.show_services'] && $textDone['services']) <a class="lk" href="{{ $textDone['services'] }}">{{ __('Choose services') }}</a>@endif</span>
   </div>
 @elseif ($textWaiting)
   <form class="tx" method="POST" action="{{ \App\Services\PageUrls::route('subscribe.text.confirm') }}" data-token-url="{{ $textToken }}">

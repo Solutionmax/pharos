@@ -21,6 +21,8 @@ An HTTP check sends a plain GET and counts any 2xx answer as up. Since 1.6.0 you
 
 On a [private address](#private-network-targets) that an installation administrator approved, a page editor may still change which codes count as up, but not the method, the headers or the body: that would be another request than the one that was approved. The same goes for **Expected HTTP text** there, and on any check that sends a header value someone else typed: looking for one text after another would read a page the editor cannot open. Clearing the text is fine.
 
+A check that sends a header value someone else typed keeps the request it was typed for. A page editor who wants another address, method, header or body types the value again; an installation administrator can change it as it is.
+
 **Try it now** runs the check once with what is in the form, without saving it. It shows whether the check is up, the status code, the time and, when it is down, why. It never shows a part of the answer. It follows the same rules for private addresses, changes nothing on the component and is limited to ten tries a minute.
 
 ## Ping

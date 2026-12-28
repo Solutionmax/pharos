@@ -184,6 +184,13 @@ class TextMessageSignUpTest extends TestCase
         $this->assertSame('Clinic', $person->name);
         $this->assertNotNull($person->text_group_id);
         $this->assertSame(1, TextRecipient::count());
+
+        // Which services they hear about is the choice of the administrator: no link, and an old link is closed.
+        $this->get('/')->assertSee('You are subscribed')->assertDontSee('/subscribe/text/services/');
+        $link = PageUrls::signedRoute('subscribe.text.services', ['textRecipient' => $person->id], now()->addMinutes(5));
+        $this->get($link)->assertNotFound();
+        $this->post($link, ['all_services' => '1'])->assertNotFound();
+        $this->assertFalse($person->fresh()->all_services);
     }
 
     public function test_whom_an_administrator_switched_off_cannot_switch_themselves_on(): void
@@ -324,6 +331,29 @@ class TextMessageSignUpTest extends TestCase
         $this->ask()->assertRedirect('/')->assertSessionHasNoErrors();
         $this->get('/')->assertSee('We sent a code to');
         $this->assertSame([], $this->texts());
+    }
+
+    /** Random numbers must not use up the texts of the people who did sign up. */
+    public function test_codes_never_take_more_than_half_of_what_sign_ups_may_use(): void
+    {
+        $this->textsOn('all', 200);
+        $budget = app(TextBudget::class);
+        for ($i = 0; $i < 75; $i++) {
+            $this->assertNotNull($budget->take(false, code: true));
+        }
+        $this->assertNull($budget->take(false, code: true));
+        $this->ask()->assertRedirect('/')->assertSessionHasNoErrors();
+        $this->assertSame([], $this->texts());
+
+        // Nobody who signed up is left out yet, so nothing says that the limit was reached.
+        $this->assertNull(DB::table('text_usage')->value('reached_at'));
+        $month = $budget->take(false);
+        $this->assertNotNull($month);
+        $this->assertSame(76, $budget->used());
+
+        // A code Twilio refused makes room again.
+        $budget->give($month, code: true);
+        $this->assertNotNull($budget->take(false, code: true));
     }
 
     public function test_a_refusal_at_twilio_looks_the_same_and_does_not_count(): void

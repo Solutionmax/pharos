@@ -69,13 +69,14 @@ class TextSubscribeController extends Controller
 
         return $this->back()->with('text_done', [
             'number' => $person->masked(),
-            'services' => PageUrls::signedRoute('subscribe.text.services', ['textRecipient' => $person->id], now()->addMinutes(self::LINK_MINUTES)),
+            // Whom an administrator added follows what the administrator chose.
+            'services' => $person->isChosen() ? null : PageUrls::signedRoute('subscribe.text.services', ['textRecipient' => $person->id], now()->addMinutes(self::LINK_MINUTES)),
         ]);
     }
 
     public function services(Request $request, TextRecipient $textRecipient)
     {
-        abort_unless(TextChannel::open(), 404);
+        abort_unless(TextChannel::open() && ! $textRecipient->isChosen(), 404);
 
         return view('public.preferences', [
             'subscriber' => $textRecipient,
@@ -89,7 +90,7 @@ class TextSubscribeController extends Controller
 
     public function updateServices(Request $request, TextRecipient $textRecipient): RedirectResponse
     {
-        abort_unless(TextChannel::open(), 404);
+        abort_unless(TextChannel::open() && ! $textRecipient->isChosen(), 404);
         TextSignUp::savePreferences($textRecipient, SubscriberPreferences::validate($request));
 
         return redirect()->to($request->getRequestUri())->with('saved', __('Preferences saved.'));
